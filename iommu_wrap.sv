@@ -26,7 +26,7 @@ module iommu_wrap(
     output                      iommu_pready_o,
     output                      iommu_pslverr_o,
 
-    input  [9:0]                iommu_slv_awid,
+    input  [9:0]               iommu_slv_awid,
     input  [39:0]               iommu_slv_awaddr,
     input  [7:0]                iommu_slv_awlen,
     input  [2:0]                iommu_slv_awsize,
@@ -44,7 +44,7 @@ module iommu_wrap(
     input  [5:0]                iommu_slv_awatop,
     input                       iommu_slv_awloop,
 
-    input  [9:0]                iommu_slv_arid,
+    input  [9:0]               iommu_slv_arid,
     input  [39:0]               iommu_slv_araddr,
     input  [7:0]                iommu_slv_arlen,
     input  [2:0]                iommu_slv_arsize,
@@ -73,7 +73,7 @@ module iommu_wrap(
     output                      iommu_slv_awready,
     output                      iommu_slv_arready,
     output                      iommu_slv_wready,
-    output [9:0]                iommu_slv_rid,
+    output [9:0]               iommu_slv_rid,
     output [255:0]              iommu_slv_rdata,
     output [1:0]                iommu_slv_rresp,
     output                      iommu_slv_rlast,
@@ -83,7 +83,7 @@ module iommu_wrap(
     output                      iommu_slv_ridunq,
     output                      iommu_slv_rloop,
 
-    output [9:0]                iommu_slv_bid,
+    output [9:0]               iommu_slv_bid,
     output                      iommu_slv_bvalid,
     output [1:0]                iommu_slv_bresp,
     output [7:0]                iommu_slv_buser,
@@ -233,245 +233,101 @@ module iommu_wrap(
 /* verilator tracing_off */
 
 
-//    localparam   BUS_ADDR_WIDTH              = 6'd40;
-//    localparam   BUS_DATA_WIDTH              = 9'd256;
-//    localparam   BUS_SIZE_WIDTH              = $clog2(BUS_DATA_WIDTH);
-//    localparam   BUS_STRB_WIDTH              = BUS_DATA_WIDTH/8;
-//    localparam   BUS_ID_WIDTH                = 3'd4;
-//    localparam   BUS_USER_WIDTH              = 4'd8;
-    localparam   CTIF_DATA_WIDTH             = 64;                   // can not change
-    localparam   CTIF_STRB_WIDTH             = CTIF_DATA_WIDTH/8;
-    localparam   CTIF_ID_WIDTH               = 4;
-    localparam   CTIF_DEST_WIDTH             = 4;
-    localparam   CTIF_USER_WIDTH             = 1;
+//=== SYS CFG APB
+    logic                           iommu_test_pready;
+    logic                           iommu_test_psel;
+    logic                           iommu_test_pslverr;
 
+    logic                           gen_psel;
+    logic [31:0]                    gen_prdata;
+    logic                           gen_pready;
+    logic                           gen_pslverr;
+    logic                           iommu_inst_penable;
+    logic                           iommu_inst_psel;
+    logic [31:0]                    iommu_inst_prdata;
+    logic                           iommu_inst_pslverr;
+    logic                           iommu_inst_pready;
 
-    logic                           tc_c2t_rvalid;
-    logic                           tc_c2t_rready;
-    logic [CTIF_DATA_WIDTH-1:0]     tc_c2t_rdata;
-    logic [CTIF_STRB_WIDTH-1:0]     tc_c2t_rstrb;
-    logic [CTIF_STRB_WIDTH-1:0]     tc_c2t_rkeep;
-    logic                           tc_c2t_rlast;
-    logic [CTIF_ID_WIDTH-1:0]       tc_c2t_rid;
-    logic [CTIF_DEST_WIDTH-1:0]     tc_c2t_rdest;
-    logic [CTIF_USER_WIDTH-1:0]     tc_c2t_ruser;
-    logic                           tc_t2c_tvalid;
-    logic                           tc_t2c_tready;
-    logic [CTIF_DATA_WIDTH-1:0]     tc_t2c_tdata;
-    logic [CTIF_STRB_WIDTH-1:0]     tc_t2c_tstrb;
-    logic [CTIF_STRB_WIDTH-1:0]     tc_t2c_tkeep;
-    logic                           tc_t2c_tlast;
-    logic [CTIF_ID_WIDTH-1:0]       tc_t2c_tid;
-    logic [CTIF_DEST_WIDTH-1:0]     tc_t2c_tdest;
-    logic [CTIF_USER_WIDTH-1:0]     tc_t2c_tuser;
-
-    logic [63:0] iommu_mst_araddr_mux, iommu_mst_awaddr_mux;
-//  assign iommu_mst_araddr = iommu_mst_araddr_mux[39:0];
-//  assign iommu_mst_awaddr = iommu_mst_awaddr_mux[39:0];
-
-    // SYS-CFG-APB
+    logic                           iommu_sf_rstn;
     logic                           hw_bypass_en;
-    logic                           mmio_did_pid_en;
     logic                           device_dma_or_trafficgen;
     logic                           monitor_src_sel;
 
-//=== TRAFFIC-GEN {{{
-//    wire  [31:0]          TRAFFIC_M_AXI_0_araddr;
-//    wire  [1 :0]          TRAFFIC_M_AXI_0_arburst;
-//    wire  [3 :0]          TRAFFIC_M_AXI_0_arcache;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_arid;
-//    wire  [7 :0]          TRAFFIC_M_AXI_0_arlen;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_arlock;
-//    wire  [2 :0]          TRAFFIC_M_AXI_0_arprot;
-//    wire  [3 :0]          TRAFFIC_M_AXI_0_arqos;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_arready;
-//    wire  [2 :0]          TRAFFIC_M_AXI_0_arsize;
-//    wire  [7 :0]          TRAFFIC_M_AXI_0_aruser;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_arvalid;
-//    wire  [31:0]          TRAFFIC_M_AXI_0_awaddr;
-//    wire  [1 :0]          TRAFFIC_M_AXI_0_awburst;
-//    wire  [2 :0]          TRAFFIC_M_AXI_0_awcache;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_awid;
-//    wire  [7 :0]          TRAFFIC_M_AXI_0_awlen;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_awlock;
-//    wire  [2 :0]          TRAFFIC_M_AXI_0_awprot;
-//    wire  [3 :0]          TRAFFIC_M_AXI_0_awqos;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_awready;
-//    wire  [2 :0]          TRAFFIC_M_AXI_0_awsize;
-//    wire  [7 :0]          TRAFFIC_M_AXI_0_awuser;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_awvalid;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_bid;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_bready;
-//    wire  [1 :0]          TRAFFIC_M_AXI_0_bresp;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_bvalid;
-//    wire  [31:0]          TRAFFIC_M_AXI_0_rdata;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_rid;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_rlast;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_rready;
-//    wire  [1 :0]          TRAFFIC_M_AXI_0_rresp;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_rvalid;
-//    wire  [31:0]          TRAFFIC_M_AXI_0_wdata;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_wlast;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_wready;
-//    wire  [3 :0]          TRAFFIC_M_AXI_0_wstrb;
-//    wire  [0 :0]          TRAFFIC_M_AXI_0_wvalid;
-//
-//    assign TRAFFIC_M_AXI_0_araddr  = 'd0;
-//    assign TRAFFIC_M_AXI_0_arburst = 'd0;
-//    assign TRAFFIC_M_AXI_0_arcache = 'd0;
-//    assign TRAFFIC_M_AXI_0_arid    = 'd0;
-//    assign TRAFFIC_M_AXI_0_arlen   = 'd0;
-//    assign TRAFFIC_M_AXI_0_arlock  = 'd0;
-//    assign TRAFFIC_M_AXI_0_arprot  = 'd0;
-//    assign TRAFFIC_M_AXI_0_arqos   = 'd0;
-//    //assign TRAFFIC_M_AXI_0_arready = 'd0;
-//    assign TRAFFIC_M_AXI_0_arsize  = 'd0;
-//    assign TRAFFIC_M_AXI_0_aruser  = 'd0;
-//    assign TRAFFIC_M_AXI_0_arvalid = 'd0;
-//    assign TRAFFIC_M_AXI_0_awaddr  = 'd0;
-//    assign TRAFFIC_M_AXI_0_awburst = 'd0;
-//    assign TRAFFIC_M_AXI_0_awcache = 'd0;
-//    assign TRAFFIC_M_AXI_0_awid    = 'd0;
-//    assign TRAFFIC_M_AXI_0_awlen   = 'd0;
-//    assign TRAFFIC_M_AXI_0_awlock  = 'd0;
-//    assign TRAFFIC_M_AXI_0_awprot  = 'd0;
-//    assign TRAFFIC_M_AXI_0_awqos   = 'd0;
-//    //assign TRAFFIC_M_AXI_0_awready = 'd0;
-//    assign TRAFFIC_M_AXI_0_awsize  = 'd0;
-//    assign TRAFFIC_M_AXI_0_awuser  = 'd0;
-//    assign TRAFFIC_M_AXI_0_awvalid = 'd0;
-//    assign TRAFFIC_M_AXI_0_bid     = 'd0;
-//    assign TRAFFIC_M_AXI_0_bready  = 'd0;
-//    assign TRAFFIC_M_AXI_0_bresp   = 'd0;
-//    assign TRAFFIC_M_AXI_0_bvalid  = 'd0;
-//    assign TRAFFIC_M_AXI_0_rdata   = 'd0;
-//    assign TRAFFIC_M_AXI_0_rid     = 'd0;
-//    assign TRAFFIC_M_AXI_0_rlast   = 'd0;
-//    assign TRAFFIC_M_AXI_0_rready  = 'd0;
-//    assign TRAFFIC_M_AXI_0_rresp   = 'd0;
-//    assign TRAFFIC_M_AXI_0_rvalid  = 'd0;
-//    assign TRAFFIC_M_AXI_0_wdata   = 'd0;
-//    assign TRAFFIC_M_AXI_0_wlast   = 'd0;
-//    //assign TRAFFIC_M_AXI_0_wready  = 'd0;
-//    assign TRAFFIC_M_AXI_0_wstrb   = 'd0;
-//    assign TRAFFIC_M_AXI_0_wvalid  = 'd0;
+    logic                           mmio_did_pid_en;
+    logic [23:0]                    ar_mmio_did;
+    logic [19:0]                    ar_mmio_pid;
+    logic                           ar_mmio_pid_v;
+    logic                           ar_mmio_transed;
+    logic [23:0]                    aw_mmio_did;
+    logic [19:0]                    aw_mmio_pid;
+    logic                           aw_mmio_pid_v;
+    logic                           aw_mmio_transed;
 
-    wire [3:0]                      TRAFFIC_M_AXI_0_awid;
-    wire [39:0]                     TRAFFIC_M_AXI_0_awaddr;
-    wire [7:0]                      TRAFFIC_M_AXI_0_awlen;
-    wire [2:0]                      TRAFFIC_M_AXI_0_awsize;
-    wire [1:0]                      TRAFFIC_M_AXI_0_awburst;
-    wire                            TRAFFIC_M_AXI_0_awlock;
-    wire [3:0]                      TRAFFIC_M_AXI_0_awcache;
-    wire [2:0]                      TRAFFIC_M_AXI_0_awprot;
-    wire [3:0]                      TRAFFIC_M_AXI_0_awregion;
-    wire [53:0]                     TRAFFIC_M_AXI_0_awuser;
-    wire [3:0]                      TRAFFIC_M_AXI_0_awqos;
-    wire                            TRAFFIC_M_AXI_0_awvalid;
-    wire [3:0]                      TRAFFIC_M_AXI_0_arid;
-    wire [39:0]                     TRAFFIC_M_AXI_0_araddr;
-    wire [7:0]                      TRAFFIC_M_AXI_0_arlen;
-    wire [2:0]                      TRAFFIC_M_AXI_0_arsize;
-    wire [1:0]                      TRAFFIC_M_AXI_0_arburst;
-    wire                            TRAFFIC_M_AXI_0_arlock;
-    wire [3:0]                      TRAFFIC_M_AXI_0_arcache;
-    wire [2:0]                      TRAFFIC_M_AXI_0_arprot;
-    wire [3:0]                      TRAFFIC_M_AXI_0_arregion;
-    wire [53:0]                     TRAFFIC_M_AXI_0_aruser;
-    wire [3:0]                      TRAFFIC_M_AXI_0_arqos;
-    wire                            TRAFFIC_M_AXI_0_arvalid;
-    wire [255:0]                    TRAFFIC_M_AXI_0_wdata;
-    wire [31:0]                     TRAFFIC_M_AXI_0_wstrb;
-    wire                            TRAFFIC_M_AXI_0_wlast;
-    wire                            TRAFFIC_M_AXI_0_wvalid;
-    wire [7:0]                      TRAFFIC_M_AXI_0_wuser;
-    wire                            TRAFFIC_M_AXI_0_rready;
-    wire                            TRAFFIC_M_AXI_0_bready;
-    wire                            TRAFFIC_M_AXI_0_awready;
-    wire                            TRAFFIC_M_AXI_0_arready;
-    wire                            TRAFFIC_M_AXI_0_wready;
-    wire [3:0]                      TRAFFIC_M_AXI_0_rid;
-    wire [255:0]                    TRAFFIC_M_AXI_0_rdata;
-    wire [1:0]                      TRAFFIC_M_AXI_0_rresp;
-    wire                            TRAFFIC_M_AXI_0_rlast;
-    wire                            TRAFFIC_M_AXI_0_rvalid;
-    wire [7:0]                      TRAFFIC_M_AXI_0_ruser;
-    wire [3:0]                      TRAFFIC_M_AXI_0_bid;
-    wire                            TRAFFIC_M_AXI_0_bvalid;
-    wire [1:0]                      TRAFFIC_M_AXI_0_bresp;
-    wire [7:0]                      TRAFFIC_M_AXI_0_buser;
-
+    logic                           axi_mon_penable;
+    logic                           axi_mon_pwrite;
+    logic [31:0]                    axi_mon_paddr;
+    logic                           axi_mon_psel;
+    logic [31:0]                    axi_mon_pwdata;
+    logic [31:0]                    axi_mon_prdata;
+    logic                           axi_mon_pready;
+    logic                           axi_mon_pslverr;
 
     logic                           traffic_window;
     logic                           traffic_read_q;
     logic [31:0]                    test_read_data;
+    logic [39:0]                    src_slv_araddr;
+
+                           
+    logic [3:0]                     traffic_axi_awid;
+    logic [39:0]                    traffic_axi_awaddr;
+    logic [7:0]                     traffic_axi_awlen;
+    logic [2:0]                     traffic_axi_awsize;
+    logic [1:0]                     traffic_axi_awburst;
+    logic                           traffic_axi_awlock;
+    logic [3:0]                     traffic_axi_awcache;
+    logic [2:0]                     traffic_axi_awprot;
+    logic [3:0]                     traffic_axi_awregion;
+    logic [53:0]                    traffic_axi_awuser;
+    logic [3:0]                     traffic_axi_awqos;
+    logic                           traffic_axi_awvalid;
+    logic [3:0]                     traffic_axi_arid;
+    logic [39:0]                    traffic_axi_araddr;
+    logic [7:0]                     traffic_axi_arlen;
+    logic [2:0]                     traffic_axi_arsize;
+    logic [1:0]                     traffic_axi_arburst;
+    logic                           traffic_axi_arlock;
+    logic [3:0]                     traffic_axi_arcache;
+    logic [2:0]                     traffic_axi_arprot;
+    logic [3:0]                     traffic_axi_arregion;
+    logic [53:0]                    traffic_axi_aruser;
+    logic [3:0]                     traffic_axi_arqos;
+    logic                           traffic_axi_arvalid;
+    logic [255:0]                   traffic_axi_wdata;
+    logic [31:0]                    traffic_axi_wstrb;
+    logic                           traffic_axi_wlast;
+    logic                           traffic_axi_wvalid;
+    logic [7:0]                     traffic_axi_wuser;
+    logic                           traffic_axi_rready;
+    logic                           traffic_axi_bready;
+    logic                           traffic_axi_awready;
+    logic                           traffic_axi_arready;
+    logic                           traffic_axi_wready;
+    logic [3:0]                     traffic_axi_rid;
+    logic [255:0]                   traffic_axi_rdata;
+    logic [1:0]                     traffic_axi_rresp;
+    logic                           traffic_axi_rlast;
+    logic                           traffic_axi_rvalid;
+    logic [7:0]                     traffic_axi_ruser;
+    logic [3:0]                     traffic_axi_bid;
+    logic                           traffic_axi_bvalid;
+    logic [1:0]                     traffic_axi_bresp;
+    logic [7:0]                     traffic_axi_buser;
     logic                           traffic_psel;
     logic [31:0]                    traffic_prdata;
     logic                           traffic_pready;
     logic                           traffic_pslverr;
 
-iommu_axi4_traffic u1_iommu_axi4_traffic(
-    .clk                            (iommu_clk                ),
-    .rstn                           (iommu_rstn               ),
-    .psel_i                         (traffic_psel             ),
-    .penable_i                      (iommu_penable_i          ),
-    .pwrite_i                       (iommu_pwrite_i           ),
-    .paddr_i                        (iommu_paddr_i            ),
-    .pwdata_i                       (iommu_pwdata_i           ),
-    .prdata_o                       (traffic_prdata           ),
-    .pready_o                       (traffic_pready           ),
-    .pslverr_o                      (traffic_pslverr          ),
-/*    output  [3:0]         */  .axi4_awid      (TRAFFIC_M_AXI_0_awid[3:0]      ),
-/*    output  [39:0]        */  .axi4_awaddr    (TRAFFIC_M_AXI_0_awaddr       ),
-/*    output  [7:0]         */  .axi4_awlen     (TRAFFIC_M_AXI_0_awlen        ),
-/*    output  [2:0]         */  .axi4_awsize    (TRAFFIC_M_AXI_0_awsize       ),
-/*    output    [1:0]       */  .axi4_awburst   (TRAFFIC_M_AXI_0_awburst      ),
-/*    output                */  .axi4_awlock    (TRAFFIC_M_AXI_0_awlock       ),
-/*    output    [3:0]       */  .axi4_awcache   (TRAFFIC_M_AXI_0_awcache      ),
-/*    output  [2:0]         */  .axi4_awprot    (TRAFFIC_M_AXI_0_awprot       ),
-/*    output  [3:0]         */  .axi4_awregion  (TRAFFIC_M_AXI_0_awregion     ),
-/*    output  [53:0]        */  .axi4_awuser    (TRAFFIC_M_AXI_0_awuser       ),
-/*    output  [3:0]         */  .axi4_awqos     (TRAFFIC_M_AXI_0_awqos        ),
-/*    output                */  .axi4_awvalid   (TRAFFIC_M_AXI_0_awvalid      ),
-/*    output  [3:0]         */  .axi4_arid      (TRAFFIC_M_AXI_0_arid[3:0]      ),
-/*    output  [39:0]        */  .axi4_araddr    (TRAFFIC_M_AXI_0_araddr       ),
-/*    output  [7:0]         */  .axi4_arlen     (TRAFFIC_M_AXI_0_arlen        ),
-/*    output  [2:0]         */  .axi4_arsize    (TRAFFIC_M_AXI_0_arsize       ),
-/*    output  [1:0]         */  .axi4_arburst   (TRAFFIC_M_AXI_0_arburst      ),
-/*    output                */  .axi4_arlock    (TRAFFIC_M_AXI_0_arlock       ),
-/*    output  [3:0]         */  .axi4_arcache   (TRAFFIC_M_AXI_0_arcache      ),
-/*    output  [2:0]         */  .axi4_arprot    (TRAFFIC_M_AXI_0_arprot       ),
-/*    output  [3:0]         */  .axi4_arregion  (TRAFFIC_M_AXI_0_arregion     ),
-/*    output  [53:0]        */  .axi4_aruser    (TRAFFIC_M_AXI_0_aruser       ),
-/*    output    [3:0]       */  .axi4_arqos     (TRAFFIC_M_AXI_0_arqos        ),
-/*    output                */  .axi4_arvalid   (TRAFFIC_M_AXI_0_arvalid      ),
-/*    output  [255:0]       */  .axi4_wdata     (TRAFFIC_M_AXI_0_wdata        ),
-/*    output  [31:0]        */  .axi4_wstrb     (TRAFFIC_M_AXI_0_wstrb        ),
-/*    output                */  .axi4_wlast     (TRAFFIC_M_AXI_0_wlast        ),
-/*    output                */  .axi4_wvalid    (TRAFFIC_M_AXI_0_wvalid       ),
-/*    output  [7:0]         */  .axi4_wuser     (TRAFFIC_M_AXI_0_wuser        ),
-/*    output                */  .axi4_rready    (TRAFFIC_M_AXI_0_rready       ),
-/*    output                */  .axi4_bready    (TRAFFIC_M_AXI_0_bready       ),
-/*    input                 */  .axi4_awready   (TRAFFIC_M_AXI_0_awready      ),
-/*    input                 */  .axi4_arready   (TRAFFIC_M_AXI_0_arready      ),
-/*    input                 */  .axi4_wready    (TRAFFIC_M_AXI_0_wready       ),
-/*    input   [3:0]         */  .axi4_rid       (TRAFFIC_M_AXI_0_rid[3:0]       ),
-/*    input   [255:0]       */  .axi4_rdata     (TRAFFIC_M_AXI_0_rdata        ),
-/*    input   [1:0]         */  .axi4_rresp     (TRAFFIC_M_AXI_0_rresp        ),
-/*    input                 */  .axi4_rlast     (TRAFFIC_M_AXI_0_rlast        ),
-/*    input                 */  .axi4_rvalid    (TRAFFIC_M_AXI_0_rvalid       ),
-/*    input   [7:0]         */  .axi4_ruser     (TRAFFIC_M_AXI_0_ruser        ),
-/*    input   [3:0]         */  .axi4_bid       (TRAFFIC_M_AXI_0_bid[3:0]       ),
-/*    input                 */  .axi4_bvalid    (TRAFFIC_M_AXI_0_bvalid       ),
-/*    input   [1:0]         */  .axi4_bresp     (TRAFFIC_M_AXI_0_bresp        ),
-/*    input   [7:0]         */  .axi4_buser     (TRAFFIC_M_AXI_0_buser     )
-);
-
-
-
-//}}}
-
-//=== DEVICE SROUCE SEL {{{
+//=== DEVICE SROUCE SEL
     logic [9:0]                     src_slv_awid;
     logic [39:0]                    src_slv_awaddr;
     logic [7:0]                     src_slv_awlen;
@@ -484,7 +340,7 @@ iommu_axi4_traffic u1_iommu_axi4_traffic(
     logic [53:0]                    src_slv_awuser;
     logic                           src_slv_awvalid;
     logic [9:0]                     src_slv_arid;
-    logic [39:0]                    src_slv_araddr;
+//  logic [39:0]                    src_slv_araddr;
     logic [7:0]                     src_slv_arlen;
     logic [2:0]                     src_slv_arsize;
     logic [1:0]                     src_slv_arburst;
@@ -533,203 +389,7 @@ iommu_axi4_traffic u1_iommu_axi4_traffic(
     logic                           src_slv_bidunq;
     logic                           src_slv_bloop;
 
-/*    logic [9:0]    */    assign src_slv_awid       = device_dma_or_trafficgen ? {6'd0, TRAFFIC_M_AXI_0_awid}      : iommu_slv_awid;
-/*    logic [39:0]   */    assign src_slv_awaddr     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_awaddr            : iommu_slv_awaddr;
-/*    logic [7:0]    */    assign src_slv_awlen      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_awlen             : iommu_slv_awlen;
-/*    logic [2:0]    */    assign src_slv_awsize     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_awsize            : iommu_slv_awsize;
-/*    logic [1:0]    */    assign src_slv_awburst    = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_awburst           : iommu_slv_awburst;
-/*    logic          */    assign src_slv_awlock     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_awlock            : iommu_slv_awlock;
-/*    logic [3:0]    */    assign src_slv_awcache    = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_awcache           : iommu_slv_awcache;
-/*    logic [2:0]    */    assign src_slv_awprot     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_awprot            : iommu_slv_awprot;
-/*    logic [3:0]    */    assign src_slv_awregion   = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_awregion          : iommu_slv_awregion;
-/*    logic [53:0]   */    assign src_slv_awuser     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_awuser            : iommu_slv_awuser;
-/*    logic          */    assign src_slv_awvalid    = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_awvalid           : iommu_slv_awvalid;
-/*    logic [9:0]    */    assign src_slv_arid       = device_dma_or_trafficgen ? {6'd0, TRAFFIC_M_AXI_0_arid}      : iommu_slv_arid;
-/*    logic [39:0]   */    assign src_slv_araddr     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_araddr            : iommu_slv_araddr;
-/*    logic [7:0]    */    assign src_slv_arlen      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_arlen             : iommu_slv_arlen;
-/*    logic [2:0]    */    assign src_slv_arsize     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_arsize            : iommu_slv_arsize;
-/*    logic [1:0]    */    assign src_slv_arburst    = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_arburst           : iommu_slv_arburst;
-/*    logic          */    assign src_slv_arlock     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_arlock            : iommu_slv_arlock;
-/*    logic [3:0]    */    assign src_slv_arcache    = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_arcache           : iommu_slv_arcache;
-/*    logic [2:0]    */    assign src_slv_arprot     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_arprot            : iommu_slv_arprot;
-/*    logic [3:0]    */    assign src_slv_arregion   = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_arregion          : iommu_slv_arregion;
-/*    logic [53:0]   */    assign src_slv_aruser     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_aruser            : iommu_slv_aruser;
-/*    logic          */    assign src_slv_arvalid    = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_arvalid           : iommu_slv_arvalid;
-/*    logic [255:0]  */    assign src_slv_wdata      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_wdata             : iommu_slv_wdata;
-/*    logic [31:0]   */    assign src_slv_wstrb      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_wstrb             : iommu_slv_wstrb;
-/*    logic          */    assign src_slv_wlast      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_wlast             : iommu_slv_wlast;
-/*    logic          */    assign src_slv_wvalid     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_wvalid            : iommu_slv_wvalid;
-/*    logic [7:0]    */    assign src_slv_wuser      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_wuser             : iommu_slv_wuser;
-/*    logic          */    assign src_slv_rready     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_rready            : iommu_slv_rready;
-/*    logic          */    assign src_slv_bready     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_bready            : iommu_slv_bready;
-/*    logic [3:0]    */    assign src_slv_awqos      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_awqos             : iommu_slv_awqos;
-/*    logic [3:0]    */    assign src_slv_arqos      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_arqos             : iommu_slv_arqos;
-
-/*    logic [3:0]    */    assign src_slv_awsnoop   = device_dma_or_trafficgen ? 4'd0                               : iommu_slv_awsnoop;
-/*    logic [1:0]    */    assign src_slv_awdomain  = device_dma_or_trafficgen ? 2'd0                               : iommu_slv_awdomain;
-/*    logic          */    assign src_slv_awidunq   = device_dma_or_trafficgen ? 1'd0                               : iommu_slv_awidunq;
-/*    logic [5:0]    */    assign src_slv_awatop    = device_dma_or_trafficgen ? 6'd0                               : iommu_slv_awatop;
-/*    logic          */    assign src_slv_awloop    = device_dma_or_trafficgen ? 1'd0                               : iommu_slv_awloop;
-
-/*    logic [3:0]    */    assign src_slv_arsnoop   = device_dma_or_trafficgen ? 4'd0                               : iommu_slv_arsnoop;
-/*    logic [1:0]    */    assign src_slv_ardomain  = device_dma_or_trafficgen ? 2'd0                               : iommu_slv_ardomain;
-/*    logic          */    assign src_slv_aridunq   = device_dma_or_trafficgen ? 1'd0                               : iommu_slv_aridunq;
-/*    logic          */    assign src_slv_arloop    = device_dma_or_trafficgen ? 1'd0                               : iommu_slv_arloop;
-
-/*    logic          */    //assign src_slv_awready    = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_awready : iommu_slv_awready;
-/*    logic          */    //assign src_slv_arready    = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_arready : iommu_slv_arready;
-/*    logic          */    //assign src_slv_wready     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_wready  : iommu_slv_wready;
-/*    logic          */    assign TRAFFIC_M_AXI_0_awready   = device_dma_or_trafficgen ? src_slv_awready : 1'b1;
-/*    logic          */    assign TRAFFIC_M_AXI_0_arready   = device_dma_or_trafficgen ? src_slv_arready : 1'b1;
-/*    logic          */    assign TRAFFIC_M_AXI_0_wready    = device_dma_or_trafficgen ? src_slv_wready  : 1'b1;
-/*    logic          */    assign iommu_slv_awready         = ~device_dma_or_trafficgen ? src_slv_awready : 1'b1;
-/*    logic          */    assign iommu_slv_arready         = ~device_dma_or_trafficgen ? src_slv_arready : 1'b1;
-/*    logic          */    assign iommu_slv_wready          = ~device_dma_or_trafficgen ? src_slv_wready  : 1'b1;
-
-/*    logic [3:0]    */    //assign src_slv_rid        = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_rid     : iommu_slv_rid;
-/*    logic [255:0]  */    //assign src_slv_rdata      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_rdata   : iommu_slv_rdata;
-/*    logic [1:0]    */    //assign src_slv_rresp      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_rresp   : iommu_slv_rresp;
-/*    logic          */    //assign src_slv_rlast      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_rlast   : iommu_slv_rlast;
-/*    logic          */    //assign src_slv_rvalid     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_rvalid  : iommu_slv_rvalid;
-/*    logic [7:0]    */    //assign src_slv_ruser      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_ruser   : iommu_slv_ruser;
-/*    logic [3:0]    */    //assign src_slv_bid        = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_bid     : iommu_slv_bid;
-/*    logic          */    //assign src_slv_bvalid     = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_bvalid  : iommu_slv_bvalid;
-/*    logic [1:0]    */    //assign src_slv_bresp      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_bresp   : iommu_slv_bresp;
-/*    logic [7:0]    */    //assign src_slv_buser      = device_dma_or_trafficgen ? TRAFFIC_M_AXI_0_buser   : iommu_slv_buser;
-
-/*    output  [0 :0] */    assign TRAFFIC_M_AXI_0_bid      = device_dma_or_trafficgen ? src_slv_bid[3:0]       : 'd0;
-/*    output  [1 :0] */    assign TRAFFIC_M_AXI_0_bresp    = device_dma_or_trafficgen ? src_slv_bresp [1 :0]   : 'd0;
-/*    output  [7 :0] */    assign TRAFFIC_M_AXI_0_buser    = device_dma_or_trafficgen ? src_slv_buser       : 'd0;
-/*    output  [0 :0] */    assign TRAFFIC_M_AXI_0_bvalid   = device_dma_or_trafficgen ? src_slv_bvalid         : 'd0;
-/*    output  [31:0] */    assign TRAFFIC_M_AXI_0_rdata    = device_dma_or_trafficgen ? src_slv_rdata [255:0]  : 'd0;
-/*    output  [0 :0] */    assign TRAFFIC_M_AXI_0_rid      = device_dma_or_trafficgen ? src_slv_rid[3:0]       : 'd0;
-/*    output  [0 :0] */    assign TRAFFIC_M_AXI_0_rlast    = device_dma_or_trafficgen ? src_slv_rlast          : 'd0;
-/*    output  [1 :0] */    assign TRAFFIC_M_AXI_0_rresp    = device_dma_or_trafficgen ? src_slv_rresp [1 :0]   : 'd0;
-/*    output  [0 :0] */    assign TRAFFIC_M_AXI_0_rvalid   = device_dma_or_trafficgen ? src_slv_rvalid         : 'd0;
-                           assign TRAFFIC_M_AXI_0_ruser    = device_dma_or_trafficgen ? src_slv_ruser [7:0]    : 'd0;
-
-/*    logic [3:0]    */    assign iommu_slv_rid             = ~device_dma_or_trafficgen ? src_slv_rid    : 'd0;
-/*    logic [255:0]  */    assign iommu_slv_rdata           = ~device_dma_or_trafficgen ? src_slv_rdata  : 'd0;
-/*    logic [1:0]    */    assign iommu_slv_rresp           = ~device_dma_or_trafficgen ? src_slv_rresp  : 'd0;
-/*    logic          */    assign iommu_slv_rlast           = ~device_dma_or_trafficgen ? src_slv_rlast  : 'd0;
-/*    logic          */    assign iommu_slv_rvalid          = ~device_dma_or_trafficgen ? src_slv_rvalid : 'd0;
-/*    logic [7:0]    */    assign iommu_slv_ruser           = ~device_dma_or_trafficgen ? src_slv_ruser  : 'd0;
-/*    logic [3:0]    */    assign iommu_slv_bid             = ~device_dma_or_trafficgen ? src_slv_bid    : 'd0;
-/*    logic          */    assign iommu_slv_bvalid          = ~device_dma_or_trafficgen ? src_slv_bvalid : 'd0;
-/*    logic [1:0]    */    assign iommu_slv_bresp           = ~device_dma_or_trafficgen ? src_slv_bresp  : 'd0;
-/*    logic [7:0]    */    assign iommu_slv_buser           = ~device_dma_or_trafficgen ? src_slv_buser  : 'd0;
-
-/*    logic          */    assign iommu_slv_ridunq          = ~device_dma_or_trafficgen ? src_slv_ridunq : 'd0;
-/*    logic          */    assign iommu_slv_rloop           = ~device_dma_or_trafficgen ? src_slv_rloop  : 'd0;
-
-/*    logic          */    assign iommu_slv_bidunq          = ~device_dma_or_trafficgen ? src_slv_bidunq : 'd0;
-/*    logic          */    assign iommu_slv_bloop           = ~device_dma_or_trafficgen ? src_slv_bloop  : 'd0;
-
-
-
-//}}}
-
-//=== SYS CFG APB {{{
-    logic                           iommu_sf_rstn;
-    logic [23:0]                    ar_mmio_did;
-    logic [19:0]                    ar_mmio_pid;
-    logic                           ar_mmio_pid_v;
-    logic                           ar_mmio_transed;
-    logic [23:0]                    aw_mmio_did;
-    logic [19:0]                    aw_mmio_pid;
-    logic                           aw_mmio_pid_v;
-    logic                           aw_mmio_transed;
-    logic                           gen_psel;
-    logic [31:0]                    gen_prdata;
-    logic                           gen_pready;
-    logic                           gen_pslverr;
-    wire [0:0]                      iommu_test_pready;
-    wire [0:0]                      iommu_test_psel;
-    wire                            iommu_inst_penable;
-    wire                            iommu_inst_psel;
-    wire [31:0]                     iommu_inst_prdata;
-
-
-    logic                           axi_mon_penable_i;
-    logic                           axi_mon_pwrite_i;
-    logic [31:0]                    axi_mon_paddr_i;
-    logic                           axi_mon_psel_i;
-    logic [31:0]                    axi_mon_pwdata_i;
-    logic [31:0]                    axi_mon_prdata_o;
-    logic                           axi_mon_pready_o;
-    logic                           axi_mon_pslverr_o;
-    logic                           iommu_test_pslverr_o;
-    logic                           iommu_inst_pslverr_o;
-    logic                           iommu_inst_pready;
-
-// Delegate offsets 0x200-0x2ff within the test page to the traffic generator.
-assign traffic_window = (iommu_paddr_i[11:8] == 4'h2);
-assign traffic_psel = iommu_test_psel && traffic_window;
-assign gen_psel     = iommu_test_psel && !traffic_window;
-
-// Both slaves register read data. Keep its source aligned across back-to-back reads.
-always_ff @(posedge iommu_clk or negedge iommu_rstn) begin
-    if (!iommu_rstn)
-        traffic_read_q <= 1'b0;
-    else if (iommu_test_psel && !iommu_pwrite_i)
-        traffic_read_q <= traffic_window;
-end
-assign test_read_data = traffic_read_q ? traffic_prdata : gen_prdata;
-
-assign axi_mon_paddr_i              = iommu_paddr_i;
-assign axi_mon_penable_i            = iommu_penable_i   & (iommu_paddr_i[15:12]=='hf);
-assign axi_mon_psel_i               = iommu_psel_i      & (iommu_paddr_i[15:12]=='hf);
-assign axi_mon_pwdata_i             = iommu_pwdata_i;
-assign axi_mon_pwrite_i             = iommu_pwrite_i;
-
-assign iommu_inst_penable           = iommu_penable_i   & (iommu_paddr_i[15:12]==0);
-assign iommu_test_pready            = traffic_window ? traffic_pready : gen_pready;
-assign iommu_pready_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_pready :
-                                      iommu_paddr_i[15:12]=='d1 ? iommu_test_pready :
-                                      iommu_paddr_i[15:12]=='hf ? axi_mon_pready_o  : 1'b0;
-assign iommu_pslverr_o              = iommu_paddr_i[15:12]=='d0 ? iommu_inst_pslverr_o :
-                                      iommu_paddr_i[15:12]=='d1 ? iommu_test_pslverr_o :
-                                      iommu_paddr_i[15:12]=='hf ? axi_mon_pslverr_o : 1'b0;
-assign iommu_test_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]=='d1);
-assign iommu_inst_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]==0);
-assign iommu_test_pslverr_o         = traffic_window ? traffic_pslverr : gen_pslverr;
-assign iommu_prdata_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_prdata :
-                                      iommu_paddr_i[15:12]=='d1 ? test_read_data :
-                                      iommu_paddr_i[15:12]=='hf ? axi_mon_prdata_o  : 32'hfffe2202;  
-
-iommu_gen_id u0_iommu_gen_id(
-    .clk                            (iommu_clk                    ),
-    .rstn                           (iommu_rstn                   ),
-    .gen_psel_i                     (gen_psel                     ),
-    .gen_penable_i                  (iommu_penable_i              ),
-    .gen_pwrite_i                   (iommu_pwrite_i               ),
-    .gen_paddr_i                    (iommu_paddr_i                ),
-    .gen_pwdata_i                   (iommu_pwdata_i               ),
-    .gen_prdata_o                   (gen_prdata                   ),
-    .gen_pready_o                   (gen_pready                   ),
-    .gen_pslverr_o                  (gen_pslverr                  ),
-    .hw_bypass_en_o                 (hw_bypass_en                 ),
-    .mmio_did_pid_en_o              (mmio_did_pid_en              ),
-    .device_dma_or_trafficgen_o     (device_dma_or_trafficgen     ),
-    .monitor_src_sel_o              (monitor_src_sel              ),
-    .iommu_sf_rstn_o                (iommu_sf_rstn                ),
-    .gen_araddr_i                   (src_slv_araddr               ),
-    .gen_aruser_i                   (src_slv_aruser               ),
-    .gen_ar_transed_o               (ar_mmio_transed              ),
-    .gen_ar_pv_o                    (ar_mmio_pid_v                ),
-    .gen_ar_pid_o                   (ar_mmio_pid                  ),
-    .gen_ar_did_o                   (ar_mmio_did                  ),
-    .gen_awaddr_i                   (src_slv_awaddr               ),
-    .gen_awuser_i                   (src_slv_awuser               ),
-    .gen_aw_transed_o               (aw_mmio_transed              ),
-    .gen_aw_pv_o                    (aw_mmio_pid_v                ),
-    .gen_aw_pid_o                   (aw_mmio_pid                  ),
-    .gen_aw_did_o                   (aw_mmio_did                  )
-);
-
-//}}}
-
-//=== IOMMU BYPASS SIGNAL AND CONNECTION {{{
+//=== IOMMU BYPASS SIGNAL AND CONNECTION
     logic [9:0]                     bypass_slv_awid;
     logic [39:0]                    bypass_slv_awaddr;
     logic [7:0]                     bypass_slv_awlen;
@@ -854,138 +514,8 @@ iommu_gen_id u0_iommu_gen_id(
     logic                           acd_slv_bidunq;
     logic                           acd_slv_bloop;
 
-    assign bypass_slv_awid          = src_slv_awid;
-    assign bypass_slv_awaddr        = src_slv_awaddr;
-    assign bypass_slv_awlen         = src_slv_awlen;
-    assign bypass_slv_awsize        = src_slv_awsize;
-    assign bypass_slv_awburst       = src_slv_awburst;
-    assign bypass_slv_awlock        = src_slv_awlock;
-    assign bypass_slv_awcache       = src_slv_awcache;
-    assign bypass_slv_awprot        = src_slv_awprot;
-    assign bypass_slv_awregion      = src_slv_awregion;
-    assign bypass_slv_awuser        = src_slv_awuser;
-    assign bypass_slv_awvalid       = src_slv_awvalid     & hw_bypass_en;
-    assign bypass_slv_arid          = src_slv_arid;
-    assign bypass_slv_araddr        = src_slv_araddr;
-    assign bypass_slv_arlen         = src_slv_arlen;
-    assign bypass_slv_arsize        = src_slv_arsize;
-    assign bypass_slv_arburst       = src_slv_arburst;
-    assign bypass_slv_arlock        = src_slv_arlock;
-    assign bypass_slv_arcache       = src_slv_arcache;
-    assign bypass_slv_arprot        = src_slv_arprot;
-    assign bypass_slv_arregion      = src_slv_arregion;
-    assign bypass_slv_aruser        = src_slv_aruser;
-    assign bypass_slv_arvalid       = src_slv_arvalid     & hw_bypass_en;
-    assign bypass_slv_wdata         = src_slv_wdata;
-    assign bypass_slv_wstrb         = src_slv_wstrb;
-    assign bypass_slv_wlast         = src_slv_wlast;
-    assign bypass_slv_wvalid        = src_slv_wvalid      & hw_bypass_en;
-    assign bypass_slv_wuser         = src_slv_wuser;
-    assign bypass_slv_rready        = src_slv_rready      & hw_bypass_en;
-    assign bypass_slv_bready        = src_slv_bready      & hw_bypass_en;
-    assign bypass_slv_awqos         = src_slv_awqos;
-    assign bypass_slv_arqos         = src_slv_arqos;
-
-    assign bypass_slv_awsnoop       = src_slv_awsnoop;
-    assign bypass_slv_awdomain      = src_slv_awdomain;
-    assign bypass_slv_awidunq       = src_slv_awidunq;
-    assign bypass_slv_awatop        = src_slv_awatop;
-    assign bypass_slv_awloop        = src_slv_awloop;
-
-    assign bypass_slv_arsnoop       = src_slv_arsnoop;
-    assign bypass_slv_ardomain      = src_slv_ardomain;
-    assign bypass_slv_aridunq       = src_slv_aridunq;
-    assign bypass_slv_arloop        = src_slv_arloop;
-
-//    assign bypass_slv_awready     = src_slv_awready;
-//    assign bypass_slv_arready     = src_slv_arready;
-//    assign bypass_slv_wready      = src_slv_wready;
-//    assign bypass_slv_rid         = src_slv_rid;
-//    assign bypass_slv_rdata       = src_slv_rdata;
-//    assign bypass_slv_rresp       = src_slv_rresp;
-//    assign bypass_slv_rlast       = src_slv_rlast;
-//    assign bypass_slv_rvalid      = src_slv_rvalid      & hw_bypass_en;
-//    assign bypass_slv_ruser       = src_slv_ruser;
-//    assign bypass_slv_bid         = src_slv_bid;
-//    assign bypass_slv_bvalid      = src_slv_bvalid      & hw_bypass_en;
-//    assign bypass_slv_bresp       = src_slv_bresp;
-//    assign bypass_slv_buser       = src_slv_buser;
-    assign acd_slv_awid             = src_slv_awid;
-    assign acd_slv_awaddr           = src_slv_awaddr;
-    assign acd_slv_awlen            = src_slv_awlen;
-    assign acd_slv_awsize           = src_slv_awsize;
-    assign acd_slv_awburst          = src_slv_awburst;
-    assign acd_slv_awlock           = src_slv_awlock;
-    assign acd_slv_awcache          = src_slv_awcache;
-    assign acd_slv_awprot           = src_slv_awprot;
-    assign acd_slv_awregion         = src_slv_awregion;
-    assign acd_slv_awuser           = mmio_did_pid_en ? {aw_mmio_transed, aw_mmio_pid_v, aw_mmio_pid, aw_mmio_did, src_slv_awuser[7:0]} : src_slv_awuser;
-    assign acd_slv_awvalid          = src_slv_awvalid     & ~hw_bypass_en;
-    assign acd_slv_arid             = src_slv_arid;
-    assign acd_slv_araddr           = src_slv_araddr;
-    assign acd_slv_arlen            = src_slv_arlen;
-    assign acd_slv_arsize           = src_slv_arsize;
-    assign acd_slv_arburst          = src_slv_arburst;
-    assign acd_slv_arlock           = src_slv_arlock;
-    assign acd_slv_arcache          = src_slv_arcache;
-    assign acd_slv_arprot           = src_slv_arprot;
-    assign acd_slv_arregion         = src_slv_arregion;
-    assign acd_slv_aruser           = mmio_did_pid_en ? {ar_mmio_transed, ar_mmio_pid_v, ar_mmio_pid, ar_mmio_did, src_slv_aruser[7:0]} : src_slv_aruser;
-    assign acd_slv_arvalid          = src_slv_arvalid     & ~hw_bypass_en;
-    assign acd_slv_wdata            = src_slv_wdata;
-    assign acd_slv_wstrb            = src_slv_wstrb;
-    assign acd_slv_wlast            = src_slv_wlast;
-    assign acd_slv_wvalid           = src_slv_wvalid      & ~hw_bypass_en;
-    assign acd_slv_wuser            = src_slv_wuser;
-    assign acd_slv_rready           = src_slv_rready      & ~hw_bypass_en;
-    assign acd_slv_bready           = src_slv_bready      & ~hw_bypass_en;
-    assign acd_slv_awqos            = src_slv_awqos;
-    assign acd_slv_arqos            = src_slv_arqos;
-
-    assign acd_slv_awsnoop          = src_slv_awsnoop;
-    assign acd_slv_awdomain         = src_slv_awdomain;
-    assign acd_slv_awidunq          = src_slv_awidunq;
-    assign acd_slv_awatop           = src_slv_awatop;
-    assign acd_slv_awloop           = src_slv_awloop;
-
-    assign acd_slv_arsnoop          = src_slv_arsnoop;
-    assign acd_slv_ardomain         = src_slv_ardomain;
-    assign acd_slv_aridunq          = src_slv_aridunq;
-    assign acd_slv_arloop           = src_slv_arloop;
-
-//    assign acd_slv_awready              = src_slv_awready;
-//    assign acd_slv_arready              = src_slv_arready;
-//    assign acd_slv_wready               = src_slv_wready;
-//    assign acd_slv_rid                  = src_slv_rid;
-//    assign acd_slv_rdata                = src_slv_rdata;
-//    assign acd_slv_rresp                = src_slv_rresp;
-//    assign acd_slv_rlast                = src_slv_rlast;
-//    assign acd_slv_rvalid               = src_slv_rvalid      & ~hw_bypass_en;
-//    assign acd_slv_ruser                = src_slv_ruser;
-//    assign acd_slv_bid                  = src_slv_bid;
-//    assign acd_slv_bvalid               = src_slv_bvalid      & ~hw_bypass_en;
-//    assign acd_slv_bresp                = src_slv_bresp;
-//    assign acd_slv_buser                = src_slv_buser;
-
-    assign src_slv_awready          = hw_bypass_en ? bypass_slv_awready   : acd_slv_awready;
-    assign src_slv_arready          = hw_bypass_en ? bypass_slv_arready   : acd_slv_arready;
-    assign src_slv_wready           = hw_bypass_en ? bypass_slv_wready    : acd_slv_wready;
-    assign src_slv_rid              = hw_bypass_en ? bypass_slv_rid       : acd_slv_rid;
-    assign src_slv_rdata            = hw_bypass_en ? bypass_slv_rdata     : acd_slv_rdata;
-    assign src_slv_rresp            = hw_bypass_en ? bypass_slv_rresp     : acd_slv_rresp;
-    assign src_slv_rlast            = hw_bypass_en ? bypass_slv_rlast     : acd_slv_rlast;
-    assign src_slv_rvalid           = hw_bypass_en ? bypass_slv_rvalid    : acd_slv_rvalid;
-    assign src_slv_ruser            = hw_bypass_en ? bypass_slv_ruser     : acd_slv_ruser;
-    assign src_slv_bid              = hw_bypass_en ? bypass_slv_bid       : acd_slv_bid;
-    assign src_slv_bvalid           = hw_bypass_en ? bypass_slv_bvalid    : acd_slv_bvalid;
-    assign src_slv_bresp            = hw_bypass_en ? bypass_slv_bresp     : acd_slv_bresp;
-    assign src_slv_buser            = hw_bypass_en ? bypass_slv_buser     : acd_slv_buser;
-
-    assign src_slv_ridunq           = hw_bypass_en ? bypass_slv_ridunq    : acd_slv_ridunq;
-    assign src_slv_rloop            = hw_bypass_en ? bypass_slv_rloop     : acd_slv_rloop;
-
-    assign src_slv_bidunq           = hw_bypass_en ? bypass_slv_bidunq    : acd_slv_bidunq;
-    assign src_slv_bloop            = hw_bypass_en ? bypass_slv_bloop     : acd_slv_bloop;
+    logic [63:0]                    acd_mst_araddr_mux;
+    logic [63:0]                    acd_mst_awaddr_mux;
 
     logic [9:0]                     acd_mst_awid;
     logic [39:0]                    acd_mst_awaddr;
@@ -1046,8 +576,346 @@ iommu_gen_id u0_iommu_gen_id(
     logic                           acd_mst_bidunq;
     logic                           acd_mst_bloop;
 
-    assign acd_mst_araddr           = iommu_mst_araddr_mux[39:0];
-    assign acd_mst_awaddr           = iommu_mst_awaddr_mux[39:0];
+    logic                           tc_c2t_rvalid;
+    logic                           tc_c2t_rready;
+    logic [64-1:0]                  tc_c2t_rdata;
+    logic [8-1:0]                   tc_c2t_rstrb;
+    logic [8-1:0]                   tc_c2t_rkeep;
+    logic                           tc_c2t_rlast;
+    logic [4-1:0]                   tc_c2t_rid;
+    logic [4-1:0]                   tc_c2t_rdest;
+    logic [1-1:0]                   tc_c2t_ruser;
+    logic                           tc_t2c_tvalid;
+    logic                           tc_t2c_tready;
+    logic [64-1:0]                  tc_t2c_tdata;
+    logic [8-1:0]                   tc_t2c_tstrb;
+    logic [8-1:0]                   tc_t2c_tkeep;
+    logic                           tc_t2c_tlast;
+    logic [4-1:0]                   tc_t2c_tid;
+    logic [4-1:0]                   tc_t2c_tdest;
+    logic [1-1:0]                   tc_t2c_tuser;
+
+    logic                            atd_r2t_rvalid;
+    logic                            atd_r2t_rready;
+    logic [63:0]                     atd_r2t_rdata;
+    logic [7:0]                      atd_r2t_rstrb;
+    logic [7:0]                      atd_r2t_rkeep;
+    logic                            atd_r2t_rlast;
+    logic [3:0]                      atd_r2t_rid;
+    logic                            atd_t2r_tvalid;
+    logic                            atd_t2r_tready;
+    logic [63:0]                     atd_t2r_tdata;
+    logic [7:0]                      atd_t2r_tstrb;
+    logic [7:0]                      atd_t2r_tkeep;
+    logic                            atd_t2r_tlast;
+    logic [3:0]                      atd_t2r_tid;
+
+// Delegate offsets 0x200-0x2ff within the test page to the traffic generator.
+assign traffic_window = (iommu_paddr_i[11:8] == 4'h2);
+assign traffic_psel = iommu_test_psel && traffic_window;
+assign gen_psel     = iommu_test_psel && !traffic_window;
+
+// Both slaves register read data. Keep its source aligned across back-to-back reads.
+always_ff @(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        traffic_read_q <= 1'b0;
+    else if (iommu_test_psel && !iommu_pwrite_i)
+        traffic_read_q <= traffic_window;
+end
+assign test_read_data = traffic_read_q ? traffic_prdata : gen_prdata;
+
+assign axi_mon_paddr              = iommu_paddr_i;
+assign axi_mon_penable            = iommu_penable_i   & (iommu_paddr_i[15:12]=='hf);
+assign axi_mon_psel               = iommu_psel_i      & (iommu_paddr_i[15:12]=='hf);
+assign axi_mon_pwdata             = iommu_pwdata_i;
+assign axi_mon_pwrite             = iommu_pwrite_i;
+
+assign iommu_inst_penable           = iommu_penable_i   & (iommu_paddr_i[15:12]==0);
+assign iommu_test_pready            = traffic_window ? traffic_pready : gen_pready;
+assign iommu_pready_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_pready :
+                                      iommu_paddr_i[15:12]=='d1 ? iommu_test_pready :
+                                      iommu_paddr_i[15:12]=='hf ? axi_mon_pready  : 1'b0;
+assign iommu_pslverr_o              = iommu_paddr_i[15:12]=='d0 ? iommu_inst_pslverr :
+                                      iommu_paddr_i[15:12]=='d1 ? iommu_test_pslverr :
+                                      iommu_paddr_i[15:12]=='hf ? axi_mon_pslverr : 1'b0;
+assign iommu_test_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]=='d1);
+assign iommu_inst_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]==0);
+assign iommu_test_pslverr         = traffic_window ? traffic_pslverr : gen_pslverr;
+assign iommu_prdata_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_prdata :
+                                      iommu_paddr_i[15:12]=='d1 ? test_read_data :
+                                      iommu_paddr_i[15:12]=='hf ? axi_mon_prdata  : 32'hfffe2202;  
+
+iommu_gen_id u0_iommu_gen_id(
+    .clk                            (iommu_clk                    ),
+    .rstn                           (iommu_rstn                   ),
+    .gen_psel_i                     (gen_psel                     ),
+    .gen_penable_i                  (iommu_penable_i              ),
+    .gen_pwrite_i                   (iommu_pwrite_i               ),
+    .gen_paddr_i                    (iommu_paddr_i                ),
+    .gen_pwdata_i                   (iommu_pwdata_i               ),
+    .gen_prdata_o                   (gen_prdata                   ),
+    .gen_pready_o                   (gen_pready                   ),
+    .gen_pslverr_o                  (gen_pslverr                  ),
+    .hw_bypass_en_o                 (hw_bypass_en                 ),
+    .mmio_did_pid_en_o              (mmio_did_pid_en              ),
+    .device_dma_or_trafficgen_o     (device_dma_or_trafficgen     ),
+    .monitor_src_sel_o              (monitor_src_sel              ),
+    .iommu_sf_rstn_o                (iommu_sf_rstn                ),
+    .gen_araddr_i                   (src_slv_araddr               ),
+    .gen_aruser_i                   (src_slv_aruser               ),
+    .gen_ar_transed_o               (ar_mmio_transed              ),
+    .gen_ar_pv_o                    (ar_mmio_pid_v                ),
+    .gen_ar_pid_o                   (ar_mmio_pid                  ),
+    .gen_ar_did_o                   (ar_mmio_did                  ),
+    .gen_awaddr_i                   (src_slv_awaddr               ),
+    .gen_awuser_i                   (src_slv_awuser               ),
+    .gen_aw_transed_o               (aw_mmio_transed              ),
+    .gen_aw_pv_o                    (aw_mmio_pid_v                ),
+    .gen_aw_pid_o                   (aw_mmio_pid                  ),
+    .gen_aw_did_o                   (aw_mmio_did                  )
+);
+
+iommu_axi4_traffic u1_iommu_axi4_traffic(
+    .clk                            (iommu_clk                ),
+    .rstn                           (iommu_rstn               ),
+    .psel_i                         (traffic_psel             ),
+    .penable_i                      (iommu_penable_i          ),
+    .pwrite_i                       (iommu_pwrite_i           ),
+    .paddr_i                        (iommu_paddr_i            ),
+    .pwdata_i                       (iommu_pwdata_i           ),
+    .prdata_o                       (traffic_prdata           ),
+    .pready_o                       (traffic_pready           ),
+    .pslverr_o                      (traffic_pslverr          ),
+    .axi4_awid                      (traffic_axi_awid[3:0]    ),
+    .axi4_awaddr                    (traffic_axi_awaddr       ),
+    .axi4_awlen                     (traffic_axi_awlen        ),
+    .axi4_awsize                    (traffic_axi_awsize       ),
+    .axi4_awburst                   (traffic_axi_awburst      ),
+    .axi4_awlock                    (traffic_axi_awlock       ),
+    .axi4_awcache                   (traffic_axi_awcache      ),
+    .axi4_awprot                    (traffic_axi_awprot       ),
+    .axi4_awregion                  (traffic_axi_awregion     ),
+    .axi4_awuser                    (traffic_axi_awuser       ),
+    .axi4_awqos                     (traffic_axi_awqos        ),
+    .axi4_awvalid                   (traffic_axi_awvalid      ),
+    .axi4_arid                      (traffic_axi_arid[3:0]    ),
+    .axi4_araddr                    (traffic_axi_araddr       ),
+    .axi4_arlen                     (traffic_axi_arlen        ),
+    .axi4_arsize                    (traffic_axi_arsize       ),
+    .axi4_arburst                   (traffic_axi_arburst      ),
+    .axi4_arlock                    (traffic_axi_arlock       ),
+    .axi4_arcache                   (traffic_axi_arcache      ),
+    .axi4_arprot                    (traffic_axi_arprot       ),
+    .axi4_arregion                  (traffic_axi_arregion     ),
+    .axi4_aruser                    (traffic_axi_aruser       ),
+    .axi4_arqos                     (traffic_axi_arqos        ),
+    .axi4_arvalid                   (traffic_axi_arvalid      ),
+    .axi4_wdata                     (traffic_axi_wdata        ),
+    .axi4_wstrb                     (traffic_axi_wstrb        ),
+    .axi4_wlast                     (traffic_axi_wlast        ),
+    .axi4_wvalid                    (traffic_axi_wvalid       ),
+    .axi4_wuser                     (traffic_axi_wuser        ),
+    .axi4_rready                    (traffic_axi_rready       ),
+    .axi4_bready                    (traffic_axi_bready       ),
+    .axi4_awready                   (traffic_axi_awready      ),
+    .axi4_arready                   (traffic_axi_arready      ),
+    .axi4_wready                    (traffic_axi_wready       ),
+    .axi4_rid                       (traffic_axi_rid[3:0]     ),
+    .axi4_rdata                     (traffic_axi_rdata        ),
+    .axi4_rresp                     (traffic_axi_rresp        ),
+    .axi4_rlast                     (traffic_axi_rlast        ),
+    .axi4_rvalid                    (traffic_axi_rvalid       ),
+    .axi4_ruser                     (traffic_axi_ruser        ),
+    .axi4_bid                       (traffic_axi_bid[3:0]     ),
+    .axi4_bvalid                    (traffic_axi_bvalid       ),
+    .axi4_bresp                     (traffic_axi_bresp        ),
+    .axi4_buser                     (traffic_axi_buser        )
+    );
+
+    assign src_slv_awid             = device_dma_or_trafficgen ? {6'd0, traffic_axi_awid}      : iommu_slv_awid;
+    assign src_slv_awaddr           = device_dma_or_trafficgen ? traffic_axi_awaddr            : iommu_slv_awaddr;
+    assign src_slv_awlen            = device_dma_or_trafficgen ? traffic_axi_awlen             : iommu_slv_awlen;
+    assign src_slv_awsize           = device_dma_or_trafficgen ? traffic_axi_awsize            : iommu_slv_awsize;
+    assign src_slv_awburst          = device_dma_or_trafficgen ? traffic_axi_awburst           : iommu_slv_awburst;
+    assign src_slv_awlock           = device_dma_or_trafficgen ? traffic_axi_awlock            : iommu_slv_awlock;
+    assign src_slv_awcache          = device_dma_or_trafficgen ? traffic_axi_awcache           : iommu_slv_awcache;
+    assign src_slv_awprot           = device_dma_or_trafficgen ? traffic_axi_awprot            : iommu_slv_awprot;
+    assign src_slv_awregion         = device_dma_or_trafficgen ? traffic_axi_awregion          : iommu_slv_awregion;
+    assign src_slv_awuser           = device_dma_or_trafficgen ? traffic_axi_awuser            : iommu_slv_awuser;
+    assign src_slv_awvalid          = device_dma_or_trafficgen ? traffic_axi_awvalid           : iommu_slv_awvalid;
+    assign src_slv_arid             = device_dma_or_trafficgen ? {6'd0, traffic_axi_arid}      : iommu_slv_arid;
+    assign src_slv_araddr           = device_dma_or_trafficgen ? traffic_axi_araddr            : iommu_slv_araddr;
+    assign src_slv_arlen            = device_dma_or_trafficgen ? traffic_axi_arlen             : iommu_slv_arlen;
+    assign src_slv_arsize           = device_dma_or_trafficgen ? traffic_axi_arsize            : iommu_slv_arsize;
+    assign src_slv_arburst          = device_dma_or_trafficgen ? traffic_axi_arburst           : iommu_slv_arburst;
+    assign src_slv_arlock           = device_dma_or_trafficgen ? traffic_axi_arlock            : iommu_slv_arlock;
+    assign src_slv_arcache          = device_dma_or_trafficgen ? traffic_axi_arcache           : iommu_slv_arcache;
+    assign src_slv_arprot           = device_dma_or_trafficgen ? traffic_axi_arprot            : iommu_slv_arprot;
+    assign src_slv_arregion         = device_dma_or_trafficgen ? traffic_axi_arregion          : iommu_slv_arregion;
+    assign src_slv_aruser           = device_dma_or_trafficgen ? traffic_axi_aruser            : iommu_slv_aruser;
+    assign src_slv_arvalid          = device_dma_or_trafficgen ? traffic_axi_arvalid           : iommu_slv_arvalid;
+    assign src_slv_wdata            = device_dma_or_trafficgen ? traffic_axi_wdata             : iommu_slv_wdata;
+    assign src_slv_wstrb            = device_dma_or_trafficgen ? traffic_axi_wstrb             : iommu_slv_wstrb;
+    assign src_slv_wlast            = device_dma_or_trafficgen ? traffic_axi_wlast             : iommu_slv_wlast;
+    assign src_slv_wvalid           = device_dma_or_trafficgen ? traffic_axi_wvalid            : iommu_slv_wvalid;
+    assign src_slv_wuser            = device_dma_or_trafficgen ? traffic_axi_wuser             : iommu_slv_wuser;
+    assign src_slv_rready           = device_dma_or_trafficgen ? traffic_axi_rready            : iommu_slv_rready;
+    assign src_slv_bready           = device_dma_or_trafficgen ? traffic_axi_bready            : iommu_slv_bready;
+    assign src_slv_awqos            = device_dma_or_trafficgen ? traffic_axi_awqos             : iommu_slv_awqos;
+    assign src_slv_arqos            = device_dma_or_trafficgen ? traffic_axi_arqos             : iommu_slv_arqos;
+    assign src_slv_awsnoop          = device_dma_or_trafficgen ? 4'd0                          : iommu_slv_awsnoop;
+    assign src_slv_awdomain         = device_dma_or_trafficgen ? 2'd0                          : iommu_slv_awdomain;
+    assign src_slv_awidunq          = device_dma_or_trafficgen ? 1'd0                          : iommu_slv_awidunq;
+    assign src_slv_awatop           = device_dma_or_trafficgen ? 6'd0                          : iommu_slv_awatop;
+    assign src_slv_awloop           = device_dma_or_trafficgen ? 1'd0                          : iommu_slv_awloop;
+    assign src_slv_arsnoop          = device_dma_or_trafficgen ? 4'd0                          : iommu_slv_arsnoop;
+    assign src_slv_ardomain         = device_dma_or_trafficgen ? 2'd0                          : iommu_slv_ardomain;
+    assign src_slv_aridunq          = device_dma_or_trafficgen ? 1'd0                          : iommu_slv_aridunq;
+    assign src_slv_arloop           = device_dma_or_trafficgen ? 1'd0                          : iommu_slv_arloop;
+
+    assign traffic_axi_awready      = device_dma_or_trafficgen ? src_slv_awready : 1'b1;
+    assign traffic_axi_arready      = device_dma_or_trafficgen ? src_slv_arready : 1'b1;
+    assign traffic_axi_wready       = device_dma_or_trafficgen ? src_slv_wready  : 1'b1;
+    assign iommu_slv_awready        = ~device_dma_or_trafficgen ? src_slv_awready : 1'b1;
+    assign iommu_slv_arready        = ~device_dma_or_trafficgen ? src_slv_arready : 1'b1;
+    assign iommu_slv_wready         = ~device_dma_or_trafficgen ? src_slv_wready  : 1'b1;
+
+    assign traffic_axi_bid          = device_dma_or_trafficgen ? src_slv_bid[3:0]       : 'd0;
+    assign traffic_axi_bresp        = device_dma_or_trafficgen ? src_slv_bresp [1 :0]   : 'd0;
+    assign traffic_axi_buser        = device_dma_or_trafficgen ? src_slv_buser       : 'd0;
+    assign traffic_axi_bvalid       = device_dma_or_trafficgen ? src_slv_bvalid         : 'd0;
+    assign traffic_axi_rdata        = device_dma_or_trafficgen ? src_slv_rdata [255:0]  : 'd0;
+    assign traffic_axi_rid          = device_dma_or_trafficgen ? src_slv_rid[3:0]       : 'd0;
+    assign traffic_axi_rlast        = device_dma_or_trafficgen ? src_slv_rlast          : 'd0;
+    assign traffic_axi_rresp        = device_dma_or_trafficgen ? src_slv_rresp [1 :0]   : 'd0;
+    assign traffic_axi_rvalid       = device_dma_or_trafficgen ? src_slv_rvalid         : 'd0;
+    assign traffic_axi_ruser        = device_dma_or_trafficgen ? src_slv_ruser [7:0]    : 'd0;
+
+    assign iommu_slv_rid            = ~device_dma_or_trafficgen ? src_slv_rid    : 'd0;
+    assign iommu_slv_rdata          = ~device_dma_or_trafficgen ? src_slv_rdata  : 'd0;
+    assign iommu_slv_rresp          = ~device_dma_or_trafficgen ? src_slv_rresp  : 'd0;
+    assign iommu_slv_rlast          = ~device_dma_or_trafficgen ? src_slv_rlast  : 'd0;
+    assign iommu_slv_rvalid         = ~device_dma_or_trafficgen ? src_slv_rvalid : 'd0;
+    assign iommu_slv_ruser          = ~device_dma_or_trafficgen ? src_slv_ruser  : 'd0;
+    assign iommu_slv_bid            = ~device_dma_or_trafficgen ? src_slv_bid    : 'd0;
+    assign iommu_slv_bvalid         = ~device_dma_or_trafficgen ? src_slv_bvalid : 'd0;
+    assign iommu_slv_bresp          = ~device_dma_or_trafficgen ? src_slv_bresp  : 'd0;
+    assign iommu_slv_buser          = ~device_dma_or_trafficgen ? src_slv_buser  : 'd0;
+    assign iommu_slv_ridunq         = ~device_dma_or_trafficgen ? src_slv_ridunq : 'd0;
+    assign iommu_slv_rloop          = ~device_dma_or_trafficgen ? src_slv_rloop  : 'd0;
+    assign iommu_slv_bidunq         = ~device_dma_or_trafficgen ? src_slv_bidunq : 'd0;
+    assign iommu_slv_bloop          = ~device_dma_or_trafficgen ? src_slv_bloop  : 'd0;
+
+
+    assign bypass_slv_awid          = src_slv_awid;
+    assign bypass_slv_awaddr        = src_slv_awaddr;
+    assign bypass_slv_awlen         = src_slv_awlen;
+    assign bypass_slv_awsize        = src_slv_awsize;
+    assign bypass_slv_awburst       = src_slv_awburst;
+    assign bypass_slv_awlock        = src_slv_awlock;
+    assign bypass_slv_awcache       = src_slv_awcache;
+    assign bypass_slv_awprot        = src_slv_awprot;
+    assign bypass_slv_awregion      = src_slv_awregion;
+    assign bypass_slv_awuser        = src_slv_awuser;
+    assign bypass_slv_awvalid       = src_slv_awvalid     & hw_bypass_en;
+    assign bypass_slv_arid          = src_slv_arid;
+    assign bypass_slv_araddr        = src_slv_araddr;
+    assign bypass_slv_arlen         = src_slv_arlen;
+    assign bypass_slv_arsize        = src_slv_arsize;
+    assign bypass_slv_arburst       = src_slv_arburst;
+    assign bypass_slv_arlock        = src_slv_arlock;
+    assign bypass_slv_arcache       = src_slv_arcache;
+    assign bypass_slv_arprot        = src_slv_arprot;
+    assign bypass_slv_arregion      = src_slv_arregion;
+    assign bypass_slv_aruser        = src_slv_aruser;
+    assign bypass_slv_arvalid       = src_slv_arvalid     & hw_bypass_en;
+    assign bypass_slv_wdata         = src_slv_wdata;
+    assign bypass_slv_wstrb         = src_slv_wstrb;
+    assign bypass_slv_wlast         = src_slv_wlast;
+    assign bypass_slv_wvalid        = src_slv_wvalid      & hw_bypass_en;
+    assign bypass_slv_wuser         = src_slv_wuser;
+    assign bypass_slv_rready        = src_slv_rready      & hw_bypass_en;
+    assign bypass_slv_bready        = src_slv_bready      & hw_bypass_en;
+    assign bypass_slv_awqos         = src_slv_awqos;
+    assign bypass_slv_arqos         = src_slv_arqos;
+
+    assign bypass_slv_awsnoop       = src_slv_awsnoop;
+    assign bypass_slv_awdomain      = src_slv_awdomain;
+    assign bypass_slv_awidunq       = src_slv_awidunq;
+    assign bypass_slv_awatop        = src_slv_awatop;
+    assign bypass_slv_awloop        = src_slv_awloop;
+
+    assign bypass_slv_arsnoop       = src_slv_arsnoop;
+    assign bypass_slv_ardomain      = src_slv_ardomain;
+    assign bypass_slv_aridunq       = src_slv_aridunq;
+    assign bypass_slv_arloop        = src_slv_arloop;
+
+
+    assign acd_slv_awid             = src_slv_awid;
+    assign acd_slv_awaddr           = src_slv_awaddr;
+    assign acd_slv_awlen            = src_slv_awlen;
+    assign acd_slv_awsize           = src_slv_awsize;
+    assign acd_slv_awburst          = src_slv_awburst;
+    assign acd_slv_awlock           = src_slv_awlock;
+    assign acd_slv_awcache          = src_slv_awcache;
+    assign acd_slv_awprot           = src_slv_awprot;
+    assign acd_slv_awregion         = src_slv_awregion;
+    assign acd_slv_awuser           = mmio_did_pid_en ? {aw_mmio_transed, aw_mmio_pid_v, aw_mmio_pid, aw_mmio_did, src_slv_awuser[7:0]} : src_slv_awuser;
+    assign acd_slv_awvalid          = src_slv_awvalid     & ~hw_bypass_en;
+    assign acd_slv_arid             = src_slv_arid;
+    assign acd_slv_araddr           = src_slv_araddr;
+    assign acd_slv_arlen            = src_slv_arlen;
+    assign acd_slv_arsize           = src_slv_arsize;
+    assign acd_slv_arburst          = src_slv_arburst;
+    assign acd_slv_arlock           = src_slv_arlock;
+    assign acd_slv_arcache          = src_slv_arcache;
+    assign acd_slv_arprot           = src_slv_arprot;
+    assign acd_slv_arregion         = src_slv_arregion;
+    assign acd_slv_aruser           = mmio_did_pid_en ? {ar_mmio_transed, ar_mmio_pid_v, ar_mmio_pid, ar_mmio_did, src_slv_aruser[7:0]} : src_slv_aruser;
+    assign acd_slv_arvalid          = src_slv_arvalid     & ~hw_bypass_en;
+    assign acd_slv_wdata            = src_slv_wdata;
+    assign acd_slv_wstrb            = src_slv_wstrb;
+    assign acd_slv_wlast            = src_slv_wlast;
+    assign acd_slv_wvalid           = src_slv_wvalid      & ~hw_bypass_en;
+    assign acd_slv_wuser            = src_slv_wuser;
+    assign acd_slv_rready           = src_slv_rready      & ~hw_bypass_en;
+    assign acd_slv_bready           = src_slv_bready      & ~hw_bypass_en;
+    assign acd_slv_awqos            = src_slv_awqos;
+    assign acd_slv_arqos            = src_slv_arqos;
+
+    assign acd_slv_awsnoop          = src_slv_awsnoop;
+    assign acd_slv_awdomain         = src_slv_awdomain;
+    assign acd_slv_awidunq          = src_slv_awidunq;
+    assign acd_slv_awatop           = src_slv_awatop;
+    assign acd_slv_awloop           = src_slv_awloop;
+
+    assign acd_slv_arsnoop          = src_slv_arsnoop;
+    assign acd_slv_ardomain         = src_slv_ardomain;
+    assign acd_slv_aridunq          = src_slv_aridunq;
+    assign acd_slv_arloop           = src_slv_arloop;
+
+    assign src_slv_awready          = hw_bypass_en ? bypass_slv_awready   : acd_slv_awready;
+    assign src_slv_arready          = hw_bypass_en ? bypass_slv_arready   : acd_slv_arready;
+    assign src_slv_wready           = hw_bypass_en ? bypass_slv_wready    : acd_slv_wready;
+    assign src_slv_rid              = hw_bypass_en ? bypass_slv_rid       : acd_slv_rid;
+    assign src_slv_rdata            = hw_bypass_en ? bypass_slv_rdata     : acd_slv_rdata;
+    assign src_slv_rresp            = hw_bypass_en ? bypass_slv_rresp     : acd_slv_rresp;
+    assign src_slv_rlast            = hw_bypass_en ? bypass_slv_rlast     : acd_slv_rlast;
+    assign src_slv_rvalid           = hw_bypass_en ? bypass_slv_rvalid    : acd_slv_rvalid;
+    assign src_slv_ruser            = hw_bypass_en ? bypass_slv_ruser     : acd_slv_ruser;
+    assign src_slv_bid              = hw_bypass_en ? bypass_slv_bid       : acd_slv_bid;
+    assign src_slv_bvalid           = hw_bypass_en ? bypass_slv_bvalid    : acd_slv_bvalid;
+    assign src_slv_bresp            = hw_bypass_en ? bypass_slv_bresp     : acd_slv_bresp;
+    assign src_slv_buser            = hw_bypass_en ? bypass_slv_buser     : acd_slv_buser;
+
+    assign src_slv_ridunq           = hw_bypass_en ? bypass_slv_ridunq    : acd_slv_ridunq;
+    assign src_slv_rloop            = hw_bypass_en ? bypass_slv_rloop     : acd_slv_rloop;
+
+    assign src_slv_bidunq           = hw_bypass_en ? bypass_slv_bidunq    : acd_slv_bidunq;
+    assign src_slv_bloop            = hw_bypass_en ? bypass_slv_bloop     : acd_slv_bloop;
+
+    assign acd_mst_araddr           = acd_mst_araddr_mux[39:0];
+    assign acd_mst_awaddr           = acd_mst_awaddr_mux[39:0];
 
     assign iommu_mst_awid           = hw_bypass_en ? bypass_slv_awid       : acd_mst_awid;
     assign iommu_mst_awaddr         = hw_bypass_en ? bypass_slv_awaddr     : acd_mst_awaddr;
@@ -1092,20 +960,6 @@ iommu_gen_id u0_iommu_gen_id(
     assign iommu_mst_aridunq        = hw_bypass_en ? bypass_slv_aridunq    : acd_mst_aridunq;
     assign iommu_mst_arloop         = hw_bypass_en ? bypass_slv_arloop     : acd_mst_arloop;
 
-//    assign iommu_mst_awready        = hw_bypass_en ? bypass_slv_awready    : acd_mst_awready;
-//    assign iommu_mst_arready        = hw_bypass_en ? bypass_slv_arready    : acd_mst_arready;
-//    assign iommu_mst_wready         = hw_bypass_en ? bypass_slv_wready     : acd_mst_wready;
-//    assign iommu_mst_rid            = hw_bypass_en ? bypass_slv_rid        : acd_mst_rid;
-//    assign iommu_mst_rdata          = hw_bypass_en ? bypass_slv_rdata      : acd_mst_rdata;
-//    assign iommu_mst_rresp          = hw_bypass_en ? bypass_slv_rresp      : acd_mst_rresp;
-//    assign iommu_mst_rlast          = hw_bypass_en ? bypass_slv_rlast      : acd_mst_rlast;
-//    assign iommu_mst_rvalid         = hw_bypass_en ? bypass_slv_rvalid     : acd_mst_rvalid;
-//    assign iommu_mst_ruser          = hw_bypass_en ? bypass_slv_ruser      : acd_mst_ruser;
-//    assign iommu_mst_bid            = hw_bypass_en ? bypass_slv_bid        : acd_mst_bid;
-//    assign iommu_mst_bvalid         = hw_bypass_en ? bypass_slv_bvalid     : acd_mst_bvalid;
-//    assign iommu_mst_bresp          = hw_bypass_en ? bypass_slv_bresp      : acd_mst_bresp;
-//    assign iommu_mst_buser          = hw_bypass_en ? bypass_slv_buser      : acd_mst_buser;
-
     assign bypass_slv_awready       = iommu_mst_awready & hw_bypass_en;
     assign acd_mst_awready          = iommu_mst_awready & ~hw_bypass_en;
     assign bypass_slv_arready       = iommu_mst_arready & hw_bypass_en;
@@ -1140,143 +994,134 @@ iommu_gen_id u0_iommu_gen_id(
     assign acd_mst_bvalid           = iommu_mst_bvalid  & ~hw_bypass_en;
     assign acd_mst_bresp            = iommu_mst_bresp;
     assign acd_mst_buser            = iommu_mst_buser;
-    assign acd_mst_ridunq       = iommu_mst_ridunq;
-    assign acd_mst_rloop        = iommu_mst_rloop ;
-    assign acd_mst_bidunq       = iommu_mst_bidunq;
-    assign acd_mst_bloop        = iommu_mst_bloop ;
+    assign acd_mst_ridunq           = iommu_mst_ridunq;
+    assign acd_mst_rloop            = iommu_mst_rloop ;
+    assign acd_mst_bidunq           = iommu_mst_bidunq;
+    assign acd_mst_bloop            = iommu_mst_bloop ;
 
-
-//}}}
-
-//=== MONITOR CONN {{{
     iommu_axi_mon #(
-    /*parameter */ .BUS_ADDR_WIDTH             (48                             ), // = 64,
-    /*parameter */ .BUS_DATA_WIDTH             (256                            ), // = 128,
-    /*parameter */ .BUS_SIZE_WIDTH             (3                              ), // = 3,
-    /*parameter */ .BUS_ID_WIDTH               (11                             ), // = 8,
-    /*parameter */ .BUS_USER_WIDTH             (8                              ), // = 8,
-    /*parameter */ .AWRAM_IDX_WIDTH            (6                              ), // = 7,
-    /*parameter */ .ARRAM_IDX_WIDTH            (6                              ), // = 7,
-    /*parameter */ .WRAM_IDX_WIDTH             (8                              ), // = 7,
-    /*parameter */ .BRAM_IDX_WIDTH             (6                              ), // = 7,
-    /*parameter */ .RRAM_IDX_WIDTH             (8                              ), // = 7,
-    /*parameter */ .SPARE_PARAM                (0)  // = 0
-    ) U_axi_mon(
-    /*input logic                                       */  .clk                            (iommu_clk                      ),
-    /*input logic                                       */  .rstn                           (iommu_rstn                     ),
-    /*input  logic [BUS_ID_WIDTH-1:0]                   */  .slv_awid_i                     ({1'b0, src_slv_awid}           ),
-    /*input  logic [BUS_ADDR_WIDTH-1:0]                 */  .slv_awaddr_i                   ({8'b0, src_slv_awaddr}         ),
-    /*input  logic [ 7:0]                               */  .slv_awlen_i                    (src_slv_awlen                  ),
-    /*input  logic [BUS_SIZE_WIDTH-1:0]                 */  .slv_awsize_i                   (src_slv_awsize                 ),
-    /*input  logic [ 1:0]                               */  .slv_awburst_i                  (src_slv_awburst                ),
-    /*input  logic                                      */  .slv_awlock_i                   (src_slv_awlock                 ),
-    /*input  logic [ 3:0]                               */  .slv_awcache_i                  (src_slv_awcache                ),
-    /*input  logic [ 2:0]                               */  .slv_awprot_i                   (src_slv_awprot                 ),
-    /*input  logic [ 3:0]                               */  .slv_awregion_i                 (src_slv_awregion               ),
-    /*input  logic [BUS_USER_WIDTH-1:0]                 */  .slv_awuser_i                   (src_slv_awuser[7:0]            ),
-    /*input  logic [ 3:0]                               */  .slv_awqos_i                    (src_slv_awqos                  ),
-    /*input  logic                                      */  .slv_awvalid_i                  (src_slv_awvalid                ),
-    /*input  logic                                      */  .slv_awready_i                  (src_slv_awready                ),
-    /*input  logic [23:0]                               */  .slv_aw_device_id_i             (acd_slv_awuser[31:8]           ),
-    /*input  logic [19:0]                               */  .slv_aw_process_id_i            (acd_slv_awuser[51:32]          ),
-    /*input  logic                                      */  .slv_aw_process_id_valid_i      (acd_slv_awuser[52]             ),
-    /*input  logic                                      */  .slv_aw_is_translated_i         (acd_slv_awuser[53]             ),
-    /*input  logic [BUS_DATA_WIDTH-1:0]                 */  .slv_wdata_i                    (src_slv_wdata                  ),
-    /*input  logic [BUS_STRB_WIDTH-1:0]                 */  .slv_wstrb_i                    (src_slv_wstrb                  ),
-    /*input  logic                                      */  .slv_wlast_i                    (src_slv_wlast                  ),
-    /*input  logic [BUS_USER_WIDTH-1:0]                 */  .slv_wuser_i                    (src_slv_wuser                  ),
-    /*input  logic                                      */  .slv_wvalid_i                   (src_slv_wvalid                 ),
-    /*input  logic                                      */  .slv_wready_i                   (src_slv_wready                 ),
-    /*input  logic [BUS_ID_WIDTH-1:0]                   */  .slv_bid_i                      ({1'b0, src_slv_bid}            ),
-    /*input  logic [ 1:0]                               */  .slv_bresp_i                    (src_slv_bresp                  ),
-    /*input  logic                                      */  .slv_bvalid_i                   (src_slv_bvalid                 ),
-    /*input  logic [BUS_USER_WIDTH-1:0]                 */  .slv_buser_i                    (src_slv_buser                  ),
-    /*input  logic                                      */  .slv_bready_i                   (src_slv_bready                 ),
-    /*input  logic [BUS_ID_WIDTH-1:0]                   */  .slv_arid_i                     ({1'b0, src_slv_arid}           ),
-    /*input  logic [BUS_ADDR_WIDTH-1:0]                 */  .slv_araddr_i                   ({8'b0, src_slv_araddr}         ),
-    /*input  logic [ 7:0]                               */  .slv_arlen_i                    (src_slv_arlen                  ),
-    /*input  logic [BUS_SIZE_WIDTH-1:0]                 */  .slv_arsize_i                   (src_slv_arsize                 ),
-    /*input  logic [ 1:0]                               */  .slv_arburst_i                  (src_slv_arburst                ),
-    /*input  logic                                      */  .slv_arlock_i                   (src_slv_arlock                 ),
-    /*input  logic [ 3:0]                               */  .slv_arcache_i                  (src_slv_arcache                ),
-    /*input  logic [ 2:0]                               */  .slv_arprot_i                   (src_slv_arprot                 ),
-    /*input  logic [ 3:0]                               */  .slv_arregion_i                 (src_slv_arregion               ),
-    /*input  logic [ BUS_USER_WIDTH-1:0]                */  .slv_aruser_i                   (src_slv_aruser[7:0]            ),
-    /*input  logic [ 3:0]                               */  .slv_arqos_i                    (src_slv_arqos                  ),
-    /*input  logic                                      */  .slv_arvalid_i                  (src_slv_arvalid                ),
-    /*input  logic                                      */  .slv_arready_i                  (src_slv_arready                ),
-    /*input  logic [23:0]                               */  .slv_ar_device_id_i             (acd_slv_aruser[31:8]           ),
-    /*input  logic [19:0]                               */  .slv_ar_process_id_i            (acd_slv_aruser[51:32]          ),
-    /*input  logic                                      */  .slv_ar_process_id_valid_i      (acd_slv_aruser[52]             ),
-    /*input  logic                                      */  .slv_ar_is_translated_i         (acd_slv_aruser[53]             ),
-    /*input  logic [BUS_ID_WIDTH-1:0]                   */  .slv_rid_i                      ({1'b0, src_slv_rid}            ),
-    /*input  logic [BUS_DATA_WIDTH-1:0]                 */  .slv_rdata_i                    (src_slv_rdata                  ),
-    /*input  logic [ 1:0]                               */  .slv_rresp_i                    (src_slv_rresp                  ),
-    /*input  logic                                      */  .slv_rlast_i                    (src_slv_rlast                  ),
-    /*input  logic [BUS_USER_WIDTH-1:0]                 */  .slv_ruser_i                    (src_slv_ruser                  ),
-    /*input  logic                                      */  .slv_rvalid_i                   (src_slv_rvalid                 ),
-    /*input  logic                                      */  .slv_rready_i                   (src_slv_rready                 ),
-    /*input  logic [BUS_ID_WIDTH-1:0]                   */  .mst_awid_i                     ({1'b0, iommu_mst_awid}         ),
-    /*input  logic [BUS_ADDR_WIDTH-1:0]                 */  .mst_awaddr_i                   ({8'b0, iommu_mst_awaddr}       ),
-    /*input  logic [ 7:0]                               */  .mst_awlen_i                    (iommu_mst_awlen                ),
-    /*input  logic [BUS_SIZE_WIDTH-1:0]                 */  .mst_awsize_i                   (iommu_mst_awsize               ),
-    /*input  logic [ 1:0]                               */  .mst_awburst_i                  (iommu_mst_awburst              ),
-    /*input  logic                                      */  .mst_awlock_i                   (iommu_mst_awlock               ),
-    /*input  logic [ 3:0]                               */  .mst_awcache_i                  (iommu_mst_awcache              ),
-    /*input  logic [ 2:0]                               */  .mst_awprot_i                   (iommu_mst_awprot               ),
-    /*input  logic [ 3:0]                               */  .mst_awregion_i                 (iommu_mst_awregion             ),
-    /*input  logic [BUS_USER_WIDTH-1:0]                 */  .mst_awuser_i                   (iommu_mst_awuser               ),
-    /*input  logic [ 3:0]                               */  .mst_awqos_i                    (iommu_mst_awqos                ),
-    /*input  logic                                      */  .mst_awvalid_i                  (iommu_mst_awvalid              ),
-    /*input  logic                                      */  .mst_awready_i                  (iommu_mst_awready              ),
-    /*input  logic [BUS_DATA_WIDTH-1:0]                 */  .mst_wdata_i                    (iommu_mst_wdata                ),
-    /*input  logic [BUS_STRB_WIDTH-1:0]                 */  .mst_wstrb_i                    (iommu_mst_wstrb                ),
-    /*input  logic                                      */  .mst_wlast_i                    (iommu_mst_wlast                ),
-    /*input  logic [BUS_USER_WIDTH-1:0]                 */  .mst_wuser_i                    (iommu_mst_wuser                ),
-    /*input  logic                                      */  .mst_wvalid_i                   (iommu_mst_wvalid               ),
-    /*input  logic                                      */  .mst_wready_i                   (iommu_mst_wready               ),
-    /*input  logic [BUS_ID_WIDTH-1:0]                   */  .mst_bid_i                      ({1'b0, iommu_mst_bid}          ),
-    /*input  logic [ 1:0]                               */  .mst_bresp_i                    (iommu_mst_bresp                ),
-    /*input  logic                                      */  .mst_bvalid_i                   (iommu_mst_bvalid               ),
-    /*input  logic [BUS_USER_WIDTH-1:0]                 */  .mst_buser_i                    (iommu_mst_buser                ),
-    /*input  logic                                      */  .mst_bready_i                   (iommu_mst_bready               ),
-    /*input  logic [BUS_ID_WIDTH-1:0]                   */  .mst_arid_i                     ({1'b0, iommu_mst_arid}         ),
-    /*input  logic [BUS_ADDR_WIDTH-1:0]                 */  .mst_araddr_i                   ({8'b0, iommu_mst_araddr}       ),
-    /*input  logic [ 7:0]                               */  .mst_arlen_i                    (iommu_mst_arlen                ),
-    /*input  logic [BUS_SIZE_WIDTH-1:0]                 */  .mst_arsize_i                   (iommu_mst_arsize               ),
-    /*input  logic [ 1:0]                               */  .mst_arburst_i                  (iommu_mst_arburst              ),
-    /*input  logic                                      */  .mst_arlock_i                   (iommu_mst_arlock               ),
-    /*input  logic [ 3:0]                               */  .mst_arcache_i                  (iommu_mst_arcache              ),
-    /*input  logic [ 2:0]                               */  .mst_arprot_i                   (iommu_mst_arprot               ),
-    /*input  logic [ 3:0]                               */  .mst_arregion_i                 (iommu_mst_arregion             ),
-    /*input  logic [ BUS_USER_WIDTH-1:0]                */  .mst_aruser_i                   (iommu_mst_aruser               ),
-    /*input  logic [ 3:0]                               */  .mst_arqos_i                    (iommu_mst_arqos                ),
-    /*input  logic                                      */  .mst_arvalid_i                  (iommu_mst_arvalid              ),
-    /*input  logic                                      */  .mst_arready_i                  (iommu_mst_arready              ),
-    /*input  logic [BUS_ID_WIDTH-1:0]                   */  .mst_rid_i                      ({1'b0, iommu_mst_rid}          ),
-    /*input  logic [BUS_DATA_WIDTH-1:0]                 */  .mst_rdata_i                    (iommu_mst_rdata                ),
-    /*input  logic [ 1:0]                               */  .mst_rresp_i                    (iommu_mst_rresp                ),
-    /*input  logic                                      */  .mst_rlast_i                    (iommu_mst_rlast                ),
-    /*input  logic [BUS_USER_WIDTH-1:0]                 */  .mst_ruser_i                    (iommu_mst_ruser                ),
-    /*input  logic                                      */  .mst_rvalid_i                   (iommu_mst_rvalid               ),
-    /*input  logic                                      */  .mst_rready_i                   (iommu_mst_rready               ),
-    /*input  logic                                      */  .penable_i                      (axi_mon_penable_i              ),
-    /*input  logic                                      */  .pwrite_i                       (axi_mon_pwrite_i               ),
-    /*input  logic [31:0]                               */  .paddr_i                        (axi_mon_paddr_i                ),
-    /*input  logic                                      */  .psel_i                         (axi_mon_psel_i                 ),
-    /*input  logic [31:0]                               */  .pwdata_i                       (axi_mon_pwdata_i               ),
-    /*output logic [31:0]                               */  .prdata_o                       (axi_mon_prdata_o               ),
-    /*output logic                                      */  .pready_o                       (axi_mon_pready_o               ),
-    /*output logic                                      */  .pslverr_o                      (axi_mon_pslverr_o              ),
-    /*input  logic                                      */  .spare_i                        (0)
+    .BUS_ADDR_WIDTH             (48                             ), // = 64,
+    .BUS_DATA_WIDTH             (256                            ), // = 128,
+    .BUS_SIZE_WIDTH             (3                              ), // = 3,
+    .BUS_ID_WIDTH               (11                             ), // = 8,
+    .BUS_USER_WIDTH             (8                              ), // = 8,
+    .AWRAM_IDX_WIDTH            (6                              ), // = 7,
+    .ARRAM_IDX_WIDTH            (6                              ), // = 7,
+    .WRAM_IDX_WIDTH             (8                              ), // = 7,
+    .BRAM_IDX_WIDTH             (6                              ), // = 7,
+    .RRAM_IDX_WIDTH             (8                              ), // = 7,
+    .SPARE_PARAM                (0)  // = 0
+    ) u2_axi_mon(
+    .clk                            (iommu_clk                      ),
+    .rstn                           (iommu_rstn                     ),
+    .slv_awid_i                     ({1'b0, src_slv_awid}           ),
+    .slv_awaddr_i                   ({8'b0, src_slv_awaddr}         ),
+    .slv_awlen_i                    (src_slv_awlen                  ),
+    .slv_awsize_i                   (src_slv_awsize                 ),
+    .slv_awburst_i                  (src_slv_awburst                ),
+    .slv_awlock_i                   (src_slv_awlock                 ),
+    .slv_awcache_i                  (src_slv_awcache                ),
+    .slv_awprot_i                   (src_slv_awprot                 ),
+    .slv_awregion_i                 (src_slv_awregion               ),
+    .slv_awuser_i                   (src_slv_awuser[7:0]            ),
+    .slv_awqos_i                    (src_slv_awqos                  ),
+    .slv_awvalid_i                  (src_slv_awvalid                ),
+    .slv_awready_i                  (src_slv_awready                ),
+    .slv_aw_device_id_i             (acd_slv_awuser[31:8]           ),
+    .slv_aw_process_id_i            (acd_slv_awuser[51:32]          ),
+    .slv_aw_process_id_valid_i      (acd_slv_awuser[52]             ),
+    .slv_aw_is_translated_i         (acd_slv_awuser[53]             ),
+    .slv_wdata_i                    (src_slv_wdata                  ),
+    .slv_wstrb_i                    (src_slv_wstrb                  ),
+    .slv_wlast_i                    (src_slv_wlast                  ),
+    .slv_wuser_i                    (src_slv_wuser                  ),
+    .slv_wvalid_i                   (src_slv_wvalid                 ),
+    .slv_wready_i                   (src_slv_wready                 ),
+    .slv_bid_i                      ({1'b0, src_slv_bid}            ),
+    .slv_bresp_i                    (src_slv_bresp                  ),
+    .slv_bvalid_i                   (src_slv_bvalid                 ),
+    .slv_buser_i                    (src_slv_buser                  ),
+    .slv_bready_i                   (src_slv_bready                 ),
+    .slv_arid_i                     ({1'b0, src_slv_arid}           ),
+    .slv_araddr_i                   ({8'b0, src_slv_araddr}         ),
+    .slv_arlen_i                    (src_slv_arlen                  ),
+    .slv_arsize_i                   (src_slv_arsize                 ),
+    .slv_arburst_i                  (src_slv_arburst                ),
+    .slv_arlock_i                   (src_slv_arlock                 ),
+    .slv_arcache_i                  (src_slv_arcache                ),
+    .slv_arprot_i                   (src_slv_arprot                 ),
+    .slv_arregion_i                 (src_slv_arregion               ),
+    .slv_aruser_i                   (src_slv_aruser[7:0]            ),
+    .slv_arqos_i                    (src_slv_arqos                  ),
+    .slv_arvalid_i                  (src_slv_arvalid                ),
+    .slv_arready_i                  (src_slv_arready                ),
+    .slv_ar_device_id_i             (acd_slv_aruser[31:8]           ),
+    .slv_ar_process_id_i            (acd_slv_aruser[51:32]          ),
+    .slv_ar_process_id_valid_i      (acd_slv_aruser[52]             ),
+    .slv_ar_is_translated_i         (acd_slv_aruser[53]             ),
+    .slv_rid_i                      ({1'b0, src_slv_rid}            ),
+    .slv_rdata_i                    (src_slv_rdata                  ),
+    .slv_rresp_i                    (src_slv_rresp                  ),
+    .slv_rlast_i                    (src_slv_rlast                  ),
+    .slv_ruser_i                    (src_slv_ruser                  ),
+    .slv_rvalid_i                   (src_slv_rvalid                 ),
+    .slv_rready_i                   (src_slv_rready                 ),
+    .mst_awid_i                     ({1'b0, iommu_mst_awid}         ),
+    .mst_awaddr_i                   ({8'b0, iommu_mst_awaddr}       ),
+    .mst_awlen_i                    (iommu_mst_awlen                ),
+    .mst_awsize_i                   (iommu_mst_awsize               ),
+    .mst_awburst_i                  (iommu_mst_awburst              ),
+    .mst_awlock_i                   (iommu_mst_awlock               ),
+    .mst_awcache_i                  (iommu_mst_awcache              ),
+    .mst_awprot_i                   (iommu_mst_awprot               ),
+    .mst_awregion_i                 (iommu_mst_awregion             ),
+    .mst_awuser_i                   (iommu_mst_awuser               ),
+    .mst_awqos_i                    (iommu_mst_awqos                ),
+    .mst_awvalid_i                  (iommu_mst_awvalid              ),
+    .mst_awready_i                  (iommu_mst_awready              ),
+    .mst_wdata_i                    (iommu_mst_wdata                ),
+    .mst_wstrb_i                    (iommu_mst_wstrb                ),
+    .mst_wlast_i                    (iommu_mst_wlast                ),
+    .mst_wuser_i                    (iommu_mst_wuser                ),
+    .mst_wvalid_i                   (iommu_mst_wvalid               ),
+    .mst_wready_i                   (iommu_mst_wready               ),
+    .mst_bid_i                      ({1'b0, iommu_mst_bid}          ),
+    .mst_bresp_i                    (iommu_mst_bresp                ),
+    .mst_bvalid_i                   (iommu_mst_bvalid               ),
+    .mst_buser_i                    (iommu_mst_buser                ),
+    .mst_bready_i                   (iommu_mst_bready               ),
+    .mst_arid_i                     ({1'b0, iommu_mst_arid}         ),
+    .mst_araddr_i                   ({8'b0, iommu_mst_araddr}       ),
+    .mst_arlen_i                    (iommu_mst_arlen                ),
+    .mst_arsize_i                   (iommu_mst_arsize               ),
+    .mst_arburst_i                  (iommu_mst_arburst              ),
+    .mst_arlock_i                   (iommu_mst_arlock               ),
+    .mst_arcache_i                  (iommu_mst_arcache              ),
+    .mst_arprot_i                   (iommu_mst_arprot               ),
+    .mst_arregion_i                 (iommu_mst_arregion             ),
+    .mst_aruser_i                   (iommu_mst_aruser               ),
+    .mst_arqos_i                    (iommu_mst_arqos                ),
+    .mst_arvalid_i                  (iommu_mst_arvalid              ),
+    .mst_arready_i                  (iommu_mst_arready              ),
+    .mst_rid_i                      ({1'b0, iommu_mst_rid}          ),
+    .mst_rdata_i                    (iommu_mst_rdata                ),
+    .mst_rresp_i                    (iommu_mst_rresp                ),
+    .mst_rlast_i                    (iommu_mst_rlast                ),
+    .mst_ruser_i                    (iommu_mst_ruser                ),
+    .mst_rvalid_i                   (iommu_mst_rvalid               ),
+    .mst_rready_i                   (iommu_mst_rready               ),
+    .penable_i                      (axi_mon_penable              ),
+    .pwrite_i                       (axi_mon_pwrite               ),
+    .paddr_i                        (axi_mon_paddr                ),
+    .psel_i                         (axi_mon_psel                 ),
+    .pwdata_i                       (axi_mon_pwdata               ),
+    .prdata_o                       (axi_mon_prdata              ),
+    .pready_o                       (axi_mon_pready               ),
+    .pslverr_o                      (axi_mon_pslverr              ),
+    .spare_i                        (0)
 );
 
 
-
-//}}}
-
-
-//=== ACD {{{
 iommu_acd #(
 //    .BUS_ADDR_WIDTH             (6'd40                            ),
     .BUS_DATA_WIDTH                 (9'd256                         ),
@@ -1333,12 +1178,12 @@ iommu_acd #(
     .SPARE_PARAM                    (0)//= 0
     `endif /* CONFIG_RISCV_IOMMU_BOSC_V2_LITE */
 )
-u0_iommu_acd
+u3_iommu_acd
 (
     .clk                            (iommu_clk                      ),
-    .rstn                           (iommu_rstn & iommu_sf_rstn   ),
+    .rstn                           (iommu_rstn & iommu_sf_rstn     ),
     .slv_awid_i                     (acd_slv_awid                   ),
-    .slv_awaddr_i                   ({24'd0, acd_slv_awaddr}      ),
+    .slv_awaddr_i                   ({24'd0, acd_slv_awaddr}        ),
     .slv_awlen_i                    (acd_slv_awlen                  ),
     .slv_awsize_i                   (acd_slv_awsize                 ),
     .slv_awburst_i                  (acd_slv_awburst                ),
@@ -1404,7 +1249,7 @@ u0_iommu_acd
     .slv_ridunq_o                   (acd_slv_ridunq               ),
     .slv_rloop_o                    (acd_slv_rloop                ),
     .mst_awid_o                     (acd_mst_awid                   ),
-    .mst_awaddr_o                   (iommu_mst_awaddr_mux           ),
+    .mst_awaddr_o                   (acd_mst_awaddr_mux           ),
     .mst_awlen_o                    (acd_mst_awlen                  ),
     .mst_awsize_o                   (acd_mst_awsize                 ),
     .mst_awburst_o                  (acd_mst_awburst                ),
@@ -1436,7 +1281,7 @@ u0_iommu_acd
     .mst_bidunq_i                   (acd_mst_bidunq               ),
     .mst_bloop_i                    (acd_mst_bloop                ),
     .mst_arid_o                     (acd_mst_arid                   ),
-    .mst_araddr_o                   (iommu_mst_araddr_mux           ),
+    .mst_araddr_o                   (acd_mst_araddr_mux           ),
     .mst_arlen_o                    (acd_mst_arlen                  ),
     .mst_arsize_o                   (acd_mst_arsize                 ),
     .mst_arburst_o                  (acd_mst_arburst                ),
@@ -1485,22 +1330,6 @@ u0_iommu_acd
     .acd_tdest_i                    (4'hb                           ),
     .spare_in                       (1'b0)
 );
-//}}}
-
-    logic                            atd_r2t_rvalid;
-    logic                            atd_r2t_rready;
-    logic [63:0]                     atd_r2t_rdata;
-    logic [7:0]                      atd_r2t_rstrb;
-    logic [7:0]                      atd_r2t_rkeep;
-    logic                            atd_r2t_rlast;
-    logic [3:0]                      atd_r2t_rid;
-    logic                            atd_t2r_tvalid;
-    logic                            atd_t2r_tready;
-    logic [63:0]                     atd_t2r_tdata;
-    logic [7:0]                      atd_t2r_tstrb;
-    logic [7:0]                      atd_t2r_tkeep;
-    logic                            atd_t2r_tlast;
-    logic [3:0]                      atd_t2r_tid;
 
 iommu_tr_bypass u4_iommu_tr_bypass
 (
@@ -1619,7 +1448,7 @@ iommu_atd #(
     .S2PTC_BANK_L4_WAY_IDX_WIDTH    (1)
 `endif /* CONFIG_RISCV_IOMMU_BOSC_V2_LITE */
 )
-u1_iommu_atd
+u5_iommu_atd
 (
     .iommu_clk                      (iommu_clk                      ),
     .iommu_rstn                     (iommu_rstn & iommu_sf_rstn   ),
@@ -1634,7 +1463,7 @@ u1_iommu_atd
 //    .iommu_prdata_o               (iommu_prdata_o               ),
     .iommu_prdata_o                 (iommu_inst_prdata              ),
     .iommu_pready_o                 (iommu_inst_pready              ),
-    .iommu_pslverr_o                (iommu_inst_pslverr_o           ),
+    .iommu_pslverr_o                (iommu_inst_pslverr           ),
 
     //input from acd
     .atd_c2t_rvalid_i               (tc_c2t_rvalid                  ),
@@ -1657,6 +1486,7 @@ u1_iommu_atd
     .atd_t2c_tid_o                  (tc_t2c_tid                     ),
     .atd_t2c_tdest_o                (tc_t2c_tdest                   ),
     .atd_t2c_tuser_o                (tc_t2c_tuser[0]                ),
+
     //input from ats
     .atd_r2t_rvalid_i               (atd_r2t_rvalid                 ),
     .atd_r2t_rready_o               (atd_r2t_rready                 ),

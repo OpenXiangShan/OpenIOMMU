@@ -85,7 +85,6 @@
 ./rtl_atd/atd_cache/atd_ptc/iommu_atd_ptc_top.sv
 ./rtl_acd/iommu_acd_pkg.sv
 ./rtl_acd/iommu_acd.sv
-./rtl_acd/iommu_acd_ram_generic.sv
 ./rtl_acd/bus_handler/iommu_acd_bus_handler_w_buf.sv
 ./rtl_acd/bus_handler/iommu_acd_bus_handler_queue_entry_update.sv
 ./rtl_acd/bus_handler/iommu_acd_bus_handler_mst_intf.sv

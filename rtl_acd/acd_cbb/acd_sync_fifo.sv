@@ -210,18 +210,17 @@ generate
         else begin : fifo_gen_dpram_type
             assign rdata_o = ram_rdata_rsel ? ram_rdata_f2 : ram_rdata_f1;
     
-            iommu_acd_wbuf_ram_wrap #(
-            .AWIDTH    (PTR_WIDTH      ), // = 4,
-            .DWIDTH    (WIDTH          )  // = 128
+            sram_acd_2p  #(
+            .AWIDTH                 (PTR_WIDTH          ), // = 4,
+            .DWIDTH                 (WIDTH              )  // = 128
             ) U_fdata(
-            .CLK            (clk                    ),
-            .WEA            (~wr                    ),
-            .MEA            (~wr                    ),
-            .ADDRA          (wptr[PTR_WIDTH-1:0]    ),
-            .DINA           (wdata_i                ),
-            .MEB            (~ram_rd                ),
-            .ADDRB          (rptr[PTR_WIDTH-1:0]    ),
-            .DOUTB          (ram_rdata_o            ) 
+            .RW0_clk                (clk                ),
+            .RW0_addra              (wptr[PTR_WIDTH-1:0]),
+            .RW0_addrb              (rptr[PTR_WIDTH-1:0]),
+            .RW0_wen                (wr                 ),
+            .RW0_ren                (ram_rd             ),
+            .RW0_wdata              (wdata_i            ),
+            .RW0_rdata              (ram_rdata_o        )
             );
         end
     end

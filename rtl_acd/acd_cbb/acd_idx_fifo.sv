@@ -201,18 +201,14 @@ generate
             end
         end
 
-        iommu_acd_wbuf_ram_wrap #(
-        .AWIDTH    (PTR_WIDTH      ), // = 4,
-        .DWIDTH    (WIDTH          )  // = 128
-        ) U_fdata(
-        .CLK            (clk            ),
-        .WEA            (~write         ),
-        .MEA            (~write         ),
-        .ADDRA          (wptr           ),
-        .DINA           (wdata_i        ),
-        .MEB            (~read          ),
-        .ADDRB          (nxt_rptr       ),
-        .DOUTB          (rdata_mux      ) 
+        sram_acd_2p32x297 u_sram_acd_2p32x297(
+        .RW0_clk    (clk        ),
+        .RW0_addra  (wptr       ),
+        .RW0_addrb  (nxt_rptr   ),
+        .RW0_wen    (write      ),
+        .RW0_ren    (read       ),
+        .RW0_wdata  (wdata_i    ),
+        .RW0_rdata  (rdata_mux  )
         );
 
     end

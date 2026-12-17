@@ -14,7 +14,7 @@
 ***************************************************************************************/
 
 module iommu_atd_ddtc_wrap #(
-//{{{ PARAM
+// PARAM
     parameter  INV_IDX_WIDTH               = iommu_atd_cache_pkg::INV_IDX_WIDTH        ,
     parameter  TLB_QIDX_WIDTH              = iommu_atd_cache_pkg::DDTC_TLB_QIDX_WIDTH       ,
     parameter  MICRO_TLB_IDX_WIDTH         = iommu_atd_cache_pkg::DDTC_MICRO_TLB_IDX_WIDTH  ,
@@ -33,7 +33,7 @@ module iommu_atd_ddtc_wrap #(
     parameter  ECC_ENABLE                  = 1,
     parameter  SPARE_PARAM                 = 0
 )(
-//{{{ IO
+// IO
     input  logic                                        clk,
     input  logic                                        rstn,
     // invalid
@@ -70,11 +70,11 @@ module iommu_atd_ddtc_wrap #(
     input  logic [23:0]                                 update_req_device_id_i,
     output logic                                        update_ack_valid_o,
     output logic [TLB_QIDX_WIDTH-1:0]                   update_ack_idx_o,
-
+    //  
     input  logic                                        multi_hit_check_i,
     output logic                                        multi_hit_fault_o,
     output logic [1:0]                                  ecc_err_o,
-
+    //
     input  logic                                        spare_in
 );
 //=== Declare ===
@@ -97,7 +97,7 @@ module iommu_atd_ddtc_wrap #(
     localparam NLDECC_WIDTH = (ECC_ENABLE==0) ? 0 : 6;
     localparam LDECC_WIDTH  = (ECC_ENABLE==0) ? 0 : 9;
 
-//{{{ struct
+// struct
     typedef struct packed {
         logic [INV_IDX_WIDTH-1:0]           idx;            // invalid cmd idx
         logic [1:0]                         itype;          // type. 00:INVAL_DDT 01:INV_PDT 10:VMA 11:GVMA
@@ -418,7 +418,7 @@ module iommu_atd_ddtc_wrap #(
     .TECC_WIDTH                 (TECC_WIDTH             ), //= 5,
     .LDECC_WIDTH                (LDECC_WIDTH            ), //= 9,
     .NLDECC_WIDTH               (NLDECC_WIDTH           ), //= 6,
-    .SPARE_PARAM                (1'b0                   )  // = 0 
+    .SPARE_PARAM                (1'b0                   )  // = 0
     ) U_dtc_top(
     .clk                    (clk                    ),
     .rstn                   (rstn                   ),
@@ -441,7 +441,7 @@ module iommu_atd_ddtc_wrap #(
     .multi_hit_check_i      (1'b1                   ),
     .multi_hit_fault_o      (                       ),
     .ecc_err_o              (ecc_err_o              ),
-    .spare_in               (1'b0                   ) 
+    .spare_in               (1'b0                   )
     );
 
 

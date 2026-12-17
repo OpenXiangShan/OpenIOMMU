@@ -622,13 +622,13 @@ u3_iommu_atd_ptw
 );
 
 
-iommu_atd_inv_top
+iommu_atd_inv
     #(
     .FIFO_IDX_WIDTH             (INV_IDX_WIDTH  ), // = 5, //iommu_atd_cache_pkg::INV_IDX_WIDTH,
     .FIFO_DEPTH                 (2**INV_IDX_WIDTH),
     .SPARE_PARAM                (1'b0           )  // = 0
     )
-u4_iommu_atd_inv_top
+u4_iommu_atd_inv
     (
     .clk                            (iommu_clk          ),
     .rstn                           (iommu_rstn         ),

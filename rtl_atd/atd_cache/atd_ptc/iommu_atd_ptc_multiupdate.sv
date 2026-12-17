@@ -24,7 +24,7 @@ module iommu_atd_ptc_multiupdate #(
 )(
     input  logic                                        clk,
     input  logic                                        rstn,
-
+    //
     input  logic                                        update_req_valid_i,
     output logic                                        update_req_ready_o,
     input  logic [TLB_QIDX_WIDTH-1:0]                   update_req_idx_i,
@@ -39,17 +39,17 @@ module iommu_atd_ptc_multiupdate #(
     input  logic                                        update_req_sxl_i,
     output logic                                        update_ack_valid_o,
     output logic [TLB_QIDX_WIDTH-1:0]                   update_ack_idx_o,
-
+    //
     output logic                                        tc_update_req_valid_o,
     input  logic                                        tc_update_req_ready_i,
     output UPDATE_REQ_TYPE                              tc_update_req_o,
     input  logic                                        tc_update_ack_valid_i,
     input  UPDATE_REQ_TYPE                              tc_update_ack_i,
-
+    //
     input  logic                                        tc_ram_initial_done_i,
-
+    //
     input  logic                                        csr_fctl_gxl_i,
-
+    //
     input  logic                                        spare_in
 );
 //=== Declare ===
@@ -258,8 +258,46 @@ endgenerate
 //=== pte_idx
     assign curr_update_req_accepted = tc_update_req_valid_o & tc_update_req_ready_i;
 
-    iommu_atd_ptc_multiupdate_firstidxcal U_first_update_req_idx(update_pte_valid, first_update_req_idx);
-    iommu_atd_ptc_multiupdate_idxcal U_next_update_req_idx(curr_update_req_idx, update_pte_valid, next_update_req_idx);
+//    iommu_atd_ptc_multiupdate_firstidxcal U_first_update_req_idx(update_pte_valid, first_update_req_idx);
+
+    always@(*) begin
+        first_update_req_idx = 3'd0;
+        casez(update_pte_valid)
+        8'b???????1: first_update_req_idx = 3'd0;
+        8'b??????10: first_update_req_idx = 3'd1;
+        8'b?????100: first_update_req_idx = 3'd2;
+        8'b????1000: first_update_req_idx = 3'd3;
+        8'b???10000: first_update_req_idx = 3'd4;
+        8'b??100000: first_update_req_idx = 3'd5;
+        8'b?1000000: first_update_req_idx = 3'd6;
+        8'b10000000: first_update_req_idx = 3'd7;
+        8'b00000000: first_update_req_idx = 3'd0;    // this branch should never active
+        default:     first_update_req_idx = 3'd0;
+        endcase
+    end
+
+//    iommu_atd_ptc_multiupdate_idxcal U_next_update_req_idx(curr_update_req_idx, update_pte_valid, next_update_req_idx);
+
+    logic [7:0]  valid_list_masked;
+
+    assign valid_list_masked = {update_pte_valid >> (curr_update_req_idx+1)} << (curr_update_req_idx+1);
+
+    always@(*) begin
+        next_update_req_idx = curr_update_req_idx;
+        casez(valid_list_masked)
+        8'b???????1: next_update_req_idx = 3'd0;
+        8'b??????10: next_update_req_idx = 3'd1;
+        8'b?????100: next_update_req_idx = 3'd2;
+        8'b????1000: next_update_req_idx = 3'd3;
+        8'b???10000: next_update_req_idx = 3'd4;
+        8'b??100000: next_update_req_idx = 3'd5;
+        8'b?1000000: next_update_req_idx = 3'd6;
+        8'b10000000: next_update_req_idx = 3'd7;
+        8'b00000000: next_update_req_idx = curr_update_req_idx;
+        default:     next_update_req_idx = curr_update_req_idx;
+        endcase
+    end
+
 
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
@@ -472,7 +510,7 @@ endgenerate
     .gnt_o                      (update_ack_entry_outsel    ),
     .req_o                      (update_ack_valid_o         ),
     .data_o                     (update_ack_idx_o           ),
-    .gnt_i                      (1'b1                       ) 
+    .gnt_i                      (1'b1                       )
     );
 
 
@@ -504,54 +542,4 @@ module iommu_atd_ptc_multiupdate_ptecheck #(
 //        end
 //    endgenerate
 
-endmodule
-
-
-
-module iommu_atd_ptc_multiupdate_idxcal(
-    input  logic [2:0]                                  curr_idx,
-    input  logic [7:0]                                  valid_list,
-    output logic [2:0]                                  next_idx
-);
-
-    logic [7:0]  valid_list_masked;
-
-    assign valid_list_masked = {valid_list >> (curr_idx+1)} << (curr_idx+1);
-
-    always@(*) begin
-        next_idx = curr_idx;
-        casez(valid_list_masked)
-        8'b???????1: next_idx = 3'd0;
-        8'b??????10: next_idx = 3'd1;
-        8'b?????100: next_idx = 3'd2;
-        8'b????1000: next_idx = 3'd3;
-        8'b???10000: next_idx = 3'd4;
-        8'b??100000: next_idx = 3'd5;
-        8'b?1000000: next_idx = 3'd6;
-        8'b10000000: next_idx = 3'd7;
-        8'b00000000: next_idx = curr_idx;
-        default:     next_idx = curr_idx;
-        endcase
-    end
-endmodule
-
-module iommu_atd_ptc_multiupdate_firstidxcal(
-    input  logic [7:0]                                  valid_list,
-    output logic [2:0]                                  idx
-);
-    always@(*) begin
-        idx = 3'd0;
-        casez(valid_list)
-        8'b???????1: idx = 3'd0;
-        8'b??????10: idx = 3'd1;
-        8'b?????100: idx = 3'd2;
-        8'b????1000: idx = 3'd3;
-        8'b???10000: idx = 3'd4;
-        8'b??100000: idx = 3'd5;
-        8'b?1000000: idx = 3'd6;
-        8'b10000000: idx = 3'd7;
-        8'b00000000: idx = 3'd0;    // this branch should never active
-        default:     idx = 3'd0;
-        endcase
-    end
 endmodule

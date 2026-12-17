@@ -13,12 +13,11 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_atd_inv_top #(
+module iommu_atd_inv #(
     parameter  FIFO_IDX_WIDTH              = 5, //iommu_atd_cache_pkg::INV_IDX_WIDTH,
     parameter  FIFO_DEPTH                  = 2**FIFO_IDX_WIDTH,
     parameter  SPARE_PARAM                 = 0
 )(
-//{{{ IO
     input  logic                                        clk,
     input  logic                                        rstn,
     // CMD in
@@ -41,8 +40,8 @@ module iommu_atd_inv_top #(
     input  logic [3:0] [FIFO_IDX_WIDTH-1:0]             inv_ack_idx_i,
     // empty flag out
     output logic                                        cmd_fifo_empty_o,
-
-    input  logic                                        spare_in
+    //                                                  
+    input  logic                                        spare_in                                                
 );
 //=== Declare
     typedef struct packed {
@@ -84,7 +83,6 @@ module iommu_atd_inv_top #(
     INVALID_REQ_TYPE                                    inv_req_muxed;
     logic                                               inv_req_ready_muxed;
 
-
 //=== MainCode
     assign opcode = invalid_req_i[6:0];
     assign func3  = invalid_req_i[9:7];
@@ -99,38 +97,38 @@ module iommu_atd_inv_top #(
     assign invalid_req_av_i         = invalid_req_i[10];
     assign invalid_req_addr_i       = invalid_req_i[125:74];
 
-//=== {{{ ready and empty out
+//=== ready and empty out
     assign invalid_req_ready_o      = ~(&entry_valid_o);
     assign cmd_fifo_empty_o         = ~(|entry_valid_o);
 
-//=== {{{ inv_req_out arb
+//=== inv_req_out arb
     acd_trans_arb #(
-    .ARB_TYPE            (1                              ),   //= 0,
-    .REQ_NUM             (FIFO_DEPTH                     ),   //= 2,
-    .DATA_TYPE           (INVALID_REQ_TYPE               ),   //= logic,
-    .AXIVLDRDY           (1                              )    //= 1
+    .ARB_TYPE                       (1                              ),   //= 0,
+    .REQ_NUM                        (FIFO_DEPTH                     ),   //= 2,
+    .DATA_TYPE                      (INVALID_REQ_TYPE               ),   //= logic,
+    .AXIVLDRDY                      (1                              )    //= 1
     ) U_inv_req_arb(
-    .clk           (clk                            ),
-    .rstn          (rstn                           ),
-    .req_i         (entry_inv_tlbcache_req_valid_o ),
-    .req_prior_i   ({FIFO_DEPTH{1'b0}}             ),
-    .data_i        (entry_inv_tlbcache_req_o       ),
-    .gnt_o         (entry_inv_tlbcache_req_ready_i ),
-    .req_o         (inv_req_valid_muxed            ),
-    .data_o        (inv_req_muxed                  ),
-    .gnt_i         (inv_req_ready_muxed            ) 
+    .clk                            (clk                            ),
+    .rstn                           (rstn                           ),
+    .req_i                          (entry_inv_tlbcache_req_valid_o ),
+    .req_prior_i                    ({FIFO_DEPTH{1'b0}}             ),
+    .data_i                         (entry_inv_tlbcache_req_o       ),
+    .gnt_o                          (entry_inv_tlbcache_req_ready_i ),
+    .req_o                          (inv_req_valid_muxed            ),
+    .data_o                         (inv_req_muxed                  ),
+    .gnt_i                          (inv_req_ready_muxed            ) 
     );
 
-//=== {{{ inv_req out 1to4 demux    
+//===  inv_req out 1to4 demux
     acd_mtlb_ready_mux #(
-    .NUM    (4              )  // = 2
+    .NUM                            (4              )  // = 2
     ) U_inv_req_out(
-    .clk            (clk                            ),
-    .rstn           (rstn                           ),
-    .valid_i        (inv_req_valid_muxed            ),
-    .ready_o        (inv_req_ready_muxed            ),
-    .valid_o        (inv_req_valid_o                ),
-    .ready_i        (inv_req_ready_i                ) 
+    .clk                            (clk                            ),
+    .rstn                           (rstn                           ),
+    .valid_i                        (inv_req_valid_muxed            ),
+    .ready_o                        (inv_req_ready_muxed            ),
+    .valid_o                        (inv_req_valid_o                ),
+    .ready_i                        (inv_req_ready_i                ) 
     );
 
     assign inv_req_idx_o        = inv_req_muxed.idx;
@@ -141,10 +139,6 @@ module iommu_atd_inv_top #(
     assign inv_req_pid_pscid_o  = inv_req_muxed.pid_pscid;
     assign inv_req_av_o         = inv_req_muxed.av;
     assign inv_req_addr_o       = inv_req_muxed.addr;
-
-
-
-
 
 //=== Inst
 genvar i;
@@ -173,197 +167,38 @@ generate
         assign entry_inv_tlbcache_ack_valid_i[i][2] = inv_ack_valid_i[2] & (inv_ack_idx_i[2]==FIFO_IDX_WIDTH'(i));
         assign entry_inv_tlbcache_ack_valid_i[i][3] = inv_ack_valid_i[3] & (inv_ack_idx_i[3]==FIFO_IDX_WIDTH'(i));
         
-        iommu_acd_bus_handler_queue_entry_update #(.IDX_WIDTH(FIFO_IDX_WIDTH)) U_entry_valid_check(
-            .valid_i    (entry_valid_o              ),
-            .update_i   (invalid_req_valid_i        ),
-            .tag_i      (FIFO_IDX_WIDTH'(i)         ),
-            .update_o   (entry_update_i[i]          )
+        iommu_acd_bus_handler_queue_entry_update #(
+        .IDX_WIDTH                     (FIFO_IDX_WIDTH)
+        ) U_entry_valid_check(
+        .valid_i                        (entry_valid_o              ),
+        .update_i                       (invalid_req_valid_i        ),
+        .tag_i                          (FIFO_IDX_WIDTH'(i)         ),
+        .update_o                       (entry_update_i[i]          )
         );
         
         iommu_atd_inv_entry #(
-        .FIFO_IDX_WIDTH             (FIFO_IDX_WIDTH             ), // = 4,
-        .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = logic,
-        .SPARE_PARAM                (1'b0                       )  // = 0
-        ) U_entry(                                                      
-        .clk                        (clk                                ),
-        .rstn                       (rstn                               ),
-        .update_i                   (entry_update_i                  [i]),
-        .inv_req_valid_i            (entry_inv_req_valid_i           [i]),
-        .inv_req_i                  (entry_inv_req_i                 [i]),
-        .inv_req_is_fence_i         (entry_inv_req_is_fence_i        [i]),
-        .inv_tlbcache_req_valid_o   (entry_inv_tlbcache_req_valid_o  [i]),
-        .inv_tlbcache_req_ready_i   (entry_inv_tlbcache_req_ready_i  [i]),
-        .inv_tlbcache_req_o         (entry_inv_tlbcache_req_o        [i]),
-        .inv_tlbcache_ack_valid_i   (entry_inv_tlbcache_ack_valid_i  [i]),
-        .valid_o                    (entry_valid_o                   [i]),
-        .valid_i                    (entry_valid_i                   [i]),
-        .depend_bits_i              (entry_depend_bits_i             [i]),
-        .depend_bit_o               (entry_depend_bit_o              [i]),
-        .spare_in                   (1'b0                               ) 
+        .FIFO_IDX_WIDTH                 (FIFO_IDX_WIDTH             ), // = 4,
+        .INVALID_REQ_TYPE               (INVALID_REQ_TYPE           ), // = logic,
+        .SPARE_PARAM                    (1'b0                       )  // = 0
+        ) U_entry(                                                          
+        .clk                            (clk                                ),
+        .rstn                           (rstn                               ),
+        .update_i                       (entry_update_i                  [i]),
+        .inv_req_valid_i                (entry_inv_req_valid_i           [i]),
+        .inv_req_i                      (entry_inv_req_i                 [i]),
+        .inv_req_is_fence_i             (entry_inv_req_is_fence_i        [i]),
+        .inv_tlbcache_req_valid_o       (entry_inv_tlbcache_req_valid_o  [i]),
+        .inv_tlbcache_req_ready_i       (entry_inv_tlbcache_req_ready_i  [i]),
+        .inv_tlbcache_req_o             (entry_inv_tlbcache_req_o        [i]),
+        .inv_tlbcache_ack_valid_i       (entry_inv_tlbcache_ack_valid_i  [i]),
+        .valid_o                        (entry_valid_o                   [i]),
+        .valid_i                        (entry_valid_i                   [i]),
+        .depend_bits_i                  (entry_depend_bits_i             [i]),
+        .depend_bit_o                   (entry_depend_bit_o              [i]),
+        .spare_in                       (1'b0                               ) 
         );
     end
 endgenerate
 
 
-
 endmodule
-
-
-
-///////////////////////////////////////////////////////////////
-// iommu_atd_inv_entry
-///////////////////////////////////////////////////////////////
-module iommu_atd_inv_entry #(
-    parameter  FIFO_IDX_WIDTH              = 4,
-    parameter  INV_INFLY_NUM               = 2**FIFO_IDX_WIDTH,
-    parameter type          INVALID_REQ_TYPE            = logic,
-    parameter  SPARE_PARAM                 = 0
-)(                                                      
-//{{{ IO                                                
-    input  logic                                        clk                     ,
-    input  logic                                        rstn                    ,
-    // UPDATE IF                                           
-    input  logic                                        update_i                ,
-    input  logic                                        inv_req_valid_i         ,
-    input  INVALID_REQ_TYPE                             inv_req_i               ,
-    input  logic                                        inv_req_is_fence_i      ,
-    // TLB_CACHE                                        
-    output logic                                        inv_tlbcache_req_valid_o,
-    input  logic                                        inv_tlbcache_req_ready_i,
-    output INVALID_REQ_TYPE                             inv_tlbcache_req_o      ,
-    input  logic [3:0]                                  inv_tlbcache_ack_valid_i,
-
-    output logic                                        valid_o                 ,
-    input  logic [INV_INFLY_NUM-1:0]                    valid_i                 ,
-    input  logic [INV_INFLY_NUM-1:0]                    depend_bits_i           ,
-    output logic                                        depend_bit_o            ,
-
-    input  logic                                        spare_in
-);
-//=== Declare
-    localparam S_IDLE                                   = 3'b000;
-    localparam S_WAIT_CACHE                             = 3'b001;
-    localparam S_WAIT_FENCE                             = 3'b101;
-    localparam S_WAIT_ACK                               = 3'b110;
-                                                        
-    logic [2:0]                                         cs, ns;
-                                                        
-    logic                                               inv_req_is_fence_store;
-                                                        
-    logic [INV_INFLY_NUM-1:0]                           depend_status, depend_bits;
-
-    logic [3:0]                                         inv_ack_got_flag;
-
-//=== MainCode
-
-//=== FSM Stage1
-    always@(posedge clk or negedge rstn) begin
-        if(~rstn)
-            cs <= S_IDLE;
-        else
-            cs <= ns;
-    end
-
-//=== FSM Stage2
-    always@(*) begin
-        case(cs)
-        S_IDLE      : begin
-            if(update_i) begin
-                if(inv_req_is_fence_i)
-                    ns = S_WAIT_FENCE;
-                else
-                    ns = S_WAIT_CACHE;
-            end
-            else
-                ns = S_IDLE;
-        end
-        S_WAIT_CACHE: begin
-            if(inv_tlbcache_req_ready_i)
-                ns = S_WAIT_ACK;
-            else
-                ns = S_WAIT_CACHE;
-        end
-        S_WAIT_ACK: begin
-            if(inv_ack_got_flag==4'b1111)
-                ns = S_IDLE;
-            else
-                ns = S_WAIT_ACK;
-        end
-        S_WAIT_FENCE: begin
-            if(depend_status == 'd0)
-                ns = S_IDLE;
-            else
-                ns = S_WAIT_FENCE;
-        end
-        default: ns = S_IDLE;
-        endcase
-    end
-
-//=== FSM Stage3
-//=== valid_o ===
-    assign valid_o = (cs != S_IDLE);
-
-//=== depend_bits
-    always@(posedge clk or negedge rstn) begin
-        if(~rstn)
-            depend_bits <= 'b0;
-        else if((ns != S_IDLE) && (cs == S_IDLE))
-            depend_bits <= depend_bits_i;
-        else begin
-            for(int unsigned kk=0; kk<INV_INFLY_NUM; kk++) begin
-                if(depend_bits[kk] & (~valid_i[kk]))
-                    depend_bits[kk] <= 1'b0;
-            end
-        end
-    end
-    //assign depend_status = depend_bits & valid_i;
-    assign depend_status = depend_bits;
-
-//=== depend_bit_o
-    assign depend_bit_o = inv_req_valid_i & valid_o & inv_req_is_fence_i;
-
-//=== REQ out
-    always@(posedge clk or negedge rstn) begin
-        if(~rstn) begin
-            inv_tlbcache_req_valid_o<= 1'b0;
-            inv_tlbcache_req_o      <= 'd0;
-        end
-        else begin
-            if(inv_tlbcache_req_valid_o & ~inv_tlbcache_req_ready_i)
-                inv_tlbcache_req_valid_o <= 1'b1;
-            else begin
-                if(cs==S_IDLE & ns==S_WAIT_CACHE) begin
-                    inv_tlbcache_req_valid_o<= 1'b1;
-                    inv_tlbcache_req_o      <= inv_req_i;
-                end
-                else if(cs==S_WAIT_CACHE & ns==S_WAIT_ACK) begin
-                    inv_tlbcache_req_valid_o<= 1'b0;
-                end
-            end
-        end
-    end
-
-//=== ack_got_flag
-    always@(posedge clk or negedge rstn) begin
-        if(~rstn) begin
-            inv_ack_got_flag <= 4'b0000;
-        end
-        else begin
-            if(cs!=S_WAIT_CACHE & ns==S_WAIT_CACHE)
-                inv_ack_got_flag <= 4'b0000;
-            else begin
-                for(int unsigned a=0; a<4; a++) begin
-                    if(inv_tlbcache_ack_valid_i[a])
-                        inv_ack_got_flag[a] <= 1'b1;
-                end
-            end
-        end
-    end
-
-
-
-endmodule
-
-
-
-

@@ -402,33 +402,25 @@ module iommu_wrap(
     wire [7:0]                      TRAFFIC_M_AXI_0_buser;
 
 
-    reg  [5:0] [31:0]               axi4_ar_cfg;
-    reg                             axi4_ar_start;
-    reg  [5:0] [31:0]               axi4_aw_cfg;
-    reg                             axi4_aw_start;
+    logic                           traffic_window;
+    logic                           traffic_read_q;
+    logic [31:0]                    test_read_data;
+    logic                           traffic_psel;
+    logic [31:0]                    traffic_prdata;
+    logic                           traffic_pready;
+    logic                           traffic_pslverr;
 
-    wire [31:0]                     axi4_traffic_rlt;
-
-iommu_axi4_traffic U_axi4_traffic_gen(
-/*    input                 */  .clk            (iommu_clk                  ),
-/*    input                 */  .rstn           (iommu_rstn                 ),
-/*    input   [31:0]        */  .axi4_ar_cfg0   (axi4_ar_cfg[0]               ),
-/*    input   [31:0]        */  .axi4_ar_cfg1   (axi4_ar_cfg[1]               ),
-/*    input   [31:0]        */  .axi4_ar_cfg2   (axi4_ar_cfg[2]               ),
-/*    input   [31:0]        */  .axi4_ar_cfg3   (axi4_ar_cfg[3]               ),
-/*    input   [31:0]        */  .axi4_ar_cfg4   (axi4_ar_cfg[4]               ),
-/*    input   [31:0]        */  .axi4_ar_cfg5   (axi4_ar_cfg[5]               ),
-/*    input                 */  .axi4_ar_start  (axi4_ar_start                ),
-/*    input   [31:0]        */  .axi4_aw_cfg0   (axi4_aw_cfg[0]               ),
-/*    input   [31:0]        */  .axi4_aw_cfg1   (axi4_aw_cfg[1]               ),
-/*    input   [31:0]        */  .axi4_aw_cfg2   (axi4_aw_cfg[2]               ),
-/*    input   [31:0]        */  .axi4_aw_cfg3   (axi4_aw_cfg[3]               ),
-/*    input   [31:0]        */  .axi4_aw_cfg4   (axi4_aw_cfg[4]               ),
-/*    input   [31:0]        */  .axi4_aw_cfg5   (axi4_aw_cfg[5]               ),
-/*    input                 */  .axi4_aw_start  (axi4_aw_start                ),
-
-                                .axi4_traffic_rlt(axi4_traffic_rlt             ),
-
+iommu_axi4_traffic u1_iommu_axi4_traffic(
+    .clk                            (iommu_clk                ),
+    .rstn                           (iommu_rstn               ),
+    .psel_i                         (traffic_psel             ),
+    .penable_i                      (iommu_penable_i          ),
+    .pwrite_i                       (iommu_pwrite_i           ),
+    .paddr_i                        (iommu_paddr_i            ),
+    .pwdata_i                       (iommu_pwdata_i           ),
+    .prdata_o                       (traffic_prdata           ),
+    .pready_o                       (traffic_pready           ),
+    .pslverr_o                      (traffic_pslverr          ),
 /*    output  [3:0]         */  .axi4_awid      (TRAFFIC_M_AXI_0_awid[3:0]      ),
 /*    output  [39:0]        */  .axi4_awaddr    (TRAFFIC_M_AXI_0_awaddr       ),
 /*    output  [7:0]         */  .axi4_awlen     (TRAFFIC_M_AXI_0_awlen        ),
@@ -686,7 +678,8 @@ assign monitor_interrupt_0 = 1'b0;
 
     wire [31:0]                     iommu_test_paddr;
     wire                            iommu_test_penable;
-    reg  [31:0]                     iommu_test_prdata;
+    logic                           gen_psel;
+    logic [31:0]                    gen_prdata;
     wire [0:0]                      iommu_test_pready;
     wire [0:0]                      iommu_test_psel;
     wire [0:0]                      iommu_test_pslverr;
@@ -710,6 +703,20 @@ assign monitor_interrupt_0 = 1'b0;
     logic                           iommu_inst_pslverr_o;
     logic                           iommu_inst_pready;
 
+// Delegate offsets 0x200-0x2ff within the test page to the traffic generator.
+assign traffic_window = (iommu_paddr_i[11:8] == 4'h2);
+assign traffic_psel = iommu_test_psel && traffic_window;
+assign gen_psel     = iommu_test_psel && !traffic_window;
+
+// Both slaves register read data. Keep its source aligned across back-to-back reads.
+always_ff @(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        traffic_read_q <= 1'b0;
+    else if (iommu_test_psel && !iommu_pwrite_i)
+        traffic_read_q <= traffic_window;
+end
+assign test_read_data = traffic_read_q ? traffic_prdata : gen_prdata;
+
 assign axi_mon_paddr_i              = iommu_paddr_i;
 assign axi_mon_penable_i            = iommu_penable_i   & (iommu_paddr_i[15:12]=='hf);
 assign axi_mon_psel_i               = iommu_psel_i      & (iommu_paddr_i[15:12]=='hf);
@@ -719,7 +726,7 @@ assign axi_mon_pwrite_i             = iommu_pwrite_i;
 assign iommu_test_paddr             = iommu_paddr_i;
 assign iommu_test_penable           = iommu_penable_i   & (iommu_paddr_i[15:12]=='d1);
 assign iommu_inst_penable           = iommu_penable_i   & (iommu_paddr_i[15:12]==0);
-assign iommu_test_pready            = 'd1;
+assign iommu_test_pready            = traffic_window ? traffic_pready : 1'b1;
 assign iommu_pready_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_pready :
                                       iommu_paddr_i[15:12]=='d1 ? iommu_test_pready :
                                       iommu_paddr_i[15:12]=='hf ? axi_mon_pready_o  : 1'b0;
@@ -728,13 +735,13 @@ assign iommu_pslverr_o              = iommu_paddr_i[15:12]=='d0 ? iommu_inst_psl
                                       iommu_paddr_i[15:12]=='hf ? axi_mon_pslverr_o : 1'b0;
 assign iommu_test_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]=='d1);
 assign iommu_inst_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]==0);
-assign iommu_test_pslverr_o         ='d0;
+assign iommu_test_pslverr_o         = traffic_window ? traffic_pslverr : 1'b0;
+assign iommu_prdata_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_prdata :
+                                      iommu_paddr_i[15:12]=='d1 ? test_read_data :
+                                      iommu_paddr_i[15:12]=='hf ? axi_mon_prdata_o  : 32'hfffe2202;  
+
 assign iommu_test_pwdata            = iommu_pwdata_i;
 assign iommu_test_pwrite            = iommu_pwrite_i;
-//assign iommu_prdata_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_prdata : iommu_test_prdata;
-assign iommu_prdata_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_prdata :
-                                      iommu_paddr_i[15:12]=='d1 ? iommu_test_prdata :
-                                      iommu_paddr_i[15:12]=='hf ? axi_mon_prdata_o  : 32'hfffe2202;
 
     // addr:'d0
     // [0]: hw_bypass_en. 1:enable, 0:disable; default:1
@@ -752,7 +759,7 @@ assign iommu_prdata_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_prd
         end
         else begin
             iommu_sf_rstn <= 1'b1;
-            if(iommu_test_penable & iommu_test_pwrite & iommu_test_psel & iommu_test_paddr[11:0]=='d0) begin
+            if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]=='d0) begin
                 hw_bypass_en            <= iommu_test_pwdata[0];
                 mmio_did_pid_en         <= iommu_test_pwdata[1];
                 device_dma_or_trafficgen<= iommu_test_pwdata[2];
@@ -789,7 +796,7 @@ assign iommu_prdata_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_prd
             traffic_stop_0                  <= 'd0;
         end
         else begin
-            if(iommu_test_penable & iommu_test_pwrite & iommu_test_psel & iommu_test_paddr[11:0]=='d16) begin
+            if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]=='d16) begin
                 monitor_capture_event_0     <= iommu_test_pwdata[0];
                 monitor_reset_event_0       <= iommu_test_pwdata[1];
                 traffic_start_0             <= iommu_test_pwdata[2];
@@ -835,7 +842,7 @@ generate
                 did[i]  <= 'd0;
             end
             else begin
-                if(iommu_test_penable & iommu_test_pwrite & iommu_test_psel & iommu_test_paddr[11:0]==('d128+'d0+'d4*i)) begin
+                if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]==('d128+'d0+'d4*i)) begin
                     did[i]  <= iommu_test_pwdata[23:0];
                 end
             end
@@ -848,7 +855,7 @@ generate
                 transed[i]<= 1'b0;
             end
             else begin
-                if(iommu_test_penable & iommu_test_pwrite & iommu_test_psel & iommu_test_paddr[11:0]==('d128+'d32+'d4*i)) begin
+                if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]==('d128+'d32+'d4*i)) begin
                     pid[i]  <= iommu_test_pwdata[19:0];
                     pid_v[i]<= iommu_test_pwdata[20];
                     transed[i]<= iommu_test_pwdata[21];
@@ -861,7 +868,7 @@ generate
                 addr_31_0_start[i]  <= 32'hffff_ffff;
             end
             else begin
-                if(iommu_test_penable & iommu_test_pwrite & iommu_test_psel & iommu_test_paddr[11:0]==('d128+'d64+'d8*i)) begin
+                if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]==('d128+'d64+'d8*i)) begin
                     addr_31_0_start[i]  <= iommu_test_pwdata[31:0];
                 end
             end
@@ -872,7 +879,7 @@ generate
                 addr_63_32_start[i] <= 32'hffff_ffff;
             end
             else begin
-                if(iommu_test_penable & iommu_test_pwrite & iommu_test_psel & iommu_test_paddr[11:0]==('d128+'d64+'d8*i+'d4)) begin
+                if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]==('d128+'d64+'d8*i+'d4)) begin
                     addr_63_32_start[i]  <= iommu_test_pwdata[31:0];
                 end
             end
@@ -883,7 +890,7 @@ generate
                 addr_31_0_end[i]    <= 32'hffff_ffff;
             end
             else begin
-                if(iommu_test_penable & iommu_test_pwrite & iommu_test_psel & iommu_test_paddr[11:0]==('d128+'d128+'d8*i)) begin
+                if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]==('d128+'d128+'d8*i)) begin
                     addr_31_0_end[i]  <= iommu_test_pwdata[31:0];
                 end
             end
@@ -894,7 +901,7 @@ generate
                 addr_63_32_end[i]   <= 32'hffff_ffff;
             end
             else begin
-                if(iommu_test_penable & iommu_test_pwrite & iommu_test_psel & iommu_test_paddr[11:0]==('d128+'d128+'d8*i+'d4)) begin
+                if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]==('d128+'d128+'d8*i+'d4)) begin
                     addr_63_32_end[i]  <= iommu_test_pwdata[31:0];
                 end
             end
@@ -904,74 +911,13 @@ generate
     end
 endgenerate
 
-
-    // addr: 'd512 + 0 + j*4 -> axi4_ar_cfg<i>
-    //[5:0] [31:0]        axi4_ar_cfg;
-genvar j;
-generate
-    for(j=0; j<6; j++) begin
-        always@(posedge iommu_clk or negedge iommu_rstn) begin
-            if(~iommu_rstn) begin
-                axi4_ar_cfg[j]  <= 'd0;
-            end
-            else begin
-                if(iommu_test_penable & iommu_test_pwrite & iommu_test_psel & iommu_test_paddr[11:0]==('d512+'d0+'d4*j)) begin
-                    axi4_ar_cfg[j]  <= iommu_test_pwdata[31:0];
-                end
-            end
-        end
-    end
-endgenerate
-
-    // addr: 'd512 + 'd32 + k*4 -> axi4_aw_cfg<i>
-    //[5:0] [31:0]        axi4_aw_cfg;
-genvar k;
-generate
-    for(k=0; k<6; k++) begin
-        always@(posedge iommu_clk or negedge iommu_rstn) begin
-            if(~iommu_rstn) begin
-                axi4_aw_cfg[k]  <= 'd0;
-            end
-            else begin
-                if(iommu_test_penable & iommu_test_pwrite & iommu_test_psel & iommu_test_paddr[11:0]==('d512+'d32+'d4*k)) begin
-                    axi4_aw_cfg[k]  <= iommu_test_pwdata[31:0];
-                end
-            end
-        end
-    end
-endgenerate
-
-    // addr: 'd512 + 'd64
-    // [0] : axi4_ar_start;
-    // [1] : axi4_aw_start;
-
-    always@(posedge iommu_clk or negedge iommu_rstn) begin
-        if(~iommu_rstn) begin
-            axi4_ar_start   <= 1'b0;
-            axi4_aw_start   <= 1'b0;
-        end
-        else begin
-            axi4_ar_start <= 1'b0;
-            axi4_aw_start <= 1'b0;
-            if(iommu_test_penable & iommu_test_pwrite & iommu_test_psel & iommu_test_paddr[11:0]==('d512+'d64)) begin
-                axi4_ar_start   <= iommu_test_pwdata[0];
-                axi4_aw_start   <= iommu_test_pwdata[1];
-            end
-        end
-    end
-
-
-
-
-
-
     always@(posedge iommu_clk or negedge iommu_rstn) begin
         if(~iommu_rstn)
-            iommu_test_prdata <= 'd0;
+            gen_prdata <= 'd0;
         else begin
-            if(~iommu_test_pwrite & iommu_test_psel) begin
+            if(~iommu_test_pwrite & gen_psel) begin
                 case(iommu_test_paddr[11:0])
-                'd0:    iommu_test_prdata <= {
+                'd0:    gen_prdata <= {
                                                 iommu_sf_rstn,
                                                 27'd0,
                                                 monitor_src_sel,
@@ -979,7 +925,7 @@ endgenerate
                                                 mmio_did_pid_en,
                                                 hw_bypass_en
                                                 };
-                'd16:   iommu_test_prdata <= {
+                'd16:   gen_prdata <= {
                                                 27'd0,
                                                 monitor_interrupt_0,
                                                 traffic_stop_0,
@@ -987,78 +933,61 @@ endgenerate
                                                 monitor_reset_event_0,
                                                 monitor_capture_event_0
                                                 };
-                'd128:  iommu_test_prdata <= {8'd0, did[0]};
-                'd132:  iommu_test_prdata <= {8'd0, did[1]};
-                'd136:  iommu_test_prdata <= {8'd0, did[2]};
-                'd140:  iommu_test_prdata <= {8'd0, did[3]};
-                'd144:  iommu_test_prdata <= {8'd0, did[4]};
-                'd148:  iommu_test_prdata <= {8'd0, did[5]};
-                'd152:  iommu_test_prdata <= {8'd0, did[6]};
-                'd156:  iommu_test_prdata <= {8'd0, did[7]};
+                'd128:  gen_prdata <= {8'd0, did[0]};
+                'd132:  gen_prdata <= {8'd0, did[1]};
+                'd136:  gen_prdata <= {8'd0, did[2]};
+                'd140:  gen_prdata <= {8'd0, did[3]};
+                'd144:  gen_prdata <= {8'd0, did[4]};
+                'd148:  gen_prdata <= {8'd0, did[5]};
+                'd152:  gen_prdata <= {8'd0, did[6]};
+                'd156:  gen_prdata <= {8'd0, did[7]};
 
-                'd160:  iommu_test_prdata <= {10'd0, transed[0], pid_v[0], pid[0]};
-                'd164:  iommu_test_prdata <= {10'd0, transed[1], pid_v[1], pid[1]};
-                'd168:  iommu_test_prdata <= {10'd0, transed[2], pid_v[2], pid[2]};
-                'd172:  iommu_test_prdata <= {10'd0, transed[3], pid_v[3], pid[3]};
-                'd176:  iommu_test_prdata <= {10'd0, transed[4], pid_v[4], pid[4]};
-                'd180:  iommu_test_prdata <= {10'd0, transed[5], pid_v[5], pid[5]};
-                'd184:  iommu_test_prdata <= {10'd0, transed[6], pid_v[6], pid[6]};
-                'd188:  iommu_test_prdata <= {10'd0, transed[7], pid_v[7], pid[7]};
+                'd160:  gen_prdata <= {10'd0, transed[0], pid_v[0], pid[0]};
+                'd164:  gen_prdata <= {10'd0, transed[1], pid_v[1], pid[1]};
+                'd168:  gen_prdata <= {10'd0, transed[2], pid_v[2], pid[2]};
+                'd172:  gen_prdata <= {10'd0, transed[3], pid_v[3], pid[3]};
+                'd176:  gen_prdata <= {10'd0, transed[4], pid_v[4], pid[4]};
+                'd180:  gen_prdata <= {10'd0, transed[5], pid_v[5], pid[5]};
+                'd184:  gen_prdata <= {10'd0, transed[6], pid_v[6], pid[6]};
+                'd188:  gen_prdata <= {10'd0, transed[7], pid_v[7], pid[7]};
 
-                'd192:  iommu_test_prdata <= addr_31_0_start[0];
-                'd200:  iommu_test_prdata <= addr_31_0_start[1];
-                'd208:  iommu_test_prdata <= addr_31_0_start[2];
-                'd216:  iommu_test_prdata <= addr_31_0_start[3];
-                'd224:  iommu_test_prdata <= addr_31_0_start[4];
-                'd232:  iommu_test_prdata <= addr_31_0_start[5];
-                'd240:  iommu_test_prdata <= addr_31_0_start[6];
-                'd248:  iommu_test_prdata <= addr_31_0_start[7];
+                'd192:  gen_prdata <= addr_31_0_start[0];
+                'd200:  gen_prdata <= addr_31_0_start[1];
+                'd208:  gen_prdata <= addr_31_0_start[2];
+                'd216:  gen_prdata <= addr_31_0_start[3];
+                'd224:  gen_prdata <= addr_31_0_start[4];
+                'd232:  gen_prdata <= addr_31_0_start[5];
+                'd240:  gen_prdata <= addr_31_0_start[6];
+                'd248:  gen_prdata <= addr_31_0_start[7];
 
-                'd196:  iommu_test_prdata <= addr_63_32_start[0];
-                'd204:  iommu_test_prdata <= addr_63_32_start[1];
-                'd212:  iommu_test_prdata <= addr_63_32_start[2];
-                'd220:  iommu_test_prdata <= addr_63_32_start[3];
-                'd228:  iommu_test_prdata <= addr_63_32_start[4];
-                'd236:  iommu_test_prdata <= addr_63_32_start[5];
-                'd244:  iommu_test_prdata <= addr_63_32_start[6];
-                'd252:  iommu_test_prdata <= addr_63_32_start[7];
+                'd196:  gen_prdata <= addr_63_32_start[0];
+                'd204:  gen_prdata <= addr_63_32_start[1];
+                'd212:  gen_prdata <= addr_63_32_start[2];
+                'd220:  gen_prdata <= addr_63_32_start[3];
+                'd228:  gen_prdata <= addr_63_32_start[4];
+                'd236:  gen_prdata <= addr_63_32_start[5];
+                'd244:  gen_prdata <= addr_63_32_start[6];
+                'd252:  gen_prdata <= addr_63_32_start[7];
 
-                'd256:  iommu_test_prdata <= addr_31_0_end[0];
-                'd264:  iommu_test_prdata <= addr_31_0_end[1];
-                'd272:  iommu_test_prdata <= addr_31_0_end[2];
-                'd280:  iommu_test_prdata <= addr_31_0_end[3];
-                'd288:  iommu_test_prdata <= addr_31_0_end[4];
-                'd296:  iommu_test_prdata <= addr_31_0_end[5];
-                'd304:  iommu_test_prdata <= addr_31_0_end[6];
-                'd312:  iommu_test_prdata <= addr_31_0_end[7];
+                'd256:  gen_prdata <= addr_31_0_end[0];
+                'd264:  gen_prdata <= addr_31_0_end[1];
+                'd272:  gen_prdata <= addr_31_0_end[2];
+                'd280:  gen_prdata <= addr_31_0_end[3];
+                'd288:  gen_prdata <= addr_31_0_end[4];
+                'd296:  gen_prdata <= addr_31_0_end[5];
+                'd304:  gen_prdata <= addr_31_0_end[6];
+                'd312:  gen_prdata <= addr_31_0_end[7];
 
-                'd260:  iommu_test_prdata <= addr_63_32_end[0];
-                'd268:  iommu_test_prdata <= addr_63_32_end[1];
-                'd276:  iommu_test_prdata <= addr_63_32_end[2];
-                'd284:  iommu_test_prdata <= addr_63_32_end[3];
-                'd292:  iommu_test_prdata <= addr_63_32_end[4];
-                'd300:  iommu_test_prdata <= addr_63_32_end[5];
-                'd308:  iommu_test_prdata <= addr_63_32_end[6];
-                'd316:  iommu_test_prdata <= addr_63_32_end[7];
+                'd260:  gen_prdata <= addr_63_32_end[0];
+                'd268:  gen_prdata <= addr_63_32_end[1];
+                'd276:  gen_prdata <= addr_63_32_end[2];
+                'd284:  gen_prdata <= addr_63_32_end[3];
+                'd292:  gen_prdata <= addr_63_32_end[4];
+                'd300:  gen_prdata <= addr_63_32_end[5];
+                'd308:  gen_prdata <= addr_63_32_end[6];
+                'd316:  gen_prdata <= addr_63_32_end[7];
 
-                'd512:  iommu_test_prdata <= axi4_ar_cfg[0];
-                'd516:  iommu_test_prdata <= axi4_ar_cfg[1];
-                'd520:  iommu_test_prdata <= axi4_ar_cfg[2];
-                'd524:  iommu_test_prdata <= axi4_ar_cfg[3];
-                'd528:  iommu_test_prdata <= axi4_ar_cfg[4];
-                'd532:  iommu_test_prdata <= axi4_ar_cfg[5];
-
-
-                'd544:  iommu_test_prdata <= axi4_aw_cfg[0];
-                'd548:  iommu_test_prdata <= axi4_aw_cfg[1];
-                'd552:  iommu_test_prdata <= axi4_aw_cfg[2];
-                'd556:  iommu_test_prdata <= axi4_aw_cfg[3];
-                'd560:  iommu_test_prdata <= axi4_aw_cfg[4];
-                'd564:  iommu_test_prdata <= axi4_aw_cfg[5];
-
-                'd576:  iommu_test_prdata <= {30'd0, axi4_aw_start, axi4_ar_start};
-                'd580:  iommu_test_prdata <= axi4_traffic_rlt;
-                default:iommu_test_prdata <= 'd0;
+                default:gen_prdata <= 'd0;
                 endcase
             end
         end

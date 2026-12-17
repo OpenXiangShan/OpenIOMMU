@@ -17,23 +17,14 @@ module iommu_axi4_traffic(
     input                   clk,
     input                   rstn,
 
-    input   [31:0]          axi4_ar_cfg0    ,
-    input   [31:0]          axi4_ar_cfg1    ,
-    input   [31:0]          axi4_ar_cfg2    ,
-    input   [31:0]          axi4_ar_cfg3    ,
-    input   [31:0]          axi4_ar_cfg4    ,
-    input   [31:0]          axi4_ar_cfg5    ,
-    input                   axi4_ar_start   ,
-
-    input   [31:0]          axi4_aw_cfg0    ,
-    input   [31:0]          axi4_aw_cfg1    ,
-    input   [31:0]          axi4_aw_cfg2    ,
-    input   [31:0]          axi4_aw_cfg3    ,
-    input   [31:0]          axi4_aw_cfg4    ,
-    input   [31:0]          axi4_aw_cfg5    ,
-    input                   axi4_aw_start   ,
-
-    output  [31:0]          axi4_traffic_rlt,
+    input                   psel_i,
+    input                   penable_i,
+    input                   pwrite_i,
+    input   [31:0]          paddr_i,
+    input   [31:0]          pwdata_i,
+    output  [31:0]          prdata_o,
+    output                  pready_o,
+    output                  pslverr_o,
 
     output  [3:0]           axi4_awid       ,
     output  [39:0]          axi4_awaddr     ,
@@ -81,7 +72,83 @@ module iommu_axi4_traffic(
     input   [7:0]           axi4_buser
 );
 
+// Byte offsets within the wrapper's APB test page.
+localparam logic [11:0]     AR_CFG_BASE = 12'h200;
+localparam logic [11:0]     AW_CFG_BASE = 12'h220;
 
+logic [31:0]                prdata;
+logic [5:0][31:0]           axi4_ar_cfg;
+logic [5:0][31:0]           axi4_aw_cfg;
+logic                       axi4_ar_start;
+logic                       axi4_aw_start;
+wire  [31:0]                axi4_traffic_rlt;
+wire                        apb_write;
+
+assign apb_write = psel_i && penable_i && pwrite_i;
+assign pready_o  = 1'b1;
+assign pslverr_o = 1'b0;
+
+
+genvar j;
+generate
+    for (j = 0; j < 6; j++) begin
+        always @(posedge clk or negedge rstn) begin
+            if (!rstn)
+                axi4_ar_cfg[j] <= '0;
+            else if (apb_write && paddr_i[11:0] == (12'd512+12'd0+12'd4*j))
+                axi4_ar_cfg[j] <= pwdata_i;
+        end
+    end
+endgenerate
+
+genvar k;
+generate
+    for (k = 0; k < 6; k++) begin
+        always @(posedge clk or negedge rstn) begin
+            if (!rstn)
+                axi4_aw_cfg[k] <= '0;
+            else if (apb_write && paddr_i[11:0] == (12'd512+12'd32+12'd4*k))
+                axi4_aw_cfg[k] <= pwdata_i;
+        end
+    end
+endgenerate
+
+always@(posedge clk or negedge rstn) begin
+    if (!rstn) begin
+        {axi4_aw_start, axi4_ar_start} <= 2'd0;
+    end else if (apb_write && paddr_i[11:0] == 12'h240) begin
+        {axi4_aw_start, axi4_ar_start} <= pwdata_i[1:0];
+    end else begin
+        {axi4_aw_start, axi4_ar_start} <= 2'd0;
+    end
+end
+
+assign prdata_o = prdata;
+
+// Sample reads from the setup phase, as for the other test-page registers.
+always@(posedge clk or negedge rstn) begin
+    if (!rstn) begin
+        prdata <= '0;
+    end else if (psel_i && !pwrite_i) begin
+        case (paddr_i[11:0])
+            12'h200:     prdata <= axi4_ar_cfg[0];
+            12'h204:     prdata <= axi4_ar_cfg[1];
+            12'h208:     prdata <= axi4_ar_cfg[2];
+            12'h20C:     prdata <= axi4_ar_cfg[3];
+            12'h210:     prdata <= axi4_ar_cfg[4];
+            12'h214:     prdata <= axi4_ar_cfg[5];
+            12'h220:     prdata <= axi4_aw_cfg[0];
+            12'h224:     prdata <= axi4_aw_cfg[1];
+            12'h228:     prdata <= axi4_aw_cfg[2];
+            12'h22C:     prdata <= axi4_aw_cfg[3];
+            12'h230:     prdata <= axi4_aw_cfg[4];
+            12'h234:     prdata <= axi4_aw_cfg[5];
+            12'h240:     prdata <= {30'b0, axi4_aw_start, axi4_ar_start};
+            12'h244:     prdata <= axi4_traffic_rlt;
+            default:     prdata <= '0;
+        endcase
+    end
+end
 
 ////////**********************************************************************************************************///////
 //ar channel
@@ -128,16 +195,16 @@ assign  axi4_rready = 1'b1;
 
 
 assign init_arsize   = 3'd5; //data_width==2**5 byte
-assign ar_pkt_intv = axi4_ar_cfg0[11:0];
-assign ar_pkt_num  = axi4_ar_cfg0[31:12];
-assign init_araddr = {axi4_ar_cfg2[7:0],axi4_ar_cfg1};
-assign init_arid = axi4_ar_cfg2[11:8];
-assign init_arlen = axi4_ar_cfg2[19:12];
-assign init_arcache = axi4_ar_cfg2[23:20];
-assign init_arprot = axi4_ar_cfg2[26:24];
-assign init_arqos = axi4_ar_cfg2[31:28];
-assign init_aruser = {axi4_ar_cfg4[21:0],axi4_ar_cfg3};//1'b0,pv,pid,did,8'd0;
-assign init_ar_tst = axi4_ar_cfg5[0];
+assign ar_pkt_intv = axi4_ar_cfg[0][11:0];
+assign ar_pkt_num  = axi4_ar_cfg[0][31:12];
+assign init_araddr = {axi4_ar_cfg[2][7:0],axi4_ar_cfg[1]};
+assign init_arid = axi4_ar_cfg[2][11:8];
+assign init_arlen = axi4_ar_cfg[2][19:12];
+assign init_arcache = axi4_ar_cfg[2][23:20];
+assign init_arprot = axi4_ar_cfg[2][26:24];
+assign init_arqos = axi4_ar_cfg[2][31:28];
+assign init_aruser = {axi4_ar_cfg[4][21:0],axi4_ar_cfg[3]};//1'b0,pv,pid,did,8'd0;
+assign init_ar_tst = axi4_ar_cfg[5][0];
 
 
 always@(posedge clk or negedge rstn) begin
@@ -237,7 +304,7 @@ assign axi4_traffic_rlt[7:0] = ar_cmp_err_cnt[7:0];
 always@(posedge clk or negedge rstn) begin
     if (~rstn)
         ar_cmp_cnt <= 20'd0;
-    else if (axi4_ar_start || axi4_ar_cfg5[0])
+    else if (axi4_ar_start || axi4_ar_cfg[5][0])
         ar_cmp_cnt <= 20'd0;
     else if ((axi4_rresp == 2'd0) && axi4_rvalid && axi4_rlast)
         ar_cmp_cnt <= ar_cmp_cnt + 1;
@@ -249,7 +316,7 @@ end
 always@(posedge clk or negedge rstn) begin
     if (~rstn)
         ar_cmp_end <= 1'b0;
-    else if (axi4_ar_start || axi4_ar_cfg5[0])
+    else if (axi4_ar_start || axi4_ar_cfg[5][0])
 
         ar_cmp_end <= 1'b0;
     else if (ar_cmp_cnt == ar_pkt_num)
@@ -274,7 +341,7 @@ end
 always@(posedge clk or negedge rstn) begin
     if (~rstn)
         ar_cmp_err_en <= 1'b0;
-    else if (axi4_ar_start || axi4_ar_cfg5[0])
+    else if (axi4_ar_start || axi4_ar_cfg[5][0])
         ar_cmp_err_en <= 1'b0;
     else if (axi4_rvalid && (axi4_rdata != ar_cmp_data))
         ar_cmp_err_en <= 1'b1;
@@ -285,7 +352,7 @@ end
 always@(posedge clk or negedge rstn) begin
     if (~rstn)
         ar_cmp_err_cnt <= 8'd0;
-    else if (axi4_ar_start  || axi4_ar_cfg5[0])
+    else if (axi4_ar_start  || axi4_ar_cfg[5][0])
         ar_cmp_err_cnt <= 8'd0;
     else if (ar_cmp_err_en)
         ar_cmp_err_cnt <= ar_cmp_err_cnt + 1;
@@ -342,16 +409,16 @@ assign  axi4_wvalid = wvalid;
 assign  axi4_wuser  = 'd0;
 
 assign init_awsize   = 3'd5; //data_width==2**5 byte
-assign aw_pkt_intv = axi4_aw_cfg0[11:0];
-assign aw_pkt_num  = axi4_aw_cfg0[31:12];
-assign init_awaddr = {axi4_aw_cfg2[7:0],axi4_aw_cfg1};
-assign init_awid = axi4_aw_cfg2[11:8];
-assign init_awlen = axi4_aw_cfg2[19:12];
-assign init_awcache = axi4_aw_cfg2[23:20];
-assign init_awprot = axi4_aw_cfg2[26:24];
-assign init_awqos = axi4_aw_cfg2[31:28];
-assign init_awuser = {axi4_aw_cfg4[21:0],axi4_aw_cfg3};//1'b0,pv,pid,did,8'd0;
-assign init_aw_tst = axi4_aw_cfg5[0];
+assign aw_pkt_intv = axi4_aw_cfg[0][11:0];
+assign aw_pkt_num  = axi4_aw_cfg[0][31:12];
+assign init_awaddr = {axi4_aw_cfg[2][7:0],axi4_aw_cfg[1]};
+assign init_awid = axi4_aw_cfg[2][11:8];
+assign init_awlen = axi4_aw_cfg[2][19:12];
+assign init_awcache = axi4_aw_cfg[2][23:20];
+assign init_awprot = axi4_aw_cfg[2][26:24];
+assign init_awqos = axi4_aw_cfg[2][31:28];
+assign init_awuser = {axi4_aw_cfg[4][21:0],axi4_aw_cfg[3]};//1'b0,pv,pid,did,8'd0;
+assign init_aw_tst = axi4_aw_cfg[5][0];
 
 
 always@(posedge clk or negedge rstn) begin
@@ -559,7 +626,7 @@ assign axi4_traffic_rlt[29] = aw_cmp_end;
 always@(posedge clk or negedge rstn) begin
     if (~rstn)
         aw_cmp_cnt <= 20'd0;
-    else if (axi4_aw_start || axi4_aw_cfg5[0])
+    else if (axi4_aw_start || axi4_aw_cfg[5][0])
         aw_cmp_cnt <= 20'd0;
     else if ((axi4_bresp == 2'd0) && axi4_bvalid)
         aw_cmp_cnt <= aw_cmp_cnt + 1;
@@ -571,7 +638,7 @@ end
 always@(posedge clk or negedge rstn) begin
     if (~rstn)
         aw_cmp_end <= 1'b0;
-    else if (axi4_aw_start || axi4_aw_cfg5[0])
+    else if (axi4_aw_start || axi4_aw_cfg[5][0])
         aw_cmp_end <= 1'b0;
     else if (aw_cmp_cnt == aw_pkt_num)
         aw_cmp_end <= 1'b1;

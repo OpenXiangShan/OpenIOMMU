@@ -6,7 +6,6 @@
 ./rtl_atd/atd_sw/iommu_atd_cq.sv 
 ./rtl_atd/atd_sw/iommu_atd_fq.sv   
 ./rtl_atd/atd_sw/iommu_atd_msi.sv
-./rtl_atd/atd_sw/iommu_atd_sdpram.sv
 ./rtl_atd/atd_tw/iommu_tw_apb.sv
 ./rtl_atd/atd_tw/iommu_atd_tw.sv
 ./rtl_atd/atd_tw/iommu_atd_cdw.sv

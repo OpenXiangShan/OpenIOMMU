@@ -118,7 +118,5 @@
 ./rtl_acd/dbg_trace/iommu_acd_dbg.sv
 ./rtl_acd/hpm_ctl/iommu_acd_hpm_bus_handler.sv
 ./rtl_acd/hpm_ctl/iommu_acd_hpm_tlbqueue.sv
-./rtl_acd/hpm_ctl/iommu_acd_hpm_tlbwrap.sv
 ./rtl_acd/hpm_ctl/iommu_acd_hpm_top.sv
-./rtl_acd/hpm_ctl/iommu_acd_hpm_translate_unit.sv
 ./rtl_acd/hpm_ctl/iommu_acd_riscv_hpm_cnt.sv

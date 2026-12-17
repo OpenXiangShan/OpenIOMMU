@@ -63,9 +63,7 @@ rtl-y += cfg_ctrl_wrap/iommu_acd_ptw.sv \
 rtl-y += dbg_trace/iommu_acd_dbg.sv \
 	 hpm_ctl/iommu_acd_hpm_bus_handler.sv \
 	 hpm_ctl/iommu_acd_hpm_tlbqueue.sv \
-	 hpm_ctl/iommu_acd_hpm_tlbwrap.sv \
 	 hpm_ctl/iommu_acd_hpm_top.sv \
-	 hpm_ctl/iommu_acd_hpm_translate_unit.sv \
 	 hpm_ctl/iommu_acd_riscv_hpm_cnt.sv
 
 # set `pkg-y` as global dependency

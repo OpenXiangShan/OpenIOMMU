@@ -20,47 +20,44 @@ module sram_acd_2p #(
 );
 
 
-`ifdef RTL_RAM_SIM
-reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
-reg [DWIDTH-1:0]	memreg;
-
-assign RW0_rdata = memreg;
-
-always@(posedge RW0_clk) begin
-	if (RW0_wen) begin
-        mem[RW0_addra] <= RW0_wdata;
-	end
-end
-
-always@(posedge RW0_clk) begin
-	if (RW0_ren) begin
-        memreg <= mem[RW0_addrb];
-	end
-end
-
-`endif
-
-
-`ifdef FPGA_RAM_SIM
-reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
-reg [DWIDTH-1:0]	memreg;
-
-assign RW0_rdata = memreg;
-
-always@(posedge RW0_clk) begin
-	if (RW0_wen) begin
-        mem[RW0_addra] <= RW0_wdata;
-	end
-end
-
-always@(posedge RW0_clk) begin
-	if (RW0_ren) begin
-        memreg <= mem[RW0_addrb];
-	end
-end
-`endif
-
 `ifdef ASIC_RAM_SIM
+reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
+reg [DWIDTH-1:0]	memreg;
+
+assign RW0_rdata = memreg;
+
+always@(posedge RW0_clk) begin
+	if (RW0_wen) begin
+        mem[RW0_addra] <= RW0_wdata;
+	end
+end
+
+always@(posedge RW0_clk) begin
+	if (RW0_ren) begin
+        memreg <= mem[RW0_addrb];
+	end
+end
+
+`elsif FPGA_RAM_SIM
+reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
+reg [DWIDTH-1:0]	memreg;
+
+assign RW0_rdata = memreg;
+
+always@(posedge RW0_clk) begin
+	if (RW0_wen) begin
+        mem[RW0_addra] <= RW0_wdata;
+	end
+end
+
+always@(posedge RW0_clk) begin
+	if (RW0_ren) begin
+        memreg <= mem[RW0_addrb];
+	end
+end
+
+`else
+
 reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
 reg [DWIDTH-1:0]	memreg;
 

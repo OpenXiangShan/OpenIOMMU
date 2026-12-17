@@ -23,45 +23,7 @@ assign CEB = ~RW0_en;
 wire WEB;
 assign WEB = ~RW0_wmode;
 
-`ifdef RTL_RAM_SIM
-reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
-reg [DWIDTH-1:0]	memreg;
-wire [DWIDTH-1:0]	next_Q;
-
-assign RW0_rdata = memreg;
-
-always@(posedge RW0_clk) begin
-	if (RW0_wmode && RW0_en) begin
-        mem[RW0_addr] <= RW0_wdata;
-	end
-end
-
-assign next_Q = RW0_en ? mem[RW0_addr] : {DWIDTH{1'b0}};
-
-always@(posedge RW0_clk) begin
-    memreg <= next_Q;
-end
-
-`endif
-
-`ifdef FPGA_RAM_SIM
-reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
-reg [DWIDTH-1:0]	memreg;
-
-assign RW0_rdata = memreg;
-
-always@(posedge RW0_clk) begin
-	if (RW0_en)
-		if (RW0_wmode)
-			mem[RW0_addr] <= RW0_wdata;
-		else
-			memreg <= mem[RW0_addr];
-end
-`endif
-
-
 `ifdef ASIC_RAM_SIM
-
 wire [307:0] rdata;
 assign RW0_rdata = rdata[305:0];
 
@@ -86,6 +48,41 @@ TS5N12FFCLLULVTA16X154M1S u1_mem(
  .RTSEL(2'b01),
  .WTSEL(2'b01)
  );
+
+`elsif FPGA_RAM_SIM
+reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
+reg [DWIDTH-1:0]	memreg;
+
+assign RW0_rdata = memreg;
+
+always@(posedge RW0_clk) begin
+	if (RW0_en)
+		if (RW0_wmode)
+			mem[RW0_addr] <= RW0_wdata;
+		else
+			memreg <= mem[RW0_addr];
+end
+
+`else
+
+reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
+reg [DWIDTH-1:0]	memreg;
+wire [DWIDTH-1:0]	next_Q;
+
+assign RW0_rdata = memreg;
+
+always@(posedge RW0_clk) begin
+	if (RW0_wmode && RW0_en) begin
+        mem[RW0_addr] <= RW0_wdata;
+	end
+end
+
+assign next_Q = RW0_en ? mem[RW0_addr] : {DWIDTH{1'b0}};
+
+always@(posedge RW0_clk) begin
+    memreg <= next_Q;
+end
+
 `endif
 
 

@@ -77,8 +77,6 @@
 ./rtl_acd/bus_handler/iommu_acd_bus_handler_idx_fifo.sv
 ./rtl_acd/bus_handler/iommu_acd_bus_handler_mrif_agent.sv
 ./rtl_acd/bus_handler/iommu_acd_bus_handler_4k_boundary_check.sv
-./rtl_acd/bus_handler/iommu_acd_bus_handler_r_buf.sv
-./rtl_acd/bus_handler/iommu_acd_bus_handler_b_buf.sv
 ./rtl_acd/bus_handler/iommu_acd_bus_handler_bar_queue_entry.sv
 ./rtl_acd/bus_handler/iommu_acd_bus_handler_slv_err.sv
 ./rtl_acd/bus_handler/iommu_acd_bus_handler_slv_intf.sv

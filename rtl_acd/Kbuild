@@ -4,8 +4,7 @@
 pkg-y += iommu_acd_pkg.sv
 rtl-y += $(pkg-y)
 
-rtl-y += iommu_acd.sv \
-	 iommu_acd_ram_generic.sv
+rtl-y += iommu_acd.sv
 
 rtl-y += bus_handler/iommu_acd_bus_handler_w_buf.sv \
 	 bus_handler/iommu_acd_bus_handler_queue_entry_update.sv \

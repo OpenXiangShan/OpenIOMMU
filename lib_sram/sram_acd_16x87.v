@@ -26,6 +26,7 @@ assign WEB = ~RW0_wmode;
 `ifdef RTL_RAM_SIM
 reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
 reg [DWIDTH-1:0]	memreg;
+wire [DWIDTH-1:0]	next_Q;
 
 assign RW0_rdata = memreg;
 
@@ -35,10 +36,10 @@ always@(posedge RW0_clk) begin
 	end
 end
 
+assign next_Q = RW0_en ? mem[RW0_addr] : {DWIDTH{1'b0}};
+
 always@(posedge RW0_clk) begin
-	if (~RW0_wmode && RW0_en) begin
-        memreg <= mem[RW0_addr];
-	end
+    memreg <= next_Q;
 end
 
 `endif

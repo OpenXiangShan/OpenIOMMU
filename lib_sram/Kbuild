@@ -16,6 +16,7 @@ sim-y += sram_acd_16x106.v \
     sram_acd_2p256x342.v \
     sram_acd_2p256x361.v \
     sram_acd_2p32x297.v \
-    sram_acd_2p32x333.v \
     sram_acd_2p64x206.v \
-    sram_acd_2p64x85.v
+    sram_acd_2p64x85.v \
+    sram_acd_1p.v \
+    sram_acd_2p.v

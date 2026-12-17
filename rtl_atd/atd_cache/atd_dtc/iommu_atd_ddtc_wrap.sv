@@ -387,7 +387,7 @@ module iommu_atd_ddtc_wrap #(
 
 
 //=== Inst ===
-    iommu_atd_dtc_top #(
+    iommu_atd_ddtc_top #(
     .CACHE_TYPE                 (1'b0                   ), // = 0, // 0:DDTC, 1:PDTC0
     .TLB_QIDX_WIDTH             (TLB_QIDX_WIDTH         ), // = iommu_atd_cache_pkg::DDTC_TLB_QIDX_WIDTH,
     .INVALID_REQ_TYPE           (INVALID_REQ_TYPE       ), // = iommu_atd_cache_pkg::INVALID_REQ_TYPE,

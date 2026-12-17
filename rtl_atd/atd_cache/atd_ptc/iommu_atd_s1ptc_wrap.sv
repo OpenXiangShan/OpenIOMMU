@@ -422,7 +422,7 @@ endgenerate
 
 //=== Inst ===
 
-    iommu_atd_ptc_top #(
+    iommu_atd_s1ptc_top #(
     .CACHE_TYPE                 (1'b1                       ), // = 0, // 0:S2TC, 1:S1PTC
     .TLB_QIDX_WIDTH             (TLB_QIDX_WIDTH+'d3         ), // = iommu_atd_cache_pkg::S2PTC_TLB_QIDX_WIDTH,
     .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_atd_cache_pkg::INVALID_REQ_TYPE,

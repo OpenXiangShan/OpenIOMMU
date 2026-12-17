@@ -11,8 +11,6 @@ rtl-y += atd_inv/iommu_atd_inv.sv \
 	 atd_ptc/iommu_atd_s2ptc_wrap.sv \
 	 atd_ptc/iommu_atd_ptc_multiupdate.sv
 
-rtl-y += iommu_atd_cache_ram_generic.sv
-
 rtl-y += atd_dtc/iommu_atd_dtc_main_tlb.sv \
 	 atd_dtc/iommu_atd_dtc_micro_tlb_entry_update.sv \
 	 atd_dtc/iommu_atd_dtc_micro_tlb_inv_hit.sv \
@@ -30,11 +28,13 @@ rtl-y += atd_dtc/iommu_atd_dtc_main_tlb.sv \
 	 atd_dtc/iommu_atd_dtc_mtlb_inv_cabin.sv \
 	 atd_dtc/iommu_atd_dtc_mtlb_lkp_cabin_wrap.sv \
 	 atd_dtc/iommu_atd_dtc_mtlb_lkp_cabin.sv \
-	 atd_dtc/iommu_atd_dtc_mtlb_ram_wrap.sv \
+	 atd_dtc/iommu_atd_ddtc_mtlb_ram_wrap.sv \
+	 atd_dtc/iommu_atd_pdtc_mtlb_ram_wrap.sv \
 	 atd_dtc/iommu_atd_dtc_mtlb_tag_hit.sv \
 	 atd_dtc/iommu_atd_dtc_mtlb_upd_cabin_wrap.sv \
 	 atd_dtc/iommu_atd_dtc_mtlb_upd_cabin.sv \
-	 atd_dtc/iommu_atd_dtc_top.sv \
+	 atd_dtc/iommu_atd_ddtc_top.sv \
+	 atd_dtc/iommu_atd_pdtc_top.sv \
 	 atd_ptc/iommu_atd_ptc_main_tlb.sv \
 	 atd_ptc/iommu_atd_ptc_micro_tlb_entry_update.sv \
 	 atd_ptc/iommu_atd_ptc_micro_tlb_inv_hit.sv \
@@ -52,11 +52,13 @@ rtl-y += atd_dtc/iommu_atd_dtc_main_tlb.sv \
 	 atd_ptc/iommu_atd_ptc_mtlb_inv_cabin.sv \
 	 atd_ptc/iommu_atd_ptc_mtlb_lkp_cabin_wrap.sv \
 	 atd_ptc/iommu_atd_ptc_mtlb_lkp_cabin.sv \
-	 atd_ptc/iommu_atd_ptc_mtlb_ram_wrap.sv \
+	 atd_ptc/iommu_atd_s1ptc_mtlb_ram_wrap.sv \
+	 atd_ptc/iommu_atd_s2ptc_mtlb_ram_wrap.sv \
 	 atd_ptc/iommu_atd_ptc_mtlb_tag_hit.sv \
 	 atd_ptc/iommu_atd_ptc_mtlb_upd_cabin_wrap.sv \
 	 atd_ptc/iommu_atd_ptc_mtlb_upd_cabin.sv \
-	 atd_ptc/iommu_atd_ptc_top.sv
+	 atd_ptc/iommu_atd_s1ptc_top.sv \
+	 atd_ptc/iommu_atd_s2ptc_top.sv
 
 # set `pkg-y` as global dependency
 rtl-y += $(pkg-y)

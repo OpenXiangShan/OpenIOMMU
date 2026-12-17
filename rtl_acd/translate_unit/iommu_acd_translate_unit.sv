@@ -14,7 +14,6 @@
 ***************************************************************************************/
 
 module iommu_acd_translate_unit #(
-//{{{ PARAM
     parameter   TRANS_QIDX_WIDTH            = iommu_acd_pkg::TRANS_QIDX_WIDTH,
     parameter   TLB_QIDX_WIDTH              = iommu_acd_pkg::TLB_QIDX_WIDTH,
     parameter   TLB_QUEUE_DEPTH             = 2**TLB_QIDX_WIDTH,
@@ -65,7 +64,6 @@ module iommu_acd_translate_unit #(
     parameter type          UPDATE_REQ_TYPE             = iommu_acd_pkg::update_req_t,
     parameter   SPARE_PARAM                 = 0 
 )(
-//{{{ IO
     input  logic                                        clk,
     input  logic                                        rstn,
     // BUS_HANDLER                                      
@@ -107,13 +105,7 @@ module iommu_acd_translate_unit #(
     output logic                                        dbg_translate_ack_valid_o,
     output TRANSLATE_ACK_TYPE                           dbg_translate_ack_o,
     // HPM
-    output iommu_acd_pkg::RISCV_HPMEVT_TYPE             riscv_hpmevt_intf_o,
-`ifdef IOMMU_IDBG
-    // IDBG
-    input  iommu_acd_pkg::IDBG_TYPE_M                   idbg_intf_m_i[2:0], //[2:0] 0: tlb_queue 1:microTLB 2:mainTLB_RAM
-    output iommu_acd_pkg::IDBG_TYPE_S                   idbg_intf_s_o[2:0],
-`endif
-
+    output iommu_acd_pkg::RISCV_HPMEVT_TYPE             riscv_hpmevt_intf_o,                                                
     input  logic                                        spare_in
 );
 //=== Declare ===
@@ -134,7 +126,6 @@ module iommu_acd_translate_unit #(
     INVALID_REQ_TYPE                                    tlbq_invalid_req_o;
     logic                                               tlbq_invalid_ack_valid_i;
     INVALID_REQ_TYPE                                    tlbq_invalid_ack_i;
-
 
 //=== tlb_queue ===
     iommu_acd_tlb_queue #(
@@ -189,10 +180,6 @@ module iommu_acd_translate_unit #(
     .dbg_translate_ack_valid_o  (dbg_translate_ack_valid_o  ),
     .dbg_translate_ack_o        (dbg_translate_ack_o        ),
     .riscv_hpmevt_intf_o        (riscv_hpmevt_intf_o        ),
-`ifdef IOMMU_IDBG
-    .idbg_intf_m_i              (idbg_intf_m_i           [0]),
-    .idbg_intf_s_o              (idbg_intf_s_o           [0]),
-`endif
     .invalid_req_valid_o        (tlbq_invalid_req_valid_o   ),
     .invalid_req_ready_i        (tlbq_invalid_req_ready_i   ),
     .invalid_req_o              (tlbq_invalid_req_o         ),
@@ -249,10 +236,6 @@ module iommu_acd_translate_unit #(
     .multi_hit_check_i          (multi_hit_check_i          ),
     .multi_hit_fault_o          (multi_hit_fault_o          ),
     .ecc_err_o                  (ecc_err_o                  ),
-`ifdef IOMMU_IDBG
-    .idbg_intf_m_i              (idbg_intf_m_i         [2:1]),  //[1:0]
-    .idbg_intf_s_o              (idbg_intf_s_o         [2:1]),  //[1:0]
-`endif
     .tlbq_invalid_req_valid_i   (tlbq_invalid_req_valid_o   ),
     .tlbq_invalid_req_ready_o   (tlbq_invalid_req_ready_i   ),
     .tlbq_invalid_req_i         (tlbq_invalid_req_o         ),
@@ -261,24 +244,4 @@ module iommu_acd_translate_unit #(
     .spare_in                   (1'b0                       ) 
     );
 
-
-//=== HPM ===
-//    iommu_acd_hpm_translate_unit U_hpm(
-//    /*input  logic                  */  .clk                        (clk                        ),
-//    /*input  logic                  */  .rstn                       (rstn                       ),
-//    /*input  logic                  */  .translate_req_valid_i      (translate_req_valid_i      ),
-//    /*input  logic                  */  .translate_req_ready_i      (translate_req_ready_o      ),
-//    /*input  logic                  */  .translate_ack_valid_i      (translate_ack_valid_o      ),
-//    /*input  logic                  */  .translate_ack_success_i    (translate_ack_o.resp=='d0  ),
-//    /*input  logic                  */  .ptw_req_valid_i            (ptw_req_valid_o            ),
-//    /*input  logic                  */  .ptw_req_ready_i            (ptw_req_ready_i            ),
-//    /*input  logic                  */  .ptw_ack_valid_i            (ptw_ack_valid_i            ),
-//    /*input  logic                  */  .ptw_ack_success_i          (ptw_ack_i.opcode[1:0]=='d0 ),
-//    /*input  logic [5:0]            */  .hpm_cnt_inhibit_i          (hpm_cnt_inhibit_i[9:4]     ),
-//    /*output logic [63:0]           */  .hpm_cnt_o                  (hpm_cnt_o[9:4]             ), //[5:0],
-//    /*input  logic                  */  .spare_in                   (1'b0                       )
-//    );
-
-
-//=== IDBG
 endmodule

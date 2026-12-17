@@ -61,7 +61,6 @@ rtl-y += cfg_ctrl_wrap/iommu_acd_ptw.sv \
 	 cfg_ctrl_wrap/iommu_acd_fault.sv
 
 rtl-y += dbg_trace/iommu_acd_dbg.sv \
-	 dbg_trace/iommu_acd_mon_unit.sv \
 	 hpm_ctl/iommu_acd_hpm_bus_handler.sv \
 	 hpm_ctl/iommu_acd_hpm_tlbqueue.sv \
 	 hpm_ctl/iommu_acd_hpm_tlbwrap.sv \

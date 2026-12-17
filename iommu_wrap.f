@@ -116,7 +116,6 @@
 ./rtl_acd/cfg_ctrl_wrap/iommu_acd_ptwackfilter.sv
 ./rtl_acd/cfg_ctrl_wrap/iommu_acd_fault.sv
 ./rtl_acd/dbg_trace/iommu_acd_dbg.sv
-./rtl_acd/dbg_trace/iommu_acd_mon_unit.sv
 ./rtl_acd/hpm_ctl/iommu_acd_hpm_bus_handler.sv
 ./rtl_acd/hpm_ctl/iommu_acd_hpm_tlbqueue.sv
 ./rtl_acd/hpm_ctl/iommu_acd_hpm_tlbwrap.sv

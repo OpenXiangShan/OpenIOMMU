@@ -55,11 +55,6 @@ module iommu_acd_micro_tlb #(
     input  logic                                        csr_fctl_gxl_i,
     input  logic                                        multi_hit_check_i,
     output logic                                        multi_hit_fault_o,
-`ifdef IOMMU_IDBG
-    // IDBG
-    input  iommu_acd_pkg::IDBG_TYPE_M                   idbg_intf_m_i,
-    output iommu_acd_pkg::IDBG_TYPE_S                   idbg_intf_s_o,
-`endif
 
     input  logic                                        spare_i
 );
@@ -369,29 +364,6 @@ generate
     end
 endgenerate
 
-`ifdef IOMMU_IDBG
-//=== IDBG
-    iommu_acd_mon_unit_microtlb #(
-    .MICRO_TLB_IDX_WIDTH        (MICRO_TLB_IDX_WIDTH        ), // = iommu_acd_pkg::MICRO_TLB_IDX_WIDTH,
-    .MICROTLB_TAG_T             (microtlb_tag_t             ), // = logic,
-    .MICROTLB_INV_TAG_T         (microtlb_inv_tag_t         ), // = logic,
-    .MICROTLB_CONTENT_T         (microtlb_content_t         )  // = logic,
-    ) U_idbg(
-    .clk                        (clk                        ),
-    .rstn                       (rstn                       ),
-    .idbg_go_i                  (idbg_intf_m_i.idbg_go      ),
-    .idbg_busy_o                (idbg_intf_s_o.idbg_busy    ),
-    .idbg_opcode_i              (idbg_intf_m_i.idbg_opcode  ),
-    .idbg_dat_i                 (idbg_intf_m_i.idbg_datw    ),
-    .idbg_dat_o                 (idbg_intf_s_o.idbg_datr    ),
-    .idbg_datv_o                (idbg_intf_s_o.idbg_datv    ),
-    .entry_valid_i              (entry_valid_o              ),
-    .entry_hit_tag_i            (entry_hit_tag_o            ),
-    .entry_inv_tag_i            (entry_inv_tag_o            ),
-    .entry_content_i            (entry_content_o            ),
-    .param_in                   (1'b0                       )
-    );
-`endif
 
 endmodule
 

@@ -14,7 +14,6 @@
 ***************************************************************************************/
 
 module iommu_acd_tlb_queue #(
-//{{{ PARAM
     parameter   TRANS_QIDX_WIDTH            = iommu_acd_pkg::TRANS_QIDX_WIDTH,
     parameter   TLB_QIDX_WIDTH              = iommu_acd_pkg::TLB_QIDX_WIDTH,
     parameter   TLB_QUEUE_DEPTH             = 2**TLB_QIDX_WIDTH,
@@ -32,171 +31,165 @@ module iommu_acd_tlb_queue #(
     parameter type          INVALID_REQ_TYPE            = iommu_acd_pkg::INVALID_REQ_TYPE,
     parameter   SPARE_PARAM                 = 0
 )(
-//{{{ IO
-    input  logic                                        clk,
-    input  logic                                        rstn,
-    // BUS_HANDLER                                      
-    input  logic                                        translate_req_valid_i,
-    output logic                                        translate_req_ready_o,
-    input  TRANSLATE_REQ_TYPE                           translate_req_i,
-    output logic                                        translate_ack_valid_o,
-    output TRANSLATE_ACK_TYPE                           translate_ack_o,
-    // PTW                                              
-    output logic                                        ptw_req_valid_o,
-    input  logic                                        ptw_req_ready_i,
-    output PTW_REQ_TYPE                                 ptw_req_o,
-    input  logic                                        ptw_ack_valid_i,
-    input  PTW_ACK_TYPE                                 ptw_ack_i,
-    // LOOKUP                                           
-    output logic                                        lookup_req_valid_o,
-    input  logic                                        lookup_req_ready_i,
-    output LOOKUP_REQ_TYPE                              lookup_req_o,
-    input  logic                                        lookup_ack_valid_i,
-    input  LOOKUP_ACK_TYPE                              lookup_ack_i,
-    // UPDATE                                           
-    output logic                                        update_req_valid_o,
-    input  logic                                        update_req_ready_i,
-    output UPDATE_REQ_TYPE                              update_req_o,
-    input  logic                                        update_ack_valid_i,
-    input  UPDATE_REQ_TYPE                              update_ack_i,
-    // FAULT                                            
-    output logic                                        fault_rpt_valid_o,
-    input  logic                                        fault_rpt_ready_i,
-    output FAULT_RPT_TYPE                               fault_rpt_o,
-    // Info to INV                                      
-    output TLBQ2INV_TYPE                                qinfo2_inv_o,
-    output PTW_REQ_GRP_TYPE                             ptwreqinfo2_ptw_o,
-    // CFG                                              
-    input  logic                                        csr_fctl_gxl_i,
-    input  logic [3:0]                                  csr_ddtp_iommu_mode_i,
-    // DBG                                              
-    input  logic                                        dbg_translate_req_valid_i,
-    output logic                                        dbg_translate_req_ready_o,
-    input  TRANSLATE_REQ_TYPE                           dbg_translate_req_i,
-    output logic                                        dbg_translate_ack_valid_o,
-    output TRANSLATE_ACK_TYPE                           dbg_translate_ack_o,
+    input  logic                            clk,
+    input  logic                            rstn,
+    // BUS_HANDLER                          
+    input  logic                            translate_req_valid_i,
+    output logic                            translate_req_ready_o,
+    input  TRANSLATE_REQ_TYPE               translate_req_i,
+    output logic                            translate_ack_valid_o,
+    output TRANSLATE_ACK_TYPE               translate_ack_o,
+    // PTW                                  
+    output logic                            ptw_req_valid_o,
+    input  logic                            ptw_req_ready_i,
+    output PTW_REQ_TYPE                     ptw_req_o,
+    input  logic                            ptw_ack_valid_i,
+    input  PTW_ACK_TYPE                     ptw_ack_i,
+    // LOOKUP                               
+    output logic                            lookup_req_valid_o,
+    input  logic                            lookup_req_ready_i,
+    output LOOKUP_REQ_TYPE                  lookup_req_o,
+    input  logic                            lookup_ack_valid_i,
+    input  LOOKUP_ACK_TYPE                  lookup_ack_i,
+    // UPDATE                               
+    output logic                            update_req_valid_o,
+    input  logic                            update_req_ready_i,
+    output UPDATE_REQ_TYPE                  update_req_o,
+    input  logic                            update_ack_valid_i,
+    input  UPDATE_REQ_TYPE                  update_ack_i,
+    // FAULT                                
+    output logic                            fault_rpt_valid_o,
+    input  logic                            fault_rpt_ready_i,
+    output FAULT_RPT_TYPE                   fault_rpt_o,
+    // Info to INV                          
+    output TLBQ2INV_TYPE                    qinfo2_inv_o,
+    output PTW_REQ_GRP_TYPE                 ptwreqinfo2_ptw_o,
+    // CFG                                  
+    input  logic                            csr_fctl_gxl_i,
+    input  logic [3:0]                      csr_ddtp_iommu_mode_i,
+    // DBG                                  
+    input  logic                            dbg_translate_req_valid_i,
+    output logic                            dbg_translate_req_ready_o,
+    input  TRANSLATE_REQ_TYPE               dbg_translate_req_i,
+    output logic                            dbg_translate_ack_valid_o,
+    output TRANSLATE_ACK_TYPE               dbg_translate_ack_o,
     // HPM
-    output iommu_acd_pkg::RISCV_HPMEVT_TYPE             riscv_hpmevt_intf_o,
-`ifdef IOMMU_IDBG
-    // IDBG                                             
-    input  iommu_acd_pkg::IDBG_TYPE_M                   idbg_intf_m_i,
-    output iommu_acd_pkg::IDBG_TYPE_S                   idbg_intf_s_o,
-`endif
+    output iommu_acd_pkg::RISCV_HPMEVT_TYPE riscv_hpmevt_intf_o,
     // INV
-    output logic                                        invalid_req_valid_o,
-    input  logic                                        invalid_req_ready_i,
-    output INVALID_REQ_TYPE                             invalid_req_o,
-    input  logic                                        invalid_ack_valid_i,
-    input  INVALID_REQ_TYPE                             invalid_ack_i,
+    output logic                            invalid_req_valid_o,
+    input  logic                            invalid_req_ready_i,
+    output INVALID_REQ_TYPE                 invalid_req_o,
+    input  logic                            invalid_ack_valid_i,
+    input  INVALID_REQ_TYPE                 invalid_ack_i,
     // CREDIT
-    input  logic                                        mrif_credit_grant_valid_i,
-
-    input  logic                                        spare_in
+    input  logic                            mrif_credit_grant_valid_i,
+    //                                      
+    input  logic                            spare_in
 );
 //=== Declare ===
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_csr_fctl_gxl_i;
-    logic [3:0]                                         entry_csr_ddtp_iommu_mode_i[TLB_QUEUE_DEPTH-1:0];
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_update_i;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_translate_req_valid_i;
-    TRANSLATE_REQ_TYPE                                  entry_translate_req_i[TLB_QUEUE_DEPTH-1:0];
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_translate_ack_valid_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_translate_ack_ready_i;
-    TRANSLATE_ACK_TYPE [TLB_QUEUE_DEPTH-1:0]            entry_translate_ack_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_ptw_req_valid_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_ptw_req_ready_i;
-    PTW_REQ_TYPE [TLB_QUEUE_DEPTH-1:0]                  entry_ptw_req_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_ptw_ack_valid_i;
-    PTW_ACK_TYPE                                        entry_ptw_ack_i[TLB_QUEUE_DEPTH-1:0];
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_lookup_req_valid_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_lookup_req_ready_i;
-    LOOKUP_REQ_TYPE [TLB_QUEUE_DEPTH-1:0]               entry_lookup_req_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_lookup_ack_valid_i;
-    LOOKUP_ACK_TYPE                                     entry_lookup_ack_i[TLB_QUEUE_DEPTH-1:0];
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_update_req_valid_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_update_req_ready_i;
-    UPDATE_REQ_TYPE [TLB_QUEUE_DEPTH-1:0]               entry_update_req_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_update_ack_valid_i;
-    UPDATE_REQ_TYPE [TLB_QUEUE_DEPTH-1:0]               entry_update_ack_i;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_fault_rpt_valid_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_fault_rpt_ready_i;
-    FAULT_RPT_TYPE [TLB_QUEUE_DEPTH-1:0]                entry_fault_rpt_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_valid_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_ptw_ongoing_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_wr_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_valid_i[TLB_QUEUE_DEPTH-1:0];
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_depend_bits_i[TLB_QUEUE_DEPTH-1:0];
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_depend_bit_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_relook_hint_i;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_invalid_req_valid_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_invalid_req_ready_i;
-    INVALID_REQ_TYPE [TLB_QUEUE_DEPTH-1:0]              entry_invalid_req_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_invalid_ack_valid_i;
-    INVALID_REQ_TYPE [TLB_QUEUE_DEPTH-1:0]              entry_invalid_ack_i;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_csr_fctl_gxl_i;
+    logic [3:0]                             entry_csr_ddtp_iommu_mode_i[TLB_QUEUE_DEPTH-1:0];
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_update_i;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_translate_req_valid_i;
+    TRANSLATE_REQ_TYPE                      entry_translate_req_i[TLB_QUEUE_DEPTH-1:0];
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_translate_ack_valid_o; //
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_translate_ack_ready_i;
+    TRANSLATE_ACK_TYPE [TLB_QUEUE_DEPTH-1:0]entry_translate_ack_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_ptw_req_valid_o; //
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_ptw_req_ready_i;
+    PTW_REQ_TYPE [TLB_QUEUE_DEPTH-1:0]      entry_ptw_req_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_ptw_ack_valid_i;
+    PTW_ACK_TYPE                            entry_ptw_ack_i[TLB_QUEUE_DEPTH-1:0];
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_lookup_req_valid_o; //
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_lookup_req_ready_i;
+    LOOKUP_REQ_TYPE [TLB_QUEUE_DEPTH-1:0]   entry_lookup_req_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_lookup_ack_valid_i;
+    LOOKUP_ACK_TYPE                         entry_lookup_ack_i[TLB_QUEUE_DEPTH-1:0];
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_update_req_valid_o; //
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_update_req_ready_i;
+    UPDATE_REQ_TYPE [TLB_QUEUE_DEPTH-1:0]   entry_update_req_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_update_ack_valid_i;
+    UPDATE_REQ_TYPE [TLB_QUEUE_DEPTH-1:0]   entry_update_ack_i;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_fault_rpt_valid_o; //
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_fault_rpt_ready_i;
+    FAULT_RPT_TYPE [TLB_QUEUE_DEPTH-1:0]    entry_fault_rpt_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_valid_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_ptw_ongoing_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_wr_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_valid_i[TLB_QUEUE_DEPTH-1:0];
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_depend_bits_i[TLB_QUEUE_DEPTH-1:0];
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_depend_bit_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_relook_hint_i;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_invalid_req_valid_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_invalid_req_ready_i;
+    INVALID_REQ_TYPE [TLB_QUEUE_DEPTH-1:0]  entry_invalid_req_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_invalid_ack_valid_i;
+    INVALID_REQ_TYPE [TLB_QUEUE_DEPTH-1:0]  entry_invalid_ack_i;
 
-    logic                                               dbg_entry_csr_fctl_gxl_i;
-    logic [3:0]                                         dbg_entry_csr_ddtp_iommu_mode_i;
-    logic                                               dbg_entry_update_i;
-    logic                                               dbg_entry_translate_req_valid_i;
-    TRANSLATE_REQ_TYPE                                  dbg_entry_translate_req_i;
-    logic                                               dbg_entry_translate_ack_valid_o;
-    logic                                               dbg_entry_translate_ack_ready_i;
-    TRANSLATE_ACK_TYPE                                  dbg_entry_translate_ack_o;
-    logic                                               dbg_entry_ptw_req_valid_o;
-    logic                                               dbg_entry_ptw_req_ready_i;
-    PTW_REQ_TYPE                                        dbg_entry_ptw_req_o;
-    logic                                               dbg_entry_ptw_ack_valid_i;
-    PTW_ACK_TYPE                                        dbg_entry_ptw_ack_i;
-    logic                                               dbg_entry_lookup_req_valid_o;
-    logic                                               dbg_entry_lookup_req_ready_i;
-    LOOKUP_REQ_TYPE                                     dbg_entry_lookup_req_o;
-    logic                                               dbg_entry_lookup_ack_valid_i;
-    LOOKUP_ACK_TYPE                                     dbg_entry_lookup_ack_i;
-    logic                                               dbg_entry_update_req_valid_o;
-    logic                                               dbg_entry_update_req_ready_i;
-    UPDATE_REQ_TYPE                                     dbg_entry_update_req_o;
-    logic                                               dbg_entry_update_ack_valid_i;
-    UPDATE_REQ_TYPE                                     dbg_entry_update_ack_i;
-    logic                                               dbg_entry_fault_rpt_valid_o;
-    logic                                               dbg_entry_fault_rpt_ready_i;
-    FAULT_RPT_TYPE                                      dbg_entry_fault_rpt_o;
-    logic                                               dbg_entry_valid_o;
-    logic                                               dbg_entry_ptw_ongoing_o;
-    logic                                               dbg_entry_wr_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         dbg_entry_valid_i;
-    logic [TLB_QUEUE_DEPTH-1:0]                         dbg_entry_depend_bits_i;
-    logic                                               dbg_entry_depend_bit_o;
-    logic                                               dbg_entry_relook_hint_i;
+    logic                                   dbg_entry_csr_fctl_gxl_i;
+    logic [3:0]                             dbg_entry_csr_ddtp_iommu_mode_i;
+    logic                                   dbg_entry_update_i;
+    logic                                   dbg_entry_translate_req_valid_i;
+    TRANSLATE_REQ_TYPE                      dbg_entry_translate_req_i;
+    logic                                   dbg_entry_translate_ack_valid_o; //
+    logic                                   dbg_entry_translate_ack_ready_i;
+    TRANSLATE_ACK_TYPE                      dbg_entry_translate_ack_o;
+    logic                                   dbg_entry_ptw_req_valid_o; //
+    logic                                   dbg_entry_ptw_req_ready_i;
+    PTW_REQ_TYPE                            dbg_entry_ptw_req_o;
+    logic                                   dbg_entry_ptw_ack_valid_i;
+    PTW_ACK_TYPE                            dbg_entry_ptw_ack_i;
+    logic                                   dbg_entry_lookup_req_valid_o; //
+    logic                                   dbg_entry_lookup_req_ready_i;
+    LOOKUP_REQ_TYPE                         dbg_entry_lookup_req_o;
+    logic                                   dbg_entry_lookup_ack_valid_i;
+    LOOKUP_ACK_TYPE                         dbg_entry_lookup_ack_i;
+    logic                                   dbg_entry_update_req_valid_o; //
+    logic                                   dbg_entry_update_req_ready_i;
+    UPDATE_REQ_TYPE                         dbg_entry_update_req_o;
+    logic                                   dbg_entry_update_ack_valid_i;
+    UPDATE_REQ_TYPE                         dbg_entry_update_ack_i;
+    logic                                   dbg_entry_fault_rpt_valid_o; //
+    logic                                   dbg_entry_fault_rpt_ready_i;
+    FAULT_RPT_TYPE                          dbg_entry_fault_rpt_o;
+    logic                                   dbg_entry_valid_o;
+    logic                                   dbg_entry_ptw_ongoing_o;
+    logic                                   dbg_entry_wr_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             dbg_entry_valid_i;
+    logic [TLB_QUEUE_DEPTH-1:0]             dbg_entry_depend_bits_i;
+    logic                                   dbg_entry_depend_bit_o;
+    logic                                   dbg_entry_relook_hint_i;
 
-    logic        [1:0]                                  dbgmux_ptw_req_valid_o;
-    logic        [1:0]                                  dbgmux_ptw_req_ready_i;
-    PTW_REQ_TYPE [1:0]                                  dbgmux_ptw_req_o;
+    logic        [1:0]                      dbgmux_ptw_req_valid_o;
+    logic        [1:0]                      dbgmux_ptw_req_ready_i;
+    PTW_REQ_TYPE [1:0]                      dbgmux_ptw_req_o;
 
-    logic           [1:0]                               dbgmux_lookup_req_valid_o;
-    logic           [1:0]                               dbgmux_lookup_req_ready_i;
-    LOOKUP_REQ_TYPE [1:0]                               dbgmux_lookup_req_o;
+    logic           [1:0]                   dbgmux_lookup_req_valid_o;
+    logic           [1:0]                   dbgmux_lookup_req_ready_i;
+    LOOKUP_REQ_TYPE [1:0]                   dbgmux_lookup_req_o;
 
-    logic [3:0]                                         entry_info_fsm_o             [0:TLB_QUEUE_DEPTH-1];
-    logic [TRANS_QIDX_WIDTH  :0]                        entry_info_tidx_o            [0:TLB_QUEUE_DEPTH-1];
-    logic                                               entry_info_priv_o            [0:TLB_QUEUE_DEPTH-1];
-    logic                                               entry_info_ext_o             [0:TLB_QUEUE_DEPTH-1];
-    logic                                               entry_info_wr_o              [0:TLB_QUEUE_DEPTH-1];
-    logic                                               entry_info_is_translated_o   [0:TLB_QUEUE_DEPTH-1];
-    logic                                               entry_info_process_id_valid_o[0:TLB_QUEUE_DEPTH-1];
-    logic [19:0]                                        entry_info_process_id_o      [0:TLB_QUEUE_DEPTH-1];
-    logic [23:0]                                        entry_info_device_id_o       [0:TLB_QUEUE_DEPTH-1];
-    logic [63:12]                                       entry_info_va_o              [0:TLB_QUEUE_DEPTH-1];
+    logic [3:0]                             entry_info_fsm_o             [0:TLB_QUEUE_DEPTH-1];
+    logic [TRANS_QIDX_WIDTH  :0]            entry_info_tidx_o            [0:TLB_QUEUE_DEPTH-1];
+    logic                                   entry_info_priv_o            [0:TLB_QUEUE_DEPTH-1];
+    logic                                   entry_info_ext_o             [0:TLB_QUEUE_DEPTH-1];
+    logic                                   entry_info_wr_o              [0:TLB_QUEUE_DEPTH-1];
+    logic                                   entry_info_is_translated_o   [0:TLB_QUEUE_DEPTH-1];
+    logic                                   entry_info_process_id_valid_o[0:TLB_QUEUE_DEPTH-1];
+    logic [19:0]                            entry_info_process_id_o      [0:TLB_QUEUE_DEPTH-1];
+    logic [23:0]                            entry_info_device_id_o       [0:TLB_QUEUE_DEPTH-1];
+    logic [63:12]                           entry_info_va_o              [0:TLB_QUEUE_DEPTH-1];
 
-    logic                                               dbg_entry_invalid_req_valid_o;
-    logic                                               dbg_entry_invalid_req_ready_i;
-    INVALID_REQ_TYPE                                    dbg_entry_invalid_req_o      ;
-    logic                                               dbg_entry_invalid_ack_valid_i;
-    INVALID_REQ_TYPE                                    dbg_entry_invalid_ack_i      ;
+    logic                                   dbg_entry_invalid_req_valid_o;
+    logic                                   dbg_entry_invalid_req_ready_i;
+    INVALID_REQ_TYPE                        dbg_entry_invalid_req_o      ;
+    logic                                   dbg_entry_invalid_ack_valid_i;
+    INVALID_REQ_TYPE                        dbg_entry_invalid_ack_i      ;
 
-    logic                                               mrif_credit_cnt;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_mrif_credit_req_o;
-    logic [TLB_QUEUE_DEPTH-1:0]                         entry_mrif_credit_ack_i;
+    logic                                   mrif_credit_cnt;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_mrif_credit_req_o;
+    logic [TLB_QUEUE_DEPTH-1:0]             entry_mrif_credit_ack_i;
 
-//=== MainCode ===
+//=== MainCode ==
 //=== ptw_req_arb
     iommu_acd_bus_handler_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
@@ -236,7 +229,7 @@ module iommu_acd_tlb_queue #(
     .gnt_i         (ptw_req_ready_i            ) 
     );
 
-//=== update_req_arb
+//=== update_req_arb 
     iommu_acd_bus_handler_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (TLB_QUEUE_DEPTH            ),   //= 2,
@@ -254,7 +247,7 @@ module iommu_acd_tlb_queue #(
     .gnt_i         (update_req_ready_i         ) 
     );
 
-//=== lookup_req_arb
+//=== lookup_req_arb 
     iommu_acd_bus_handler_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (TLB_QUEUE_DEPTH            ),   //= 2,
@@ -293,7 +286,6 @@ module iommu_acd_tlb_queue #(
     .gnt_i         (lookup_req_ready_i         ) 
     );
 
-
 //=== fault_rpt_arb
     iommu_acd_bus_handler_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
@@ -330,7 +322,7 @@ module iommu_acd_tlb_queue #(
     .gnt_i         (1'b1                       ) 
     );
 
-//=== {{{ ready to BUS_HANDLER
+//=== ready to BUS_HANDLER
     assign translate_req_ready_o = ~(&entry_valid_o);
 
 //=== info to INV
@@ -341,6 +333,7 @@ generate
         assign qinfo2_inv_o.wr   [q2v] = entry_wr_o[q2v];
     end
 endgenerate
+
 
 //=== info to PTW
 genvar q2p;
@@ -367,7 +360,6 @@ endgenerate
     .data_o        (invalid_req_o              ),
     .gnt_i         (invalid_req_ready_i        ) 
     );
-
 
 //=== MRIF CREDIT
     always@(posedge clk or negedge rstn) begin
@@ -396,7 +388,6 @@ endgenerate
     .data_o        (                           ),
     .gnt_i         (mrif_credit_cnt!='d0       ) 
     );
-
 
 //=== entry inst
 genvar i;
@@ -614,7 +605,6 @@ endgenerate
         .spare_in                   (1'b0                           ) 
         );
 
-
 //=== hpm
     iommu_acd_hpm_tlbqueue #(
     .TLB_QIDX_WIDTH             (TLB_QIDX_WIDTH                 ), // = iommu_acd_pkg::TLB_QIDX_WIDTH,
@@ -632,36 +622,6 @@ endgenerate
     .riscv_hpmevt_intf_o            (riscv_hpmevt_intf_o            ),
     .spare_in                       (spare_in                       )
     );
-
-`ifdef IOMMU_IDBG
-//=== IDBG
-    iommu_acd_mon_unit_tlb_queue #(
-    .TRANS_QIDX_WIDTH           (TRANS_QIDX_WIDTH               ), //  = iommu_acd_pkg::TRANS_QIDX_WIDTH,
-    .TLB_QIDX_WIDTH             (TLB_QIDX_WIDTH                 ), //  = iommu_acd_pkg::TLB_QIDX_WIDTH,
-    .SPARE_PARAM                (1'b0                           )  //  = 0
-    ) U_idbg(
-    .clk                            (clk                            ),
-    .rstn                           (rstn                           ),
-    .idbg_go_i                      (idbg_intf_m_i.idbg_go          ),
-    .idbg_busy_o                    (idbg_intf_s_o.idbg_busy        ),
-    .idbg_opcode_i                  (idbg_intf_m_i.idbg_opcode      ),
-    .idbg_dat_i                     (idbg_intf_m_i.idbg_datw        ),
-    .idbg_dat_o                     (idbg_intf_s_o.idbg_datr        ),
-    .idbg_datv_o                    (idbg_intf_s_o.idbg_datv        ),
-    .entry_valid_i                  (entry_valid_o                  ),
-    .entry_info_fsm_i               (entry_info_fsm_o               ), //[0:TLB_QUEUE_DEPTH-1],
-    .entry_info_tidx_i              (entry_info_tidx_o              ), //[0:TLB_QUEUE_DEPTH-1],
-    .entry_info_priv_i              (entry_info_priv_o              ), //[0:TLB_QUEUE_DEPTH-1],
-    .entry_info_ext_i               (entry_info_ext_o               ), //[0:TLB_QUEUE_DEPTH-1],
-    .entry_info_wr_i                (entry_info_wr_o                ), //[0:TLB_QUEUE_DEPTH-1],
-    .entry_info_is_translated_i     (entry_info_is_translated_o     ), //[0:TLB_QUEUE_DEPTH-1],
-    .entry_info_process_id_valid_i  (entry_info_process_id_valid_o  ), //[0:TLB_QUEUE_DEPTH-1],
-    .entry_info_process_id_i        (entry_info_process_id_o        ), //[0:TLB_QUEUE_DEPTH-1],
-    .entry_info_device_id_i         (entry_info_device_id_o         ), //[0:TLB_QUEUE_DEPTH-1],
-    .entry_info_va_i                (entry_info_va_o                ), //[0:TLB_QUEUE_DEPTH-1],
-    .param_in                       (1'b0                           )
-    );
-`endif
 
 endmodule
 

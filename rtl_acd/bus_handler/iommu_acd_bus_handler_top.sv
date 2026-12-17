@@ -100,11 +100,6 @@ module iommu_acd_bus_handler_top #(
     output logic [BUS_INFLY_TOKEN_NUM-1:0]              bh2inv_outstanding_rw_list_o,
     // HPM
     output iommu_acd_pkg::RISCV_HPMEVT_TYPE             riscv_hpmevt_intf_o,
-`ifdef IOMMU_IDBG
-    input  iommu_acd_pkg::IDBG_TYPE_M                   idbg_intf_m_i,
-    output iommu_acd_pkg::IDBG_TYPE_S                   idbg_intf_s_o,
-    input  logic [63:0]                                 idbg_scnt_i,
-`endif
 
     input  logic                                        spare_in
 );
@@ -621,27 +616,6 @@ module iommu_acd_bus_handler_top #(
 );
 
 
-`ifdef IOMMU_IDBG
-    iommu_acd_mon_unit_translate_intf #(
-    .RAM_IDX_WIDTH              (`IOMMU_IDBG_TRANSLATEINTF_RAM_IDX_WIDTH), // = 6,
-    .SPARE_PARAM                (1'b0                                   )  // = 0
-    ) U_idbg(
-    .clk                                    (clk                                            ),
-    .rstn                                   (rstn                                           ),
-    .idbg_go_i                              (idbg_intf_m_i.idbg_go                          ),
-    .idbg_busy_o                            (idbg_intf_s_o.idbg_busy                        ),
-    .idbg_opcode_i                          (idbg_intf_m_i.idbg_opcode                      ),
-    .idbg_dat_i                             (idbg_intf_m_i.idbg_datw                        ),
-    .idbg_dat_o                             (idbg_intf_s_o.idbg_datr                        ),
-    .idbg_datv_o                            (idbg_intf_s_o.idbg_datv                        ),
-    .idbg_timer_i                           (idbg_scnt_i                                    ),
-    .translate_req_valid_i                  (translate_req_valid_o & translate_req_ready_i  ),
-    .translate_req_i                        (translate_req_o                                ),
-    .translate_ack_valid_i                  (translate_ack_valid_i                          ),
-    .translate_ack_i                        (translate_ack_i                                ),
-    .spare_in                               (1'b0                                           )
-    );
-`endif
 
 //  //=== SIMULATION INFO
 //  `ifdef IOMMU_SIMULATION

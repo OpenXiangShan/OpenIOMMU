@@ -1,7 +1,7 @@
 package iommu_acd_pkg;
-//////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////
 // global param setting
-//////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////
                                                             
 localparam IOMMU_MODE_BARE                                  = 3'd1;
 localparam IOMMU_MODE_OFF                                   = 3'd0;
@@ -146,17 +146,17 @@ typedef struct packed {
     logic [3:0]                     msg_code;
 } MSG_DBG_ACK_TYPE;
 
-typedef struct packed {
-    logic                           idbg_go;
-    logic [7:0]                     idbg_opcode;
-    logic [31:0]                    idbg_datw;
-} IDBG_TYPE_M;
-
-typedef struct packed {
-    logic                           idbg_busy;
-    logic                           idbg_datv;
-    logic [31:0]                    idbg_datr;
-} IDBG_TYPE_S;
+//typedef struct packed {
+//    logic                           idbg_go;
+//    logic [7:0]                     idbg_opcode;
+//    logic [31:0]                    idbg_datw;
+//} IDBG_TYPE_M;
+//
+//typedef struct packed {
+//    logic                           idbg_busy;
+//    logic                           idbg_datv;
+//    logic [31:0]                    idbg_datr;
+//} IDBG_TYPE_S;
 
 
 typedef struct packed {
@@ -187,9 +187,9 @@ typedef struct packed {
 
 
 
-////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////
 // parametersized define default setting
-////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////
     parameter   SLV_AW_REGSLICE             = 1;
     parameter   SLV_W_REGSLICE              = 1;
     parameter   SLV_AR_REGSLICE             = 1;
@@ -364,7 +364,7 @@ typedef struct packed {
 //        logic [15:0]                                    S2_PERM_A;
         logic [4:0]                                     S2_PERM;        // G U X W R
         logic [1:0]                                     S1SIZE;         // 00:4K; 01:2M; 10:1G; 11:512G
-        logic [1:0]                                     S2SIZE;
+        logic [1:0]                                     S2SIZE;         // 
         logic [3:0]                                     S1MODE;
         logic [3:0]                                     S2MODE;
         logic [3:0]                                     PDTMODE;
@@ -436,7 +436,7 @@ typedef struct packed {
 //        logic [15:0]                                    S2_PERM_A;
         logic [4:0]                                     S2_PERM;        // G U X W R
         logic [1:0]                                     S1SIZE;         // 00:4K; 01:2M; 10:1G; 11:512G
-        logic [1:0]                                     S2SIZE;
+        logic [1:0]                                     S2SIZE;         // 
         logic [3:0]                                     S1MODE;
         logic [3:0]                                     S2MODE;
         logic [3:0]                                     PDTMODE;
@@ -470,7 +470,7 @@ typedef struct packed {
 //        logic [15:0]                                    S2_PERM_A;
         logic [4:0]                                     S2_PERM;        // G U X W R
         logic [1:0]                                     S1SIZE;         // 00:4K; 01:2M; 10:1G; 11:512G
-        logic [1:0]                                     S2SIZE;
+        logic [1:0]                                     S2SIZE;         // 
         logic [3:0]                                     S1MODE;
         logic [3:0]                                     S2MODE;
         logic [3:0]                                     PDTMODE;
@@ -717,7 +717,7 @@ typedef struct packed {
 //        logic [15:0]                                    S2_PERM_A;
         logic [4:0]                                     S2_PERM;        // G U X W R
         logic [1:0]                                     S1SIZE;         // 00:4K; 01:2M; 10:1G; 11:512G
-        logic [1:0]                                     S2SIZE;
+        logic [1:0]                                     S2SIZE;         // 
         logic [3:0]                                     S1MODE;
         logic [3:0]                                     S2MODE;
         logic [3:0]                                     PDTMODE;
@@ -743,9 +743,9 @@ typedef struct packed {
 
 
 
-////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////
 // global function
-////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////
     function automatic integer p_col_check(input integer value);
         if((value&(value-1))==0)
             p_col_check = 32'd1;

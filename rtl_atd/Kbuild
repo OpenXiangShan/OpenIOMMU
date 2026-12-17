@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0
 # Copyright (C) 2025 Beijing Institute of Open Source Chip
 
-pkg-y += atd_cache/iommu_atd_cache_pkg.sv
+pkg-y += iommu_atd_cache_pkg.sv
 rtl-y += $(pkg-y)
 
 rtl-y += atd_wrap/iommu_atd.sv

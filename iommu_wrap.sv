@@ -469,50 +469,6 @@ iommu_axi4_traffic u1_iommu_axi4_traffic(
 
 
 
-    wire [31:0]                     MONITOR_AXI_0_araddr;
-    wire [1 :0]                     MONITOR_AXI_0_arburst;
-    wire [3 :0]                     MONITOR_AXI_0_arcache;
-    wire [9 :0]                     MONITOR_AXI_0_arid;
-    wire [7 :0]                     MONITOR_AXI_0_arlen;
-    wire [0 :0]                     MONITOR_AXI_0_arlock;
-    wire [2 :0]                     MONITOR_AXI_0_arprot;
-    wire [0 :0]                     MONITOR_AXI_0_arready;
-    wire [2 :0]                     MONITOR_AXI_0_arsize;
-    wire [0 :0]                     MONITOR_AXI_0_arvalid;
-    wire [31:0]                     MONITOR_AXI_0_awaddr;
-    wire [1 :0]                     MONITOR_AXI_0_awburst;
-    wire [3 :0]                     MONITOR_AXI_0_awcache;
-    wire [9 :0]                     MONITOR_AXI_0_awid;
-    wire [7 :0]                     MONITOR_AXI_0_awlen;
-    wire [0 :0]                     MONITOR_AXI_0_awlock;
-    wire [2 :0]                     MONITOR_AXI_0_awprot;
-    wire [0 :0]                     MONITOR_AXI_0_awready;
-    wire [2 :0]                     MONITOR_AXI_0_awsize;
-    wire [0 :0]                     MONITOR_AXI_0_awvalid;
-    wire [9 :0]                     MONITOR_AXI_0_bid;
-    wire [0 :0]                     MONITOR_AXI_0_bready;
-    wire [1 :0]                     MONITOR_AXI_0_bresp;
-    wire [0 :0]                     MONITOR_AXI_0_bvalid;
-    wire [31:0]                     MONITOR_AXI_0_rdata;
-    wire [9 :0]                     MONITOR_AXI_0_rid;
-    wire [0 :0]                     MONITOR_AXI_0_rlast;
-    wire [0 :0]                     MONITOR_AXI_0_rready;
-    wire [1 :0]                     MONITOR_AXI_0_rresp;
-    wire [0 :0]                     MONITOR_AXI_0_rvalid;
-    wire [31:0]                     MONITOR_AXI_0_wdata;
-    wire [0 :0]                     MONITOR_AXI_0_wlast;
-    wire [0 :0]                     MONITOR_AXI_0_wready;
-    wire [3 :0]                     MONITOR_AXI_0_wstrb;
-    wire [0 :0]                     MONITOR_AXI_0_wvalid;
-
-    reg                             monitor_capture_event_0;
-    wire                            monitor_interrupt_0;
-    reg                             monitor_reset_event_0;
-    reg                             traffic_start_0;
-    reg                             traffic_stop_0;
-
-assign monitor_interrupt_0 = 1'b0;
-
 //}}}
 
 //=== DEVICE SROUCE SEL {{{
@@ -674,18 +630,21 @@ assign monitor_interrupt_0 = 1'b0;
 //}}}
 
 //=== SYS CFG APB {{{
-    reg                             iommu_sf_rstn;
-
-    wire [31:0]                     iommu_test_paddr;
-    wire                            iommu_test_penable;
+    logic                           iommu_sf_rstn;
+    logic [23:0]                    ar_mmio_did;
+    logic [19:0]                    ar_mmio_pid;
+    logic                           ar_mmio_pid_v;
+    logic                           ar_mmio_transed;
+    logic [23:0]                    aw_mmio_did;
+    logic [19:0]                    aw_mmio_pid;
+    logic                           aw_mmio_pid_v;
+    logic                           aw_mmio_transed;
     logic                           gen_psel;
     logic [31:0]                    gen_prdata;
+    logic                           gen_pready;
+    logic                           gen_pslverr;
     wire [0:0]                      iommu_test_pready;
     wire [0:0]                      iommu_test_psel;
-    wire [0:0]                      iommu_test_pslverr;
-    wire [31:0]                     iommu_test_pwdata;
-    wire [0:0]                      iommu_test_pwrite;
-
     wire                            iommu_inst_penable;
     wire                            iommu_inst_psel;
     wire [31:0]                     iommu_inst_prdata;
@@ -723,10 +682,8 @@ assign axi_mon_psel_i               = iommu_psel_i      & (iommu_paddr_i[15:12]=
 assign axi_mon_pwdata_i             = iommu_pwdata_i;
 assign axi_mon_pwrite_i             = iommu_pwrite_i;
 
-assign iommu_test_paddr             = iommu_paddr_i;
-assign iommu_test_penable           = iommu_penable_i   & (iommu_paddr_i[15:12]=='d1);
 assign iommu_inst_penable           = iommu_penable_i   & (iommu_paddr_i[15:12]==0);
-assign iommu_test_pready            = traffic_window ? traffic_pready : 1'b1;
+assign iommu_test_pready            = traffic_window ? traffic_pready : gen_pready;
 assign iommu_pready_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_pready :
                                       iommu_paddr_i[15:12]=='d1 ? iommu_test_pready :
                                       iommu_paddr_i[15:12]=='hf ? axi_mon_pready_o  : 1'b0;
@@ -735,263 +692,40 @@ assign iommu_pslverr_o              = iommu_paddr_i[15:12]=='d0 ? iommu_inst_psl
                                       iommu_paddr_i[15:12]=='hf ? axi_mon_pslverr_o : 1'b0;
 assign iommu_test_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]=='d1);
 assign iommu_inst_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]==0);
-assign iommu_test_pslverr_o         = traffic_window ? traffic_pslverr : 1'b0;
+assign iommu_test_pslverr_o         = traffic_window ? traffic_pslverr : gen_pslverr;
 assign iommu_prdata_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_prdata :
                                       iommu_paddr_i[15:12]=='d1 ? test_read_data :
                                       iommu_paddr_i[15:12]=='hf ? axi_mon_prdata_o  : 32'hfffe2202;  
 
-assign iommu_test_pwdata            = iommu_pwdata_i;
-assign iommu_test_pwrite            = iommu_pwrite_i;
-
-    // addr:'d0
-    // [0]: hw_bypass_en. 1:enable, 0:disable; default:1
-    // [1]: mmio_did_pid_en. 1:enable, 0:disable; default:0
-    // [2]: device_dma_or_trafficgen. 1: axi-traffic-gen 0: dma
-    // [3]: monitor_src_sel 1:out MST port 0:muxed in SLV port
-    // [30:4]: reserved
-    always@(posedge iommu_clk or negedge iommu_rstn) begin
-        if(~iommu_rstn) begin
-            hw_bypass_en            <= 1'b1;
-            mmio_did_pid_en         <= 1'b0;
-            device_dma_or_trafficgen<= 'd0;
-            monitor_src_sel         <= 'd0;
-            iommu_sf_rstn           <= 1'b1;
-        end
-        else begin
-            iommu_sf_rstn <= 1'b1;
-            if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]=='d0) begin
-                hw_bypass_en            <= iommu_test_pwdata[0];
-                mmio_did_pid_en         <= iommu_test_pwdata[1];
-                device_dma_or_trafficgen<= iommu_test_pwdata[2];
-                monitor_src_sel         <= iommu_test_pwdata[3];
-                iommu_sf_rstn           <= iommu_test_pwdata[31];
-            end
-        end
-    end
-
-    // addr: 'd16
-    // [0] : monitor_capture_event_0    ,
-    // [1] : monitor_reset_event_0      ,
-    // [2] : traffic_start_0            ,
-    // [3] : traffic_stop_0             ,
-    // [4] : monitor_interrupt_0, RO
-    // [31:5]: reserved
-
-//    // tmp auto triger for traffic-gen
-//    reg [15:0] autocnt;
-//    always@(posedge iommu_clk or negedge iommu_rstn) begin
-//        if(~iommu_rstn) begin
-//            autocnt <= 'd0;
-//        end
-//        else begin
-//            autocnt <= autocnt + 'd1;
-//        end
-//    end
-
-    always@(posedge iommu_clk or negedge iommu_rstn) begin
-        if(~iommu_rstn) begin
-            monitor_capture_event_0         <= 1'b0;
-            monitor_reset_event_0           <= 1'b0;
-            traffic_start_0                 <= 'd0;
-            traffic_stop_0                  <= 'd0;
-        end
-        else begin
-            if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]=='d16) begin
-                monitor_capture_event_0     <= iommu_test_pwdata[0];
-                monitor_reset_event_0       <= iommu_test_pwdata[1];
-                traffic_start_0             <= iommu_test_pwdata[2];
-                traffic_stop_0              <= iommu_test_pwdata[3];
-            end
-            else begin
-                monitor_capture_event_0     <= 1'b0;
-                monitor_reset_event_0       <= 1'b0;
-                traffic_start_0             <= 1'b0;
-                traffic_stop_0              <= 1'b0;
-            end
-//            // tmp auto triger for traffic-gen
-//            else if(autocnt[7]==1'b1) begin
-//                traffic_start_0 <= 1'b1;
-//            end
-//            else if(autocnt[7:0]==8'b1000_0001) begin
-//                traffic_start_0 <= 1'b0;
-//            end
-//            else if(autocnt[15]==1'b1) begin
-//                traffic_start_0 <= 1'b0;
-//                traffic_stop_0  <= 1'b1;
-//            end
-        end
-    end
-
-    logic [7:0] [23:0]              did;
-    logic [7:0] [19:0]              pid;
-    logic [7:0] [0:0]               pid_v;
-    logic [7:0] [0:0]               transed;
-    logic [7:0] [31:0]              addr_31_0_start;
-    logic [7:0] [31:0]              addr_63_32_start;
-    logic [7:0] [31:0]              addr_31_0_end;
-    logic [7:0] [31:0]              addr_63_32_end;
-    // addr:'d128 + 0  + 4 * i -> did[i]
-    //      'd128 + 32 + 4 * i -> pid[i]
-    //      'd128 + 64 + 8 * i -> {addr_63_32_start[i], addr_31_0_start[i]}
-    //      'd128 + 128+ 8 * i -> {addr_63_32_end[i],   addr_31_0_end[i]}
-genvar i;
-generate
-    for(i=0; i<8; i++) begin
-        always@(posedge iommu_clk or negedge iommu_rstn) begin
-            if(~iommu_rstn) begin
-                did[i]  <= 'd0;
-            end
-            else begin
-                if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]==('d128+'d0+'d4*i)) begin
-                    did[i]  <= iommu_test_pwdata[23:0];
-                end
-            end
-        end
-
-        always@(posedge iommu_clk or negedge iommu_rstn) begin
-            if(~iommu_rstn) begin
-                pid[i]  <= 'd0;
-                pid_v[i]<= 'b0;
-                transed[i]<= 1'b0;
-            end
-            else begin
-                if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]==('d128+'d32+'d4*i)) begin
-                    pid[i]  <= iommu_test_pwdata[19:0];
-                    pid_v[i]<= iommu_test_pwdata[20];
-                    transed[i]<= iommu_test_pwdata[21];
-                end
-            end
-        end
-
-        always@(posedge iommu_clk or negedge iommu_rstn) begin
-            if(~iommu_rstn) begin
-                addr_31_0_start[i]  <= 32'hffff_ffff;
-            end
-            else begin
-                if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]==('d128+'d64+'d8*i)) begin
-                    addr_31_0_start[i]  <= iommu_test_pwdata[31:0];
-                end
-            end
-        end
-
-        always@(posedge iommu_clk or negedge iommu_rstn) begin
-            if(~iommu_rstn) begin
-                addr_63_32_start[i] <= 32'hffff_ffff;
-            end
-            else begin
-                if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]==('d128+'d64+'d8*i+'d4)) begin
-                    addr_63_32_start[i]  <= iommu_test_pwdata[31:0];
-                end
-            end
-        end
-
-        always@(posedge iommu_clk or negedge iommu_rstn) begin
-            if(~iommu_rstn) begin
-                addr_31_0_end[i]    <= 32'hffff_ffff;
-            end
-            else begin
-                if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]==('d128+'d128+'d8*i)) begin
-                    addr_31_0_end[i]  <= iommu_test_pwdata[31:0];
-                end
-            end
-        end
-
-        always@(posedge iommu_clk or negedge iommu_rstn) begin
-            if(~iommu_rstn) begin
-                addr_63_32_end[i]   <= 32'hffff_ffff;
-            end
-            else begin
-                if(iommu_test_penable & iommu_test_pwrite & gen_psel & iommu_test_paddr[11:0]==('d128+'d128+'d8*i+'d4)) begin
-                    addr_63_32_end[i]  <= iommu_test_pwdata[31:0];
-                end
-            end
-        end
-
-
-    end
-endgenerate
-
-    always@(posedge iommu_clk or negedge iommu_rstn) begin
-        if(~iommu_rstn)
-            gen_prdata <= 'd0;
-        else begin
-            if(~iommu_test_pwrite & gen_psel) begin
-                case(iommu_test_paddr[11:0])
-                'd0:    gen_prdata <= {
-                                                iommu_sf_rstn,
-                                                27'd0,
-                                                monitor_src_sel,
-                                                device_dma_or_trafficgen,
-                                                mmio_did_pid_en,
-                                                hw_bypass_en
-                                                };
-                'd16:   gen_prdata <= {
-                                                27'd0,
-                                                monitor_interrupt_0,
-                                                traffic_stop_0,
-                                                traffic_start_0,
-                                                monitor_reset_event_0,
-                                                monitor_capture_event_0
-                                                };
-                'd128:  gen_prdata <= {8'd0, did[0]};
-                'd132:  gen_prdata <= {8'd0, did[1]};
-                'd136:  gen_prdata <= {8'd0, did[2]};
-                'd140:  gen_prdata <= {8'd0, did[3]};
-                'd144:  gen_prdata <= {8'd0, did[4]};
-                'd148:  gen_prdata <= {8'd0, did[5]};
-                'd152:  gen_prdata <= {8'd0, did[6]};
-                'd156:  gen_prdata <= {8'd0, did[7]};
-
-                'd160:  gen_prdata <= {10'd0, transed[0], pid_v[0], pid[0]};
-                'd164:  gen_prdata <= {10'd0, transed[1], pid_v[1], pid[1]};
-                'd168:  gen_prdata <= {10'd0, transed[2], pid_v[2], pid[2]};
-                'd172:  gen_prdata <= {10'd0, transed[3], pid_v[3], pid[3]};
-                'd176:  gen_prdata <= {10'd0, transed[4], pid_v[4], pid[4]};
-                'd180:  gen_prdata <= {10'd0, transed[5], pid_v[5], pid[5]};
-                'd184:  gen_prdata <= {10'd0, transed[6], pid_v[6], pid[6]};
-                'd188:  gen_prdata <= {10'd0, transed[7], pid_v[7], pid[7]};
-
-                'd192:  gen_prdata <= addr_31_0_start[0];
-                'd200:  gen_prdata <= addr_31_0_start[1];
-                'd208:  gen_prdata <= addr_31_0_start[2];
-                'd216:  gen_prdata <= addr_31_0_start[3];
-                'd224:  gen_prdata <= addr_31_0_start[4];
-                'd232:  gen_prdata <= addr_31_0_start[5];
-                'd240:  gen_prdata <= addr_31_0_start[6];
-                'd248:  gen_prdata <= addr_31_0_start[7];
-
-                'd196:  gen_prdata <= addr_63_32_start[0];
-                'd204:  gen_prdata <= addr_63_32_start[1];
-                'd212:  gen_prdata <= addr_63_32_start[2];
-                'd220:  gen_prdata <= addr_63_32_start[3];
-                'd228:  gen_prdata <= addr_63_32_start[4];
-                'd236:  gen_prdata <= addr_63_32_start[5];
-                'd244:  gen_prdata <= addr_63_32_start[6];
-                'd252:  gen_prdata <= addr_63_32_start[7];
-
-                'd256:  gen_prdata <= addr_31_0_end[0];
-                'd264:  gen_prdata <= addr_31_0_end[1];
-                'd272:  gen_prdata <= addr_31_0_end[2];
-                'd280:  gen_prdata <= addr_31_0_end[3];
-                'd288:  gen_prdata <= addr_31_0_end[4];
-                'd296:  gen_prdata <= addr_31_0_end[5];
-                'd304:  gen_prdata <= addr_31_0_end[6];
-                'd312:  gen_prdata <= addr_31_0_end[7];
-
-                'd260:  gen_prdata <= addr_63_32_end[0];
-                'd268:  gen_prdata <= addr_63_32_end[1];
-                'd276:  gen_prdata <= addr_63_32_end[2];
-                'd284:  gen_prdata <= addr_63_32_end[3];
-                'd292:  gen_prdata <= addr_63_32_end[4];
-                'd300:  gen_prdata <= addr_63_32_end[5];
-                'd308:  gen_prdata <= addr_63_32_end[6];
-                'd316:  gen_prdata <= addr_63_32_end[7];
-
-                default:gen_prdata <= 'd0;
-                endcase
-            end
-        end
-    end
+iommu_gen_id u0_iommu_gen_id(
+    .clk                            (iommu_clk                    ),
+    .rstn                           (iommu_rstn                   ),
+    .gen_psel_i                     (gen_psel                     ),
+    .gen_penable_i                  (iommu_penable_i              ),
+    .gen_pwrite_i                   (iommu_pwrite_i               ),
+    .gen_paddr_i                    (iommu_paddr_i                ),
+    .gen_pwdata_i                   (iommu_pwdata_i               ),
+    .gen_prdata_o                   (gen_prdata                   ),
+    .gen_pready_o                   (gen_pready                   ),
+    .gen_pslverr_o                  (gen_pslverr                  ),
+    .hw_bypass_en_o                 (hw_bypass_en                 ),
+    .mmio_did_pid_en_o              (mmio_did_pid_en              ),
+    .device_dma_or_trafficgen_o     (device_dma_or_trafficgen     ),
+    .monitor_src_sel_o              (monitor_src_sel              ),
+    .iommu_sf_rstn_o                (iommu_sf_rstn                ),
+    .gen_araddr_i                   (src_slv_araddr               ),
+    .gen_aruser_i                   (src_slv_aruser               ),
+    .gen_ar_transed_o               (ar_mmio_transed              ),
+    .gen_ar_pv_o                    (ar_mmio_pid_v                ),
+    .gen_ar_pid_o                   (ar_mmio_pid                  ),
+    .gen_ar_did_o                   (ar_mmio_did                  ),
+    .gen_awaddr_i                   (src_slv_awaddr               ),
+    .gen_awuser_i                   (src_slv_awuser               ),
+    .gen_aw_transed_o               (aw_mmio_transed              ),
+    .gen_aw_pv_o                    (aw_mmio_pid_v                ),
+    .gen_aw_pid_o                   (aw_mmio_pid                  ),
+    .gen_aw_did_o                   (aw_mmio_did                  )
+);
 
 //}}}
 
@@ -1176,94 +910,6 @@ endgenerate
 //    assign bypass_slv_bvalid      = src_slv_bvalid      & hw_bypass_en;
 //    assign bypass_slv_bresp       = src_slv_bresp;
 //    assign bypass_slv_buser       = src_slv_buser;
-    logic [23:0]                    ar_mmio_did;
-    logic [19:0]                    ar_mmio_pid;
-    logic                           ar_mmio_pid_v;
-    logic                           ar_mmio_transed;
-    logic [23:0]                    aw_mmio_did;
-    logic [19:0]                    aw_mmio_pid;
-    logic                           aw_mmio_pid_v;
-    logic                           aw_mmio_transed;
-
-    logic [63:0]                    acd_slv_awaddr_ext;
-    logic [63:0]                    acd_slv_araddr_ext;
-    assign acd_slv_awaddr_ext = {24'd0, acd_slv_awaddr};
-    assign acd_slv_araddr_ext = {24'd0, acd_slv_araddr};
-
-    assign       aw_mmio_did =  (acd_slv_awaddr_ext>={addr_63_32_start[0], addr_31_0_start[0]} & acd_slv_awaddr_ext<{addr_63_32_end[0], addr_31_0_end[0]}) ? did[0] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[1], addr_31_0_start[1]} & acd_slv_awaddr_ext<{addr_63_32_end[1], addr_31_0_end[1]}) ? did[1] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[2], addr_31_0_start[2]} & acd_slv_awaddr_ext<{addr_63_32_end[2], addr_31_0_end[2]}) ? did[2] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[3], addr_31_0_start[3]} & acd_slv_awaddr_ext<{addr_63_32_end[3], addr_31_0_end[3]}) ? did[3] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[4], addr_31_0_start[4]} & acd_slv_awaddr_ext<{addr_63_32_end[4], addr_31_0_end[4]}) ? did[4] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[5], addr_31_0_start[5]} & acd_slv_awaddr_ext<{addr_63_32_end[5], addr_31_0_end[5]}) ? did[5] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[6], addr_31_0_start[6]} & acd_slv_awaddr_ext<{addr_63_32_end[6], addr_31_0_end[6]}) ? did[6] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[7], addr_31_0_start[7]} & acd_slv_awaddr_ext<{addr_63_32_end[7], addr_31_0_end[7]}) ? did[7] : src_slv_awuser[31:8];
-
-    assign       aw_mmio_pid =  (acd_slv_awaddr_ext>={addr_63_32_start[0], addr_31_0_start[0]} & acd_slv_awaddr_ext<{addr_63_32_end[0], addr_31_0_end[0]}) ? pid[0] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[1], addr_31_0_start[1]} & acd_slv_awaddr_ext<{addr_63_32_end[1], addr_31_0_end[1]}) ? pid[1] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[2], addr_31_0_start[2]} & acd_slv_awaddr_ext<{addr_63_32_end[2], addr_31_0_end[2]}) ? pid[2] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[3], addr_31_0_start[3]} & acd_slv_awaddr_ext<{addr_63_32_end[3], addr_31_0_end[3]}) ? pid[3] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[4], addr_31_0_start[4]} & acd_slv_awaddr_ext<{addr_63_32_end[4], addr_31_0_end[4]}) ? pid[4] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[5], addr_31_0_start[5]} & acd_slv_awaddr_ext<{addr_63_32_end[5], addr_31_0_end[5]}) ? pid[5] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[6], addr_31_0_start[6]} & acd_slv_awaddr_ext<{addr_63_32_end[6], addr_31_0_end[6]}) ? pid[6] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[7], addr_31_0_start[7]} & acd_slv_awaddr_ext<{addr_63_32_end[7], addr_31_0_end[7]}) ? pid[7] : src_slv_awuser[51:32];
-
-    assign       aw_mmio_pid_v =(acd_slv_awaddr_ext>={addr_63_32_start[0], addr_31_0_start[0]} & acd_slv_awaddr_ext<{addr_63_32_end[0], addr_31_0_end[0]}) ? pid_v[0] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[1], addr_31_0_start[1]} & acd_slv_awaddr_ext<{addr_63_32_end[1], addr_31_0_end[1]}) ? pid_v[1] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[2], addr_31_0_start[2]} & acd_slv_awaddr_ext<{addr_63_32_end[2], addr_31_0_end[2]}) ? pid_v[2] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[3], addr_31_0_start[3]} & acd_slv_awaddr_ext<{addr_63_32_end[3], addr_31_0_end[3]}) ? pid_v[3] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[4], addr_31_0_start[4]} & acd_slv_awaddr_ext<{addr_63_32_end[4], addr_31_0_end[4]}) ? pid_v[4] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[5], addr_31_0_start[5]} & acd_slv_awaddr_ext<{addr_63_32_end[5], addr_31_0_end[5]}) ? pid_v[5] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[6], addr_31_0_start[6]} & acd_slv_awaddr_ext<{addr_63_32_end[6], addr_31_0_end[6]}) ? pid_v[6] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[7], addr_31_0_start[7]} & acd_slv_awaddr_ext<{addr_63_32_end[7], addr_31_0_end[7]}) ? pid_v[7] : src_slv_awuser[52];
-
-    assign      aw_mmio_transed=(acd_slv_awaddr_ext>={addr_63_32_start[0], addr_31_0_start[0]} & acd_slv_awaddr_ext<{addr_63_32_end[0], addr_31_0_end[0]}) ? transed[0] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[1], addr_31_0_start[1]} & acd_slv_awaddr_ext<{addr_63_32_end[1], addr_31_0_end[1]}) ? transed[1] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[2], addr_31_0_start[2]} & acd_slv_awaddr_ext<{addr_63_32_end[2], addr_31_0_end[2]}) ? transed[2] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[3], addr_31_0_start[3]} & acd_slv_awaddr_ext<{addr_63_32_end[3], addr_31_0_end[3]}) ? transed[3] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[4], addr_31_0_start[4]} & acd_slv_awaddr_ext<{addr_63_32_end[4], addr_31_0_end[4]}) ? transed[4] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[5], addr_31_0_start[5]} & acd_slv_awaddr_ext<{addr_63_32_end[5], addr_31_0_end[5]}) ? transed[5] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[6], addr_31_0_start[6]} & acd_slv_awaddr_ext<{addr_63_32_end[6], addr_31_0_end[6]}) ? transed[6] :
-                                (acd_slv_awaddr_ext>={addr_63_32_start[7], addr_31_0_start[7]} & acd_slv_awaddr_ext<{addr_63_32_end[7], addr_31_0_end[7]}) ? transed[7] : src_slv_awuser[53];
-
-
-    assign       ar_mmio_did =  (acd_slv_araddr_ext>={addr_63_32_start[0], addr_31_0_start[0]} & acd_slv_araddr_ext<{addr_63_32_end[0], addr_31_0_end[0]}) ? did[0] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[1], addr_31_0_start[1]} & acd_slv_araddr_ext<{addr_63_32_end[1], addr_31_0_end[1]}) ? did[1] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[2], addr_31_0_start[2]} & acd_slv_araddr_ext<{addr_63_32_end[2], addr_31_0_end[2]}) ? did[2] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[3], addr_31_0_start[3]} & acd_slv_araddr_ext<{addr_63_32_end[3], addr_31_0_end[3]}) ? did[3] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[4], addr_31_0_start[4]} & acd_slv_araddr_ext<{addr_63_32_end[4], addr_31_0_end[4]}) ? did[4] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[5], addr_31_0_start[5]} & acd_slv_araddr_ext<{addr_63_32_end[5], addr_31_0_end[5]}) ? did[5] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[6], addr_31_0_start[6]} & acd_slv_araddr_ext<{addr_63_32_end[6], addr_31_0_end[6]}) ? did[6] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[7], addr_31_0_start[7]} & acd_slv_araddr_ext<{addr_63_32_end[7], addr_31_0_end[7]}) ? did[7] : src_slv_aruser[31:8];
-
-    assign       ar_mmio_pid =  (acd_slv_araddr_ext>={addr_63_32_start[0], addr_31_0_start[0]} & acd_slv_araddr_ext<{addr_63_32_end[0], addr_31_0_end[0]}) ? pid[0] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[1], addr_31_0_start[1]} & acd_slv_araddr_ext<{addr_63_32_end[1], addr_31_0_end[1]}) ? pid[1] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[2], addr_31_0_start[2]} & acd_slv_araddr_ext<{addr_63_32_end[2], addr_31_0_end[2]}) ? pid[2] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[3], addr_31_0_start[3]} & acd_slv_araddr_ext<{addr_63_32_end[3], addr_31_0_end[3]}) ? pid[3] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[4], addr_31_0_start[4]} & acd_slv_araddr_ext<{addr_63_32_end[4], addr_31_0_end[4]}) ? pid[4] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[5], addr_31_0_start[5]} & acd_slv_araddr_ext<{addr_63_32_end[5], addr_31_0_end[5]}) ? pid[5] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[6], addr_31_0_start[6]} & acd_slv_araddr_ext<{addr_63_32_end[6], addr_31_0_end[6]}) ? pid[6] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[7], addr_31_0_start[7]} & acd_slv_araddr_ext<{addr_63_32_end[7], addr_31_0_end[7]}) ? pid[7] : src_slv_aruser[51:32];
-
-    assign       ar_mmio_pid_v =(acd_slv_araddr_ext>={addr_63_32_start[0], addr_31_0_start[0]} & acd_slv_araddr_ext<{addr_63_32_end[0], addr_31_0_end[0]}) ? pid_v[0] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[1], addr_31_0_start[1]} & acd_slv_araddr_ext<{addr_63_32_end[1], addr_31_0_end[1]}) ? pid_v[1] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[2], addr_31_0_start[2]} & acd_slv_araddr_ext<{addr_63_32_end[2], addr_31_0_end[2]}) ? pid_v[2] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[3], addr_31_0_start[3]} & acd_slv_araddr_ext<{addr_63_32_end[3], addr_31_0_end[3]}) ? pid_v[3] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[4], addr_31_0_start[4]} & acd_slv_araddr_ext<{addr_63_32_end[4], addr_31_0_end[4]}) ? pid_v[4] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[5], addr_31_0_start[5]} & acd_slv_araddr_ext<{addr_63_32_end[5], addr_31_0_end[5]}) ? pid_v[5] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[6], addr_31_0_start[6]} & acd_slv_araddr_ext<{addr_63_32_end[6], addr_31_0_end[6]}) ? pid_v[6] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[7], addr_31_0_start[7]} & acd_slv_araddr_ext<{addr_63_32_end[7], addr_31_0_end[7]}) ? pid_v[7] : src_slv_aruser[52];
-
-    assign      ar_mmio_transed=(acd_slv_araddr_ext>={addr_63_32_start[0], addr_31_0_start[0]} & acd_slv_araddr_ext<{addr_63_32_end[0], addr_31_0_end[0]}) ? transed[0] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[1], addr_31_0_start[1]} & acd_slv_araddr_ext<{addr_63_32_end[1], addr_31_0_end[1]}) ? transed[1] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[2], addr_31_0_start[2]} & acd_slv_araddr_ext<{addr_63_32_end[2], addr_31_0_end[2]}) ? transed[2] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[3], addr_31_0_start[3]} & acd_slv_araddr_ext<{addr_63_32_end[3], addr_31_0_end[3]}) ? transed[3] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[4], addr_31_0_start[4]} & acd_slv_araddr_ext<{addr_63_32_end[4], addr_31_0_end[4]}) ? transed[4] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[5], addr_31_0_start[5]} & acd_slv_araddr_ext<{addr_63_32_end[5], addr_31_0_end[5]}) ? transed[5] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[6], addr_31_0_start[6]} & acd_slv_araddr_ext<{addr_63_32_end[6], addr_31_0_end[6]}) ? transed[6] :
-                                (acd_slv_araddr_ext>={addr_63_32_start[7], addr_31_0_start[7]} & acd_slv_araddr_ext<{addr_63_32_end[7], addr_31_0_end[7]}) ? transed[7] : src_slv_aruser[53];
-
-
     assign acd_slv_awid             = src_slv_awid;
     assign acd_slv_awaddr           = src_slv_awaddr;
     assign acd_slv_awlen            = src_slv_awlen;
@@ -1503,42 +1149,6 @@ endgenerate
 //}}}
 
 //=== MONITOR CONN {{{
-/*    output [31:0] */         assign MONITOR_AXI_0_araddr    = monitor_src_sel ? iommu_mst_araddr [31:0] : src_slv_araddr [31:0];
-/*    output [1 :0] */         assign MONITOR_AXI_0_arburst   = monitor_src_sel ? iommu_mst_arburst[1 :0] : src_slv_arburst[1 :0];
-/*    output [3 :0] */         assign MONITOR_AXI_0_arcache   = monitor_src_sel ? iommu_mst_arcache[3 :0] : src_slv_arcache[3 :0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_arid      = monitor_src_sel ? iommu_mst_arid          : src_slv_arid;
-/*    output [7 :0] */         assign MONITOR_AXI_0_arlen     = monitor_src_sel ? iommu_mst_arlen  [7 :0] : src_slv_arlen  [7 :0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_arlock    = monitor_src_sel ? iommu_mst_arlock        : src_slv_arlock;
-/*    output [2 :0] */         assign MONITOR_AXI_0_arprot    = monitor_src_sel ? iommu_mst_arprot [2 :0] : src_slv_arprot [2 :0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_arready   = monitor_src_sel ? iommu_mst_arready       : src_slv_arready;
-/*    output [2 :0] */         assign MONITOR_AXI_0_arsize    = monitor_src_sel ? iommu_mst_arsize [2 :0] : src_slv_arsize [2 :0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_arvalid   = monitor_src_sel ? iommu_mst_arvalid       : src_slv_arvalid;
-/*    output [31:0] */         assign MONITOR_AXI_0_awaddr    = monitor_src_sel ? iommu_mst_awaddr [31:0] : src_slv_awaddr [31:0];
-/*    output [1 :0] */         assign MONITOR_AXI_0_awburst   = monitor_src_sel ? iommu_mst_awburst[1 :0] : src_slv_awburst[1 :0];
-/*    output [3 :0] */         assign MONITOR_AXI_0_awcache   = monitor_src_sel ? iommu_mst_awcache[3 :0] : src_slv_awcache[3 :0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_awid      = monitor_src_sel ? iommu_mst_awid          : src_slv_awid;
-/*    output [7 :0] */         assign MONITOR_AXI_0_awlen     = monitor_src_sel ? iommu_mst_awlen  [7 :0] : src_slv_awlen  [7 :0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_awlock    = monitor_src_sel ? iommu_mst_awlock        : src_slv_awlock;
-/*    output [2 :0] */         assign MONITOR_AXI_0_awprot    = monitor_src_sel ? iommu_mst_awprot [2 :0] : src_slv_awprot [2 :0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_awready   = monitor_src_sel ? iommu_mst_awready       : src_slv_awready;
-/*    output [2 :0] */         assign MONITOR_AXI_0_awsize    = monitor_src_sel ? iommu_mst_awsize [2 :0] : src_slv_awsize [2 :0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_awvalid   = monitor_src_sel ? iommu_mst_awvalid       : src_slv_awvalid;
-/*    output [0 :0] */         assign MONITOR_AXI_0_bid       = monitor_src_sel ? iommu_mst_bid           : src_slv_bid;
-/*    output [0 :0] */         assign MONITOR_AXI_0_bready    = monitor_src_sel ? iommu_mst_bready        : src_slv_bready;
-/*    output [1 :0] */         assign MONITOR_AXI_0_bresp     = monitor_src_sel ? iommu_mst_bresp  [1 :0] : src_slv_bresp  [1 :0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_bvalid    = monitor_src_sel ? iommu_mst_bvalid        : src_slv_bvalid;
-/*    output [31:0] */         assign MONITOR_AXI_0_rdata     = monitor_src_sel ? iommu_mst_rdata  [31:0] : src_slv_rdata  [31:0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_rid       = monitor_src_sel ? iommu_mst_rid           : src_slv_rid;
-/*    output [0 :0] */         assign MONITOR_AXI_0_rlast     = monitor_src_sel ? iommu_mst_rlast         : src_slv_rlast;
-/*    output [0 :0] */         assign MONITOR_AXI_0_rready    = monitor_src_sel ? iommu_mst_rready        : src_slv_rready;
-/*    output [1 :0] */         assign MONITOR_AXI_0_rresp     = monitor_src_sel ? iommu_mst_rresp  [1 :0] : src_slv_rresp  [1 :0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_rvalid    = monitor_src_sel ? iommu_mst_rvalid        : src_slv_rvalid;
-/*    output [31:0] */         assign MONITOR_AXI_0_wdata     = monitor_src_sel ? iommu_mst_wdata  [31:0] : src_slv_wdata  [31:0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_wlast     = monitor_src_sel ? iommu_mst_wlast         : src_slv_wlast;
-/*    output [0 :0] */         assign MONITOR_AXI_0_wready    = monitor_src_sel ? iommu_mst_wready        : src_slv_wready;
-/*    output [3 :0] */         assign MONITOR_AXI_0_wstrb     = monitor_src_sel ? iommu_mst_wstrb  [3 :0] : src_slv_wstrb  [3 :0];
-/*    output [0 :0] */         assign MONITOR_AXI_0_wvalid    = monitor_src_sel ? iommu_mst_wvalid        : src_slv_wvalid;
-
     iommu_axi_mon #(
     /*parameter */ .BUS_ADDR_WIDTH             (48                             ), // = 64,
     /*parameter */ .BUS_DATA_WIDTH             (256                            ), // = 128,

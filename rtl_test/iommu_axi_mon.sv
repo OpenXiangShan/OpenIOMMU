@@ -314,8 +314,6 @@ end
 // addr:    'h100 + ?
 // [31:0]   : read data form ram selected by rd_sel
 
-
-//{{{
 logic [31:0] timer;
 always@(posedge clk or negedge rstn) begin
     if(~rstn)
@@ -354,36 +352,9 @@ always@(posedge clk or negedge rstn) begin
 end
 
 logic enable;
-//always@(posedge clk or negedge rstn) begin
-//    if(~rstn)
-//        enable <= 1'b0;
-//    else begin
-//        if(dostart) begin
-//            case(mode)
-//            'd0:    begin
-//                    enable <= 1'b1;
-//            end
-//            'd1:    begin
-//                    enable <= 1'b1;
-//            end
-//            'd6:    begin
-//                    enable <= 1'b1;
-//            end
-//            'd16:    begin
-//                    enable <= 1'b1;
-//            end
-//            default:enable <= 1'b1;
-//            endcase
-//        end
-//        else begin
-//            enable <= 1'b0;
-//        end
-//    end
-//end
 assign enable = dostart & (mode=='d0 | mode=='d1 | mode=='d6 | mode=='d16);
-//}}}
 
-// AWRAM {{{
+// AWRAM
 logic slv_aw_ram_wr;
 logic slv_aw_ram_rd;
 awr_t slv_aw_ram_din;
@@ -442,20 +413,18 @@ assign slv_aw_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d1 & paddr_i[11:0]>='h10
 logic  [15:0] slv_aw_ram_addrb_raw;
 assign slv_aw_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
 assign slv_aw_ram_addrb = slv_aw_ram_addrb_raw[AWRAM_IDX_WIDTH-1:0];
-    iommu_acd_sdpram_model #(
-    /*parameter int  unsigned */ .AWIDTH    (AWRAM_IDX_WIDTH        ), // = 4,
-    /*parameter int  unsigned */ .DWIDTH    ($bits(slv_aw_ram_din)  )  // = 128
-    ) U_slv_aw_ram (
-    /*input  logic                      */  .clk    (clk                ),
-    /*input  logic                      */  .wea    (~slv_aw_ram_wr     ),
-    /*input  logic                      */  .mea    (~slv_aw_ram_wr     ),
-    /*input  logic [AWIDTH-1:0]         */  .addra  ( slv_aw_ram_addra[AWRAM_IDX_WIDTH-1:0]  ),
-    /*input  logic [DWIDTH-1:0]         */  .dina   ( slv_aw_ram_din    ),
-    /*input  logic                      */  .meb    (~slv_aw_ram_rd     ),
-    /*input  logic [AWIDTH-1:0]         */  .addrb  ( slv_aw_ram_addrb  ),
-    /*output logic [DWIDTH-1:0]         */  .doutb  ( slv_aw_ram_dout   )
+    sram_acd_2p64x206 #(
+    .AWIDTH             (AWRAM_IDX_WIDTH        ), // = 6,
+    .DWIDTH             ($bits(slv_aw_ram_din)  )  // = 206    
+    ) U_slv_aw_ram(
+     .RW0_clk           (clk                    ),
+     .RW0_addra         (slv_aw_ram_addra[AWRAM_IDX_WIDTH-1:0]      ),
+     .RW0_addrb         (slv_aw_ram_addrb       ),
+     .RW0_wen           (slv_aw_ram_wr         ),
+     .RW0_ren           (slv_aw_ram_rd         ),
+     .RW0_wdata         (slv_aw_ram_din         ),
+     .RW0_rdata         (slv_aw_ram_dout        )
     );
-
 
 
 logic mst_aw_ram_wr;
@@ -516,23 +485,20 @@ assign mst_aw_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d11 & paddr_i[11:0]>='h1
 logic [15:0] mst_aw_ram_addrb_raw;
 assign mst_aw_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
 assign mst_aw_ram_addrb = mst_aw_ram_addrb_raw[AWRAM_IDX_WIDTH-1:0];
-    iommu_acd_sdpram_model #(
-    /*parameter int  unsigned */ .AWIDTH    (AWRAM_IDX_WIDTH        ), // = 4,
-    /*parameter int  unsigned */ .DWIDTH    ($bits(mst_aw_ram_din)  )  // = 128
-    ) U_mst_aw_ram (
-    /*input  logic                      */  .clk    (clk                ),
-    /*input  logic                      */  .wea    (~mst_aw_ram_wr     ),
-    /*input  logic                      */  .mea    (~mst_aw_ram_wr     ),
-    /*input  logic [AWIDTH-1:0]         */  .addra  ( mst_aw_ram_addra[AWRAM_IDX_WIDTH-1:0]  ),
-    /*input  logic [DWIDTH-1:0]         */  .dina   ( mst_aw_ram_din    ),
-    /*input  logic                      */  .meb    (~mst_aw_ram_rd     ),
-    /*input  logic [AWIDTH-1:0]         */  .addrb  ( mst_aw_ram_addrb  ),
-    /*output logic [DWIDTH-1:0]         */  .doutb  ( mst_aw_ram_dout   )
+    sram_acd_2p64x206 #(
+    .AWIDTH             (AWRAM_IDX_WIDTH        ), // = 6,
+    .DWIDTH             ($bits(mst_aw_ram_din)  )  // = 206    
+    ) U_mst_aw_ram(
+     .RW0_clk           (clk                    ),
+     .RW0_addra         (mst_aw_ram_addra[AWRAM_IDX_WIDTH-1:0]      ),
+     .RW0_addrb         (mst_aw_ram_addrb       ),
+     .RW0_wen           (mst_aw_ram_wr         ),
+     .RW0_ren           (mst_aw_ram_rd         ),
+     .RW0_wdata         (mst_aw_ram_din         ),
+     .RW0_rdata         (mst_aw_ram_dout        )
     );
 
-//}}}
-
-// ARRAM {{{
+// ARRAM
 logic slv_ar_ram_wr;
 logic slv_ar_ram_rd;
 awr_t slv_ar_ram_din;
@@ -587,24 +553,22 @@ assign slv_ar_ram_din.region_i              = slv_arregion_i                ;
 assign slv_ar_ram_din.user_i                = slv_aruser_i                  ;
 assign slv_ar_ram_din.qos_i                 = slv_arqos_i                   ;
 assign slv_ar_ram_din.timer                 = timer                         ;
-assign slv_ar_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d2 & paddr_i[11:0]>='h100;
+assign slv_ar_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d2 & paddr_i[11:0]>=12'h100;
 logic [15:0] slv_ar_ram_addrb_raw;
 assign slv_ar_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
 assign slv_ar_ram_addrb = slv_ar_ram_addrb_raw[ARRAM_IDX_WIDTH-1:0];
-    iommu_acd_sdpram_model #(
-    /*parameter int  unsigned */ .AWIDTH    (ARRAM_IDX_WIDTH        ), // = 4,
-    /*parameter int  unsigned */ .DWIDTH    ($bits(slv_aw_ram_din)  )  // = 128
-    ) U_slv_ar_ram (
-    /*input  logic                      */  .clk    (clk                ),
-    /*input  logic                      */  .wea    (~slv_ar_ram_wr     ),
-    /*input  logic                      */  .mea    (~slv_ar_ram_wr     ),
-    /*input  logic [AWIDTH-1:0]         */  .addra  ( slv_ar_ram_addra[ARRAM_IDX_WIDTH-1:0]  ),
-    /*input  logic [DWIDTH-1:0]         */  .dina   ( slv_ar_ram_din    ),
-    /*input  logic                      */  .meb    (~slv_ar_ram_rd     ),
-    /*input  logic [AWIDTH-1:0]         */  .addrb  ( slv_ar_ram_addrb  ),
-    /*output logic [DWIDTH-1:0]         */  .doutb  ( slv_ar_ram_dout   )
+    sram_acd_2p64x206 #(
+    .AWIDTH             (ARRAM_IDX_WIDTH        ), // = 6,
+    .DWIDTH             ($bits(slv_ar_ram_din)  )  // = 206    
+    ) U_slv_ar_ram(
+     .RW0_clk           (clk                    ),
+     .RW0_addra         (slv_ar_ram_addra[ARRAM_IDX_WIDTH-1:0]      ),
+     .RW0_addrb         (slv_ar_ram_addrb       ),
+     .RW0_wen           (slv_ar_ram_wr         ),
+     .RW0_ren           (slv_ar_ram_rd         ),
+     .RW0_wdata         (slv_ar_ram_din         ),
+     .RW0_rdata         (slv_ar_ram_dout        )
     );
-
 logic mst_ar_ram_wr;
 logic mst_ar_ram_rd;
 awr_t mst_ar_ram_din;
@@ -659,27 +623,24 @@ assign mst_ar_ram_din.region_i              = mst_arregion_i                    
 assign mst_ar_ram_din.user_i                = mst_aruser_i                      ;
 assign mst_ar_ram_din.qos_i                 = mst_arqos_i                       ;
 assign mst_ar_ram_din.timer                 = timer                             ;
-assign mst_ar_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d12 & paddr_i[11:0]>='h100;
+assign mst_ar_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d12 & paddr_i[11:0]>=12'h100;
 logic [15:0] mst_ar_ram_addrb_raw;
 assign mst_ar_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
 assign mst_ar_ram_addrb = mst_ar_ram_addrb_raw[ARRAM_IDX_WIDTH-1:0];
-    iommu_acd_sdpram_model #(
-    /*parameter int  unsigned */ .AWIDTH    (ARRAM_IDX_WIDTH         ), // = 4,
-    /*parameter int  unsigned */ .DWIDTH    ($bits(mst_aw_ram_din)  )  // = 128
-    ) U_mst_ar_ram (
-    /*input  logic                      */  .clk    (clk                ),
-    /*input  logic                      */  .wea    (~mst_ar_ram_wr     ),
-    /*input  logic                      */  .mea    (~mst_ar_ram_wr     ),
-    /*input  logic [AWIDTH-1:0]         */  .addra  ( mst_ar_ram_addra[ARRAM_IDX_WIDTH-1:0]  ),
-    /*input  logic [DWIDTH-1:0]         */  .dina   ( mst_ar_ram_din    ),
-    /*input  logic                      */  .meb    (~mst_ar_ram_rd     ),
-    /*input  logic [AWIDTH-1:0]         */  .addrb  ( mst_ar_ram_addrb  ),
-    /*output logic [DWIDTH-1:0]         */  .doutb  ( mst_ar_ram_dout   )
+    sram_acd_2p64x206 #(
+    .AWIDTH             (ARRAM_IDX_WIDTH        ), // = 6,
+    .DWIDTH             ($bits(mst_ar_ram_din)  )  // = 206    
+    ) U_mst_ar_ram(
+     .RW0_clk           (clk                    ),
+     .RW0_addra         (mst_ar_ram_addra[ARRAM_IDX_WIDTH-1:0]      ),
+     .RW0_addrb         (mst_ar_ram_addrb       ),
+     .RW0_wen           (mst_ar_ram_wr         ),
+     .RW0_ren           (mst_ar_ram_rd         ),
+     .RW0_wdata         (mst_ar_ram_din         ),
+     .RW0_rdata         (mst_ar_ram_dout        )
     );
 
-//}}}
-
-// WRAM {{{
+// WRAM
 logic slv_w_ram_wr;
 logic slv_w_ram_rd;
 w_t slv_w_ram_din;
@@ -724,24 +685,22 @@ assign slv_w_ram_din.wstrb_i    = slv_wstrb_i;
 assign slv_w_ram_din.wlast_i    = slv_wlast_i;
 assign slv_w_ram_din.wuser_i    = slv_wuser_i;
 assign slv_w_ram_din.timer      = timer     ;
-assign slv_w_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d3 & paddr_i[11:0]>='h100;
+assign slv_w_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d3 & paddr_i[11:0]>=12'h100;
 logic [15:0] slv_w_ram_addrb_raw;
 assign slv_w_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
 assign slv_w_ram_addrb = slv_w_ram_addrb_raw[WRAM_IDX_WIDTH-1:0];
-    iommu_acd_sdpram_model #(
-    /*parameter int  unsigned */ .AWIDTH    (WRAM_IDX_WIDTH         ), // = 4,
-    /*parameter int  unsigned */ .DWIDTH    ($bits(slv_w_ram_din)   )  // = 128
-    ) U_slv_w_ram (
-    /*input  logic                      */  .clk    (clk                ),
-    /*input  logic                      */  .wea    (~slv_w_ram_wr      ),
-    /*input  logic                      */  .mea    (~slv_w_ram_wr      ),
-    /*input  logic [AWIDTH-1:0]         */  .addra  ( slv_w_ram_addra[WRAM_IDX_WIDTH-1:0]   ),
-    /*input  logic [DWIDTH-1:0]         */  .dina   ( slv_w_ram_din     ),
-    /*input  logic                      */  .meb    (~slv_w_ram_rd      ),
-    /*input  logic [AWIDTH-1:0]         */  .addrb  ( slv_w_ram_addrb   ),
-    /*output logic [DWIDTH-1:0]         */  .doutb  ( slv_w_ram_dout    )
+    sram_acd_2p256x361 #(
+    .AWIDTH             (WRAM_IDX_WIDTH        ), // = 16,
+    .DWIDTH             ($bits(slv_w_ram_din)  )  // = 361    
+    ) U_slv_w_ram(
+     .RW0_clk           (clk                    ),
+     .RW0_addra         (slv_w_ram_addra[WRAM_IDX_WIDTH-1:0]      ),
+     .RW0_addrb         (slv_w_ram_addrb       ),
+     .RW0_wen           (slv_w_ram_wr         ),
+     .RW0_ren           (slv_w_ram_rd         ),
+     .RW0_wdata         (slv_w_ram_din         ),
+     .RW0_rdata         (slv_w_ram_dout        )
     );
-
 logic mst_w_ram_wr;
 logic mst_w_ram_rd;
 w_t mst_w_ram_din;
@@ -786,27 +745,24 @@ assign mst_w_ram_din.wstrb_i    = mst_wstrb_i;
 assign mst_w_ram_din.wlast_i    = mst_wlast_i;
 assign mst_w_ram_din.wuser_i    = mst_wuser_i;
 assign mst_w_ram_din.timer      = timer;
-assign mst_w_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d13 & paddr_i[11:0]>='h100;
+assign mst_w_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d13 & paddr_i[11:0]>=12'h100;
 logic [15:0] mst_w_ram_addrb_raw;
 assign mst_w_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
 assign mst_w_ram_addrb = mst_w_ram_addrb_raw[WRAM_IDX_WIDTH-1:0];
-    iommu_acd_sdpram_model #(
-    /*parameter int  unsigned */ .AWIDTH    (WRAM_IDX_WIDTH         ), // = 4,
-    /*parameter int  unsigned */ .DWIDTH    ($bits(mst_w_ram_din)   )  // = 128
-    ) U_mst_w_ram (
-    /*input  logic                      */  .clk    (clk                ),
-    /*input  logic                      */  .wea    (~mst_w_ram_wr      ),
-    /*input  logic                      */  .mea    (~mst_w_ram_wr      ),
-    /*input  logic [AWIDTH-1:0]         */  .addra  ( mst_w_ram_addra[WRAM_IDX_WIDTH-1:0]   ),
-    /*input  logic [DWIDTH-1:0]         */  .dina   ( mst_w_ram_din     ),
-    /*input  logic                      */  .meb    (~mst_w_ram_rd      ),
-    /*input  logic [AWIDTH-1:0]         */  .addrb  ( mst_w_ram_addrb   ),
-    /*output logic [DWIDTH-1:0]         */  .doutb  ( mst_w_ram_dout    )
+    sram_acd_2p256x361 #(
+    .AWIDTH             (WRAM_IDX_WIDTH        ), // = 16,
+    .DWIDTH             ($bits(mst_w_ram_din)  )  // = 361    
+    ) U_mst_w_ram(
+     .RW0_clk           (clk                    ),
+     .RW0_addra         (mst_w_ram_addra[WRAM_IDX_WIDTH-1:0]      ),
+     .RW0_addrb         (mst_w_ram_addrb       ),
+     .RW0_wen           (mst_w_ram_wr         ),
+     .RW0_ren           (mst_w_ram_rd         ),
+     .RW0_wdata         (mst_w_ram_din         ),
+     .RW0_rdata         (mst_w_ram_dout        )
     );
 
-//}}}
-
-// BRAM {{{
+// BRAM
 logic slv_b_ram_wr;
 logic slv_b_ram_rd;
 b_t slv_b_ram_din;
@@ -850,24 +806,22 @@ assign slv_b_ram_din.bid_i      = slv_bid_i      ;
 assign slv_b_ram_din.bresp_i    = slv_bresp_i    ;
 assign slv_b_ram_din.buser_i    = slv_buser_i    ;
 assign slv_b_ram_din.timer      = timer;
-assign slv_b_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d4 & paddr_i[11:0]>='h100;
+assign slv_b_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d4 & paddr_i[11:0]>=12'h100;
 logic [15:0] slv_b_ram_addrb_raw;
 assign slv_b_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
 assign slv_b_ram_addrb = slv_b_ram_addrb_raw[BRAM_IDX_WIDTH-1:0];
-    iommu_acd_sdpram_model #(
-    /*parameter int  unsigned */ .AWIDTH    (BRAM_IDX_WIDTH         ), // = 4,
-    /*parameter int  unsigned */ .DWIDTH    ($bits(slv_b_ram_din)   )  // = 128
-    ) U_slv_b_ram (
-    /*input  logic                      */  .clk    (clk                ),
-    /*input  logic                      */  .wea    (~slv_b_ram_wr      ),
-    /*input  logic                      */  .mea    (~slv_b_ram_wr      ),
-    /*input  logic [AWIDTH-1:0]         */  .addra  ( slv_b_ram_addra[BRAM_IDX_WIDTH-1:0]   ),
-    /*input  logic [DWIDTH-1:0]         */  .dina   ( slv_b_ram_din     ),
-    /*input  logic                      */  .meb    (~slv_b_ram_rd      ),
-    /*input  logic [AWIDTH-1:0]         */  .addrb  ( slv_b_ram_addrb   ),
-    /*output logic [DWIDTH-1:0]         */  .doutb  ( slv_b_ram_dout    )
+    sram_acd_2p64x85 #(
+    .AWIDTH             (BRAM_IDX_WIDTH        ), // = 6,
+    .DWIDTH             ($bits(slv_b_ram_din)  )  // = 85    
+    ) U_slv_b_ram(
+     .RW0_clk           (clk                    ),
+     .RW0_addra         (slv_b_ram_addra[BRAM_IDX_WIDTH-1:0]      ),
+     .RW0_addrb         (slv_b_ram_addrb       ),
+     .RW0_wen           (slv_b_ram_wr         ),
+     .RW0_ren           (slv_b_ram_rd         ),
+     .RW0_wdata         (slv_b_ram_din         ),
+     .RW0_rdata         (slv_b_ram_dout        )
     );
-
 logic mst_b_ram_wr;
 logic mst_b_ram_rd;
 b_t mst_b_ram_din;
@@ -911,27 +865,24 @@ assign mst_b_ram_din.bid_i      = mst_bid_i      ;
 assign mst_b_ram_din.bresp_i    = mst_bresp_i    ;
 assign mst_b_ram_din.buser_i    = mst_buser_i    ;
 assign mst_b_ram_din.timer      = timer;
-assign mst_b_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d14 & paddr_i[11:0]>='h100;
+assign mst_b_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d14 & paddr_i[11:0]>=12'h100;
 logic [15:0] mst_b_ram_addrb_raw;
 assign mst_b_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
 assign mst_b_ram_addrb = mst_b_ram_addrb_raw[BRAM_IDX_WIDTH-1:0];
-    iommu_acd_sdpram_model #(
-    /*parameter int  unsigned */ .AWIDTH    (BRAM_IDX_WIDTH         ), // = 4,
-    /*parameter int  unsigned */ .DWIDTH    ($bits(mst_b_ram_din)   )  // = 128
-    ) U_mst_b_ram (
-    /*input  logic                      */  .clk    (clk                ),
-    /*input  logic                      */  .wea    (~mst_b_ram_wr      ),
-    /*input  logic                      */  .mea    (~mst_b_ram_wr      ),
-    /*input  logic [AWIDTH-1:0]         */  .addra  ( mst_b_ram_addra[BRAM_IDX_WIDTH-1:0]   ),
-    /*input  logic [DWIDTH-1:0]         */  .dina   ( mst_b_ram_din     ),
-    /*input  logic                      */  .meb    (~mst_b_ram_rd      ),
-    /*input  logic [AWIDTH-1:0]         */  .addrb  ( mst_b_ram_addrb   ),
-    /*output logic [DWIDTH-1:0]         */  .doutb  ( mst_b_ram_dout    )
+    sram_acd_2p64x85 #(
+    .AWIDTH                         (BRAM_IDX_WIDTH        ), // = 6,
+    .DWIDTH                         ($bits(mst_b_ram_din)  )  // = 85    
+    ) U_mst_b_ram(          
+     .RW0_clk                       (clk                    ),
+     .RW0_addra                     (mst_b_ram_addra[BRAM_IDX_WIDTH-1:0]      ),
+     .RW0_addrb                     (mst_b_ram_addrb       ),
+     .RW0_wen                       (mst_b_ram_wr         ),
+     .RW0_ren                       (mst_b_ram_rd         ),
+     .RW0_wdata                     (mst_b_ram_din         ),
+     .RW0_rdata                     (mst_b_ram_dout        )
     );
 
-//}}}
-
-// RRAM {{{
+// RRAM
 logic slv_r_ram_wr;
 logic slv_r_ram_rd;
 r_t slv_r_ram_din;
@@ -977,24 +928,22 @@ assign slv_r_ram_din.rresp_i    = slv_rresp_i    ;
 assign slv_r_ram_din.rlast_i    = slv_rlast_i    ;
 assign slv_r_ram_din.ruser_i    = slv_ruser_i    ;
 assign slv_r_ram_din.timer      = timer;
-assign slv_r_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d5 & paddr_i[11:0]>='h100;
+assign slv_r_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d5 & paddr_i[11:0]>=12'h100;
 logic [15:0] slv_r_ram_addrb_raw;
 assign slv_r_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
 assign slv_r_ram_addrb = slv_r_ram_addrb_raw[RRAM_IDX_WIDTH-1:0];
-    iommu_acd_sdpram_model #(
-    /*parameter int  unsigned */ .AWIDTH    (RRAM_IDX_WIDTH         ), // = 4,
-    /*parameter int  unsigned */ .DWIDTH    ($bits(slv_r_ram_din)   )  // = 128
-    ) U_slv_r_ram (
-    /*input  logic                      */  .clk    (clk                ),
-    /*input  logic                      */  .wea    (~slv_r_ram_wr      ),
-    /*input  logic                      */  .mea    (~slv_r_ram_wr      ),
-    /*input  logic [AWIDTH-1:0]         */  .addra  ( slv_r_ram_addra[RRAM_IDX_WIDTH-1:0]   ),
-    /*input  logic [DWIDTH-1:0]         */  .dina   ( slv_r_ram_din     ),
-    /*input  logic                      */  .meb    (~slv_r_ram_rd      ),
-    /*input  logic [AWIDTH-1:0]         */  .addrb  ( slv_r_ram_addrb   ),
-    /*output logic [DWIDTH-1:0]         */  .doutb  ( slv_r_ram_dout    )
+    sram_acd_2p256x342 #(
+    .AWIDTH                         (RRAM_IDX_WIDTH        ), // = 16,
+    .DWIDTH                         ($bits(slv_r_ram_din)  )  // = 342    
+    ) U_slv_r_ram(          
+     .RW0_clk                       (clk                    ),
+     .RW0_addra                     (slv_r_ram_addra[RRAM_IDX_WIDTH-1:0]      ),
+     .RW0_addrb                     (slv_r_ram_addrb       ),
+     .RW0_wen                       (slv_r_ram_wr         ),
+     .RW0_ren                       (slv_r_ram_rd         ),
+     .RW0_wdata                     (slv_r_ram_din         ),
+     .RW0_rdata                     (slv_r_ram_dout        )
     );
-
 logic mst_r_ram_wr;
 logic mst_r_ram_rd;
 r_t mst_r_ram_din;
@@ -1040,25 +989,22 @@ assign mst_r_ram_din.rresp_i    = mst_rresp_i    ;
 assign mst_r_ram_din.rlast_i    = mst_rlast_i    ;
 assign mst_r_ram_din.ruser_i    = mst_ruser_i    ;
 assign mst_r_ram_din.timer      = timer;
-assign mst_r_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d15 & paddr_i[11:0]>='h100;
+assign mst_r_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d15 & paddr_i[11:0]>=12'h100;
 logic [15:0] mst_r_ram_addrb_raw;
 assign mst_r_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
 assign mst_r_ram_addrb = mst_r_ram_addrb_raw[RRAM_IDX_WIDTH-1:0];
-    iommu_acd_sdpram_model #(
-    /*parameter int  unsigned */ .AWIDTH    (RRAM_IDX_WIDTH         ), // = 4,
-    /*parameter int  unsigned */ .DWIDTH    ($bits(mst_r_ram_din)   )  // = 128
-    ) U_mst_r_ram (
-    /*input  logic                      */  .clk    (clk                ),
-    /*input  logic                      */  .wea    (~mst_r_ram_wr      ),
-    /*input  logic                      */  .mea    (~mst_r_ram_wr      ),
-    /*input  logic [AWIDTH-1:0]         */  .addra  ( mst_r_ram_addra[RRAM_IDX_WIDTH-1:0]   ),
-    /*input  logic [DWIDTH-1:0]         */  .dina   ( mst_r_ram_din     ),
-    /*input  logic                      */  .meb    (~mst_r_ram_rd      ),
-    /*input  logic [AWIDTH-1:0]         */  .addrb  ( mst_r_ram_addrb   ),
-    /*output logic [DWIDTH-1:0]         */  .doutb  ( mst_r_ram_dout    )
+    sram_acd_2p256x342 #(
+    .AWIDTH                         (RRAM_IDX_WIDTH        ), // = 16,
+    .DWIDTH                         ($bits(mst_r_ram_din)  )  // = 342    
+    ) U_mst_r_ram(          
+     .RW0_clk                       (clk                    ),
+     .RW0_addra                     (mst_r_ram_addra[RRAM_IDX_WIDTH-1:0]      ),
+     .RW0_addrb                     (mst_r_ram_addrb       ),
+     .RW0_wen                       (mst_r_ram_wr         ),
+     .RW0_ren                       (mst_r_ram_rd         ),
+     .RW0_wdata                     (mst_r_ram_din         ),
+     .RW0_rdata                     (mst_r_ram_dout        )
     );
-
-//}}}
 
 logic [31:0] slv_bresp_err_cnt, mst_bresp_err_cnt;
 logic [31:0] slv_rresp_err_cnt, mst_rresp_err_cnt;
@@ -1198,141 +1144,5 @@ assign ram_prdata =
 
 assign pready_o = 1'b1;
 assign prdata_o = paddr_i[11:8]>0 ? ram_prdata : cfg_prdata;
-
-
-endmodule
-
-
-module iommu_acd_sdpram_model #(
-    parameter int  unsigned  AWIDTH     = 4,
-    parameter int  unsigned  DWIDTH     = 128
-) (
-    input  logic                        clk,
-    input  logic                        wea,
-    input  logic                        mea,
-    input  logic [AWIDTH-1:0]           addra,
-    input  logic [DWIDTH-1:0]           dina,
-    input  logic                        meb,
-    input  logic [AWIDTH-1:0]           addrb,
-    output logic [DWIDTH-1:0]           doutb
-);
-
-`ifdef IOMMU_IMPLEMENTATION
-    genvar i,j;
-    generate
-        //--- use ff if depth is too small
-        if(AWIDTH<5) begin
-            logic [DWIDTH-1:0]  mem[(1<<AWIDTH)-1:0];
-            logic [DWIDTH-1:0]  memreg;
-
-            assign doutb = memreg;
-
-            always@(posedge clk) begin
-                if (~wea & ~mea) begin
-                    mem[addra] <= dina;
-                end
-            end
-
-
-            always@(posedge clk) begin
-                if (~meb) begin
-                    memreg <= mem[addrb];
-                end
-                else begin
-                    memreg <= 'b0;
-                end
-            end
-        end
-        //--- ATTENTION: modify following IMPLEMENTATION branch code with real ram lib, wbuf_ram_wrap
-        else if(DWIDTH==206 && AWIDTH==6) begin
-            sram_acd_2p64x206 U_ram_DONTTOUCH(
-                .RW0_clk    (clk        ),
-                .RW0_addra  (addra      ),
-                .RW0_addrb  (addrb      ),
-                .RW0_wen    (~mea & ~wea),
-                .RW0_ren    (~meb       ),
-                .RW0_wdata  (dina       ),
-                .RW0_rdata  (doutb      )
-            );
-        end
-        else if(DWIDTH==85 && AWIDTH==6) begin
-            sram_acd_2p64x85 U_ram_DONTTOUCH(
-                .RW0_clk    (clk        ),
-                .RW0_addra  (addra      ),
-                .RW0_addrb  (addrb      ),
-                .RW0_wen    (~mea & ~wea),
-                .RW0_ren    (~meb       ),
-                .RW0_wdata  (dina       ),
-                .RW0_rdata  (doutb      )
-            );
-        end
-        else if(DWIDTH==342 && AWIDTH==8) begin
-            sram_acd_2p256x342 U_ram_DONTTOUCH(
-                .RW0_clk    (clk        ),
-                .RW0_addra  (addra      ),
-                .RW0_addrb  (addrb      ),
-                .RW0_wen    (~mea & ~wea),
-                .RW0_ren    (~meb       ),
-                .RW0_wdata  (dina       ),
-                .RW0_rdata  (doutb      )
-            );
-        end
-        else if(DWIDTH==361 && AWIDTH==8) begin
-            sram_acd_2p256x361 U_ram_DONTTOUCH(
-                .RW0_clk    (clk        ),
-                .RW0_addra  (addra      ),
-                .RW0_addrb  (addrb      ),
-                .RW0_wen    (~mea & ~wea),
-                .RW0_ren    (~meb       ),
-                .RW0_wdata  (dina       ),
-                .RW0_rdata  (doutb      )
-            );
-        end
-        //-- ATTENTION END
-        else begin
-            logic [DWIDTH-1:0]  mem[(1<<AWIDTH)-1:0];
-            logic [DWIDTH-1:0]  memreg;
-
-            assign doutb = memreg;
-
-            always@(posedge clk) begin
-                if (~wea & ~mea) begin
-                    mem[addra] <= dina;
-                end
-            end
-
-
-            always@(posedge clk) begin
-                if (~meb) begin
-                    memreg <= mem[addrb];
-                end
-                else begin
-                    memreg <= 'b0;
-                end
-            end
-        end
-    endgenerate
-`else
-logic [DWIDTH-1:0]  mem[(1<<AWIDTH)-1:0];
-logic [DWIDTH-1:0]  memreg;
-
-assign doutb = memreg;
-
-always@(posedge clk) begin
-    if (~wea & ~mea) begin
-        mem[addra] <= dina;
-    end
-end
-
-
-always@(posedge clk) begin
-    if (~meb) begin
-        memreg <= mem[addrb];
-    end
-    else begin
-        memreg <= 'b0;
-    end
-end
-`endif
 
 endmodule

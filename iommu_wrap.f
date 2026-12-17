@@ -4,6 +4,7 @@
 ./rtl_test/iommu_axi4_traffic.sv
 ./rtl_test/iommu_gen_id.sv
 ./rtl_test/iommu_axi_mon.sv
+./rtl_test/iommu_tr_bypass.sv
 ./rtl_atd/iommu_atd_cache_pkg.sv 
 ./rtl_atd/atd_wrap/iommu_atd.sv
 ./rtl_atd/atd_sw/iommu_sw_apb.sv 

@@ -1487,6 +1487,56 @@ u0_iommu_acd
 );
 //}}}
 
+    logic                            atd_r2t_rvalid;
+    logic                            atd_r2t_rready;
+    logic [63:0]                     atd_r2t_rdata;
+    logic [7:0]                      atd_r2t_rstrb;
+    logic [7:0]                      atd_r2t_rkeep;
+    logic                            atd_r2t_rlast;
+    logic [3:0]                      atd_r2t_rid;
+    logic                            atd_t2r_tvalid;
+    logic                            atd_t2r_tready;
+    logic [63:0]                     atd_t2r_tdata;
+    logic [7:0]                      atd_t2r_tstrb;
+    logic [7:0]                      atd_t2r_tkeep;
+    logic                            atd_t2r_tlast;
+    logic [3:0]                      atd_t2r_tid;
+
+iommu_tr_bypass u4_iommu_tr_bypass
+(
+    .iommu_clk                      (iommu_clk                      ),
+    .iommu_rstn                     (iommu_rstn & iommu_sf_rstn     ),
+    .hw_bypass_en_i                  (hw_bypass_en                  ),
+    .iommu_tr_rvalid_i              (iommu_tr_rvalid_i              ),
+    .iommu_tr_rready_o              (iommu_tr_rready_o              ),
+    .iommu_tr_rdata_i               (iommu_tr_rdata_i               ),
+    .iommu_tr_rstrb_i               (iommu_tr_rstrb_i               ),
+    .iommu_tr_rkeep_i               (iommu_tr_rkeep_i               ),
+    .iommu_tr_rlast_i               (iommu_tr_rlast_i               ),
+    .iommu_tr_rid_i                 (iommu_tr_rid_i                 ),
+    .iommu_tr_tvalid_o              (iommu_tr_tvalid_o              ),
+    .iommu_tr_tready_i              (iommu_tr_tready_i              ),
+    .iommu_tr_tdata_o               (iommu_tr_tdata_o               ),
+    .iommu_tr_tstrb_o               (iommu_tr_tstrb_o               ),
+    .iommu_tr_tkeep_o               (iommu_tr_tkeep_o               ),
+    .iommu_tr_tlast_o               (iommu_tr_tlast_o               ),
+    .iommu_tr_tid_o                 (iommu_tr_tid_o                 ),
+    .atd_r2t_rvalid_o               (atd_r2t_rvalid                 ),
+    .atd_r2t_rready_i               (atd_r2t_rready                 ),
+    .atd_r2t_rdata_o                (atd_r2t_rdata                  ),
+    .atd_r2t_rstrb_o                (atd_r2t_rstrb                  ),
+    .atd_r2t_rkeep_o                (atd_r2t_rkeep                  ),
+    .atd_r2t_rlast_o                (atd_r2t_rlast                  ),
+    .atd_r2t_rid_o                  (atd_r2t_rid                    ),
+    .atd_t2r_tvalid_i               (atd_t2r_tvalid                 ),
+    .atd_t2r_tready_o               (atd_t2r_tready                 ),
+    .atd_t2r_tdata_i                (atd_t2r_tdata                  ),
+    .atd_t2r_tstrb_i                (atd_t2r_tstrb                  ),
+    .atd_t2r_tkeep_i                (atd_t2r_tkeep                  ),
+    .atd_t2r_tlast_i                (atd_t2r_tlast                  ),
+    .atd_t2r_tid_i                  (atd_t2r_tid                    )
+);
+
 iommu_atd #(
 //    .RISCV_VLEN                     (6'd39                        ),//39
     .RISCV_GLEN                     (6'd50                          ),//sv48x4
@@ -1608,22 +1658,21 @@ u1_iommu_atd
     .atd_t2c_tdest_o                (tc_t2c_tdest                   ),
     .atd_t2c_tuser_o                (tc_t2c_tuser[0]                ),
     //input from ats
-    .atd_r2t_rvalid_i               (iommu_tr_rvalid_i              ),
-    .atd_r2t_rready_o               (iommu_tr_rready_o              ),
-    .atd_r2t_rdata_i                (iommu_tr_rdata_i               ),
-    .atd_r2t_rstrb_i                (iommu_tr_rstrb_i               ),
-    .atd_r2t_rkeep_i                (iommu_tr_rkeep_i               ),
-    .atd_r2t_rlast_i                (iommu_tr_rlast_i               ),
-    .atd_r2t_rid_i                  (iommu_tr_rid_i                 ),
-
+    .atd_r2t_rvalid_i               (atd_r2t_rvalid                 ),
+    .atd_r2t_rready_o               (atd_r2t_rready                 ),
+    .atd_r2t_rdata_i                (atd_r2t_rdata                  ),
+    .atd_r2t_rstrb_i                (atd_r2t_rstrb                  ),
+    .atd_r2t_rkeep_i                (atd_r2t_rkeep                  ),
+    .atd_r2t_rlast_i                (atd_r2t_rlast                  ),
+    .atd_r2t_rid_i                  (atd_r2t_rid                    ),
     //output to ats
-    .atd_t2r_tvalid_o               (iommu_tr_tvalid_o              ),
-    .atd_t2r_tready_i               (iommu_tr_tready_i              ),
-    .atd_t2r_tdata_o                (iommu_tr_tdata_o               ),
-    .atd_t2r_tstrb_o                (iommu_tr_tstrb_o               ),
-    .atd_t2r_tkeep_o                (iommu_tr_tkeep_o               ),
-    .atd_t2r_tlast_o                (iommu_tr_tlast_o               ),
-    .atd_t2r_tid_o                  (iommu_tr_tid_o                 ),
+    .atd_t2r_tvalid_o               (atd_t2r_tvalid                 ),
+    .atd_t2r_tready_i               (atd_t2r_tready                 ),
+    .atd_t2r_tdata_o                (atd_t2r_tdata                  ),
+    .atd_t2r_tstrb_o                (atd_t2r_tstrb                  ),
+    .atd_t2r_tkeep_o                (atd_t2r_tkeep                  ),
+    .atd_t2r_tlast_o                (atd_t2r_tlast                  ),
+    .atd_t2r_tid_o                  (atd_t2r_tid                    ),
 
     //ace5-liteDVM
     .atd_ace5_acvalid               (iommu_ds_acvalid               ),

@@ -67,5 +67,7 @@
 ./rtl_acd/acd_cbb/acd_mtlb_ecc_dec.sv
 ./rtl_acd/acd_cbb/acd_mtlb_ready_mux.sv
 ./rtl_acd/translate_unit/iommu_multi_bit_1_check.sv
+./rtl_acd/translate_unit/iommu_acd_micro_tlb_plru_node.sv
 ./rtl_acd/translate_unit/iommu_acd_micro_tlb_plru.sv
+./rtl_acd/translate_unit/iommu_acd_mtlb_plru_node.sv
 ./rtl_acd/translate_unit/iommu_acd_mtlb_plru.sv

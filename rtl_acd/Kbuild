@@ -24,33 +24,45 @@ rtl-y += tc_if/iommu_acd_tc_if.sv \
 	 tc_if/iommu_acd_t2c_if.sv
 
 rtl-y += translate_unit/iommu_acd_mtlb_lkp_cabin_wrap.sv \
+	 translate_unit/iommu_acd_mtlb_lkp_cabin.sv \
 	 translate_unit/iommu_acd_mtlb_tag_hit.sv \
 	 translate_unit/iommu_acd_mtlb_plru.sv \
+	 translate_unit/iommu_acd_mtlb_plru_node.sv \
 	 translate_unit/iommu_multi_bit_1_check.sv \
 	 translate_unit/iommu_acd_translate_unit.sv \
 	 translate_unit/iommu_acd_mtlb_inv_cabin_wrap.sv \
+	 translate_unit/iommu_acd_mtlb_inv_cabin.sv \
 	 translate_unit/iommu_acd_main_tlb.sv \
 	 translate_unit/iommu_acd_mtlb_bank.sv \
+	 translate_unit/iommu_acd_mtlb_bank_rd0.sv \
+	 translate_unit/iommu_acd_mtlb_bank_match1.sv \
+	 translate_unit/iommu_acd_mtlb_bank_wr2.sv \
+	 translate_unit/iommu_acd_mtlb_bank_ack3.sv \
 	 translate_unit/iommu_acd_mtlb_bank_top.sv \
 	 translate_unit/iommu_acd_tlb_wrap.sv \
 	 translate_unit/iommu_acd_micro_tlb_tag_hit.sv \
 	 translate_unit/iommu_acd_mtlb_upd_cabin_wrap.sv \
+	 translate_unit/iommu_acd_mtlb_upd_cabin.sv \
 	 translate_unit/iommu_acd_mtlb_idx.sv \
 	 translate_unit/iommu_acd_mtlb_ram_wrap.sv \
 	 translate_unit/iommu_acd_micro_tlb.sv \
+	 translate_unit/iommu_acd_micro_tlb_entry.sv \
 	 translate_unit/iommu_acd_tlb_queue.sv \
 	 translate_unit/iommu_acd_tlb_queue_entry.sv \
 	 translate_unit/iommu_acd_micro_tlb_entry_update.sv \
 	 translate_unit/iommu_acd_micro_tlb_inv_hit.sv \
-	 translate_unit/iommu_acd_micro_tlb_plru.sv
+	 translate_unit/iommu_acd_micro_tlb_plru.sv \
+	 translate_unit/iommu_acd_micro_tlb_plru_node.sv
 	 #translate_unit/iommu_acd_mtlb_rd.sv \
 
 rtl-y += cfg_ctrl_wrap/iommu_acd_ptw.sv \
 	 cfg_ctrl_wrap/iommu_acd_cfg.sv \
 	 cfg_ctrl_wrap/iommu_acd_int.sv \
 	 cfg_ctrl_wrap/iommu_acd_inv.sv \
+	 cfg_ctrl_wrap/iommu_acd_inv_entry.sv \
 	 cfg_ctrl_wrap/iommu_acd_cfg_ctrl_wrap.sv \
 	 cfg_ctrl_wrap/iommu_acd_ptwackfilter.sv \
+	 cfg_ctrl_wrap/iommu_paf_tag_hit.sv \
 	 cfg_ctrl_wrap/iommu_acd_fault.sv
 
 rtl-y += dbg_trace/iommu_acd_dbg.sv \

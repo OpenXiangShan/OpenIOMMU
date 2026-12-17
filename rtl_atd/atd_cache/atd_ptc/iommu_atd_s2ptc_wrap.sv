@@ -14,7 +14,7 @@
 ***************************************************************************************/
 
 module iommu_atd_s2ptc_wrap #(
-//{{{ PARAM
+// PARAM
     parameter  INV_IDX_WIDTH               = iommu_atd_cache_pkg::INV_IDX_WIDTH        ,
     parameter  TLB_QIDX_WIDTH              = iommu_atd_cache_pkg::S2PTC_TLB_QIDX_WIDTH,
     parameter  MICRO_TLB_IDX_WIDTH         = iommu_atd_cache_pkg::S2PTC_MICRO_TLB_IDX_WIDTH,
@@ -39,7 +39,7 @@ module iommu_atd_s2ptc_wrap #(
     parameter  ECC_ENABLE                  = 1,
     parameter  SPARE_PARAM                 = 0 
 )(
-//{{{ IO
+// IO
     input  logic                                        clk,
     input  logic                                        rstn,
     // invalid
@@ -82,12 +82,12 @@ module iommu_atd_s2ptc_wrap #(
     input  logic [63:12]                                update_req_gpa_i,
     output logic                                        update_ack_valid_o,
     output logic [TLB_QIDX_WIDTH-1:0]                   update_ack_idx_o,
-
+    //  
     input  logic                                        csr_fctl_gxl_i,
     input  logic                                        multi_hit_check_i,
     output logic                                        multi_hit_fault_o,
     output logic [1:0]                                  ecc_err_o,
-
+    //
     input  logic                                        spare_in
 );
 //=== Declare ===
@@ -118,7 +118,7 @@ module iommu_atd_s2ptc_wrap #(
     localparam NLDECC_WIDTH = (ECC_ENABLE==0) ? 0 : 6;
     localparam LDECC_WIDTH  = (ECC_ENABLE==0) ? 0 : 6;
 
-//{{{ struct
+// struct
     typedef struct packed {
         logic [INV_IDX_WIDTH-1:0]                       idx;            // invalid cmd idx
         logic [1:0]                                     itype;          // type. 00:INVAL_DDT 01:INV_PDT 10:VMA 11:GVMA
@@ -326,7 +326,7 @@ endgenerate
 //                                     (update_req_lvl_i=='d2) ? {1'b0, update_req_gpa_i[32:30]} :
 //                                     (update_req_lvl_i=='d1) ? (csr_fctl_gxl_i==1'b1 ? {1'b0, update_req_gpa_i[24:22]} : {1'b0, update_req_gpa_i[23:21]}) :
 //                                     (update_req_lvl_i=='d0) ? {1'b0, update_req_gpa_i[14:12]} : 4'b0;
-
+//    
 //        always@(*) begin
 //                case(update_pte_position)
 //                4'b0000: update_pte = update_req_i[63 :  0];
@@ -341,7 +341,7 @@ endgenerate
 //                endcase
 //        end
 //        assign update_pte_is_svnapot        = update_pte[63];
-
+//    
 //        assign tc_update_req_valid_i        = tc_ram_initial_done_o & update_req_valid_i;
 //        assign update_req_ready_o           = tc_ram_initial_done_o & tc_update_req_ready_o;
 //        assign tc_update_req_i.idx          = {1'b0, update_req_idx_i};
@@ -360,7 +360,7 @@ endgenerate
 //        assign tc_update_req_i.PPN          = update_pte[53:10];
 //        assign tc_update_req_i.PERM         = update_pte[5:1];
 //        assign tc_update_req_i.V            = update_pte[0];
-
+//     
 //        assign update_ack_valid_o           = tc_update_ack_valid_o & ~tc_update_ack_o.idx[TLB_QIDX_WIDTH];
 //        assign update_ack_idx_o             = tc_update_ack_o.idx[TLB_QIDX_WIDTH-1:0];
     iommu_atd_ptc_multiupdate #(
@@ -476,7 +476,7 @@ endgenerate
     .multi_hit_check_i          (multi_hit_check_i          ),
     .multi_hit_fault_o          (multi_hit_fault_o          ),
     .ecc_err_o                  (ecc_err_o                  ),
-    .spare_in                   (1'b0                       ) 
+    .spare_in                   (1'b0                       )
     );
 
 

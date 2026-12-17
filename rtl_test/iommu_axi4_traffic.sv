@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module axi4_traffic(
+module iommu_axi4_traffic(
     input                   clk,
     input                   rstn,
 

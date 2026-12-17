@@ -409,7 +409,7 @@ module iommu_wrap(
 
     wire [31:0]                     axi4_traffic_rlt;
 
-axi4_traffic U_axi4_traffic_gen(
+iommu_axi4_traffic U_axi4_traffic_gen(
 /*    input                 */  .clk            (iommu_clk                  ),
 /*    input                 */  .rstn           (iommu_rstn                 ),
 /*    input   [31:0]        */  .axi4_ar_cfg0   (axi4_ar_cfg[0]               ),

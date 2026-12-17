@@ -24,14 +24,6 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     output logic                                iommu_ipsr_pmip_clr_o                       ,
     output logic                                acd_fault_ctrl_multi_hit_check_en_o         ,
     output logic                                acd_fault_ctrl_selfdefine_fault_rpt_en_o    ,
-//    output logic [63:12]                        tr_req_iova_vpn_o                           ,
-//    output logic [23:0]                         tr_req_ctl_did_o                            ,
-//    output logic                                tr_req_ctl_pv_o                             ,
-//    output logic [19:0]                         tr_req_ctl_pid_o                            ,
-//    output logic                                tr_req_ctl_nw_o                             ,
-//    output logic                                tr_req_ctl_exe_o                            ,
-//    output logic                                tr_req_ctl_priv_o                           ,
-//    output logic                                tr_req_ctl_go_o                             ,
     output logic                                iocountinh_o                          [1:31],
     output logic [14:0]                         iohpmevt_eventid_o                    [1:31],
     output logic                                iohpmevt_dmask_o                      [1:31],
@@ -44,9 +36,6 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     input  logic                                iohpmevt_of_i                         [1:31],
     input  logic [63:0]                         iohpmctr_counter_i                    [1:31],
     output logic [31:1]                         iocountovf_pos_o                            ,
-//    // STATE IN                                 
-//    input  logic                                tr_req_finish_i                             ,
-//    input  logic [63:0]                         tr_req_resp_i                               ,
     // RAW Interrupt                            
     input  logic                                int_multi_hit_check_fail_i                  ,
     input  logic                                int_inv_buf_overflow_i                      ,
@@ -72,15 +61,9 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     //                                          
     input  logic                                spare_in
 );
-//=== Declare {{{
+//=== Declare
     localparam IOMMU_FCTL                       = 10'h8;
     localparam IOMMU_DDTP                       = 10'h10;
-//    localparam IOMMU_TR_REQ_IOVA_L              = 10'h258;
-//    localparam IOMMU_TR_REQ_IOVA_H              = 10'h25c;
-//    localparam IOMMU_TR_REQ_CTL_L               = 10'h260;
-//    localparam IOMMU_TR_REQ_CTL_H               = 10'h264;
-//    localparam IOMMU_TR_RESPONSE_L              = 10'h268;
-//    localparam IOMMU_TR_RESPONSE_H              = 10'h26c;
     localparam IOMMU_IPSR                       = 10'h54;
 //    localparam IOMMU_IOCOUNTOVF                 = 10'h58;
     localparam IOMMU_IOCOUNTINH                 = 10'h5c;
@@ -95,10 +78,6 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     logic [31:0]                                acd_fault_ctrl ;
     logic [31:0]                                acd_int_en     ;
     logic [31:0]                                acd_int_st, acd_int_st_ff     ;
-//    logic [63:0]                                tr_req_iova    ;
-//    logic [63:0]                                tr_req_ctl     ;
-//    logic                                       tr_req_ctl_busy;
-//    logic [63:0]                                tr_response    ;
     logic                                       iommu_ipsr_pmip_clr;                                            
 //    logic                                       ipsr_pmip;
     logic [31:0]                                iocountovf;
@@ -120,9 +99,8 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     logic [31:0]                                msg_wdata     ;
 
     logic [1:0]                                 ecc_err_int_en;
-//}}}
 
-//=== MainCode {{{
+//=== MainCode
     assign msg_wr   = msg_wdata_i.cfg_rw;
     assign msg_addr = {msg_wdata_i.cfg_addr, 2'b00};
     assign msg_wdata= msg_wdata_i.cfg_data;
@@ -130,8 +108,8 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     assign csr_wr = msg_valid_i & msg_ready_o & msg_wr;
     assign csr_rd = msg_valid_i & msg_ready_o & ~msg_wr;
 
-//=== WR {{{
-//= IOMMU_FCTL {{{
+//=== WR
+//= IOMMU_FCTL
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             iommu_fctl <= 'd0;
@@ -142,9 +120,8 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     end
     
     assign iommu_fctl_gxl_o = iommu_fctl[2];
-//}}}
 
-//= IOMMU_DDTP {{{
+//= IOMMU_DDTP
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             iommu_ddtp <= 'd0;
@@ -155,10 +132,9 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     end
     
     assign iommu_ddtp_iommu_mode_o = iommu_ddtp[3:0];
-//}}}
 
 
-//= IOMMU_IPSR {{{
+//= IOMMU_IPSR
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             iommu_ipsr_pmip_clr <= 1'b0;
@@ -169,10 +145,9 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     end
     
     assign iommu_ipsr_pmip_clr_o = iommu_ipsr_pmip_clr;
-//}}}
 
 
-//== ACD_FAULT_CTRL {{{
+//== ACD_FAULT_CTRL
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             acd_fault_ctrl <= 32'b10;
@@ -190,9 +165,8 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
 
     assign acd_fault_ctrl_multi_hit_check_en_o      = acd_fault_ctrl[2];
     assign acd_fault_ctrl_selfdefine_fault_rpt_en_o = acd_fault_ctrl[1];
-//}}}
 
-//== ACD_INT_EN {{{
+//== ACD_INT_EN
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             acd_int_en <= 32'b0111;
@@ -210,9 +184,8 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
         } = acd_int_en[3:0];
 
     assign ecc_err_int_en = acd_int_en[5:4];
-//}}}
 
-//== ACD_INT_ST {{{
+//== ACD_INT_ST
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             acd_int_st_ff <= 'd0;
@@ -249,84 +222,8 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
 
     assign ecc_err_o[0] = ~acd_int_st_ff[4] & acd_int_st[4];
     assign ecc_err_o[1] = ~acd_int_st_ff[5] & acd_int_st[5];
-//}}}
 
-////= TR_REQ_IOVA {{{
-//    always@(posedge clk or negedge rstn) begin
-//        if(~rstn) begin
-//            tr_req_iova <= 'd0;
-//        end
-//        else begin
-//            if(csr_wr & (msg_addr == IOMMU_TR_REQ_IOVA_L    )) begin
-//                tr_req_iova <= {tr_req_iova[63:32], msg_wdata};
-//            end
-//            else if(csr_wr & (msg_addr == IOMMU_TR_REQ_IOVA_H    )) begin
-//                tr_req_iova <= {msg_wdata, tr_req_iova[31:0]};
-//            end
-//        end
-//    end
-//    
-//    assign tr_req_iova_vpn_o = tr_req_iova[63:12];
-//
-////}}}
-
-////= TR_REQ_CTL {{{
-//    always@(posedge clk or negedge rstn) begin
-//        if(~rstn) begin
-//            tr_req_ctl      <= 'd0;
-//            tr_req_ctl_busy <= 1'b0;
-//        end
-//        else begin
-//            if(csr_wr & (msg_addr == IOMMU_TR_REQ_CTL_L     )) begin
-//                tr_req_ctl <= {tr_req_ctl[63:32], msg_wdata};
-//            end
-//            else if(csr_wr & (msg_addr == IOMMU_TR_REQ_CTL_H     )) begin
-//                tr_req_ctl <= {msg_wdata, tr_req_ctl[31:0]};
-//            end
-//
-//            if(tr_req_finish_i)
-//                tr_req_ctl_busy <= 1'b0;
-//            else if(csr_wr & (msg_addr == IOMMU_TR_REQ_CTL_L     )) begin
-//                tr_req_ctl_busy <= msg_wdata[0];
-//            end
-//        end
-//    end
-//    
-//    assign tr_req_ctl_did_o  = tr_req_ctl[63:40];
-//    assign tr_req_ctl_pv_o   = tr_req_ctl[32];
-//    assign tr_req_ctl_pid_o  = tr_req_ctl[31:12];
-//    assign tr_req_ctl_nw_o   = tr_req_ctl[3];
-//    assign tr_req_ctl_exe_o  = tr_req_ctl[2];
-//    assign tr_req_ctl_priv_o = tr_req_ctl[1];
-//    assign tr_req_ctl_go_o   = tr_req_ctl_busy;
-//
-////}}}
-
-////= TR_RESPONSE {{{
-//    always@(posedge clk or negedge rstn) begin
-//        if(~rstn) begin
-//            tr_response <= 'd0;
-//        end
-//        else if(tr_req_finish_i) begin
-//            tr_response <= tr_req_resp_i;
-//        end
-//    end
-////}}}
-
-//= IPSR{{{
-//    always@(posedge clk or negedge rstn) begin
-//        if(~rstn)
-//            ipsr_pmip <= 'd0;
-//        else begin
-//            if(csr_wr & (msg_addr==IOMMU_IPSR   ) & (msg_wdata[2]==1'b1))
-//                ipsr_pmip <= 1'b0;
-//            else if(|iocountovf_pos_o)
-//                ipsr_pmip <= 1'b1;
-//        end
-//    end
-//}}}
-
-//= IOMMU_IOCOUNTOVF & IOHPMEVTx.OF {{{
+//= IOMMU_IOCOUNTOVF & IOHPMEVTx.OF
 genvar gof;
 generate
     assign iocountovf[0] = 1'b0;
@@ -345,10 +242,8 @@ generate
         assign iocountovf_pos_o[gof] = ((iocountovf[gof]==1'b0) & (iohpmevt_of_i[gof]==1'b1));
     end
 endgenerate
-    
-//}}}
 
-//= IOMMU_IOCOUNTINH {{{
+//= IOMMU_IOCOUNTINH
 genvar inh;
 generate
 //    assign iocountinh[0] = 1'b0;
@@ -367,9 +262,8 @@ generate
         end
     end
 endgenerate
-//}}}
 
-//= IOHPMCTR {{{
+//= IOHPMCTR
 genvar hpmctr;
 generate
     for(hpmctr=1; hpmctr<32; hpmctr++) begin : iohpmctr_gen
@@ -389,9 +283,7 @@ generate
     end
 endgenerate
 
-//}}}
-
-//= IOHPMEVT {{{
+//= IOHPMEVT
 genvar hpmevt;
 generate
     for(hpmevt=1; hpmevt<32; hpmevt++) begin : iohpmevt_gen
@@ -440,11 +332,8 @@ generate
                                                 };
     end
 endgenerate
-//}}}
 
-//}}}
-
-//=== RD {{{
+//=== RD
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             msg_rvalid_o<= 1'b0;
@@ -459,14 +348,6 @@ endgenerate
                 case(msg_addr)
                 IOMMU_FCTL                  : msg_rdata_o <= {iommu_fctl[31:3],3'd0 ,               19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
                 IOMMU_DDTP                  : msg_rdata_o <= {iommu_ddtp            ,               19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
-//                IOMMU_TR_REQ_IOVA_L         : msg_rdata_o <= {tr_req_iova[31:0]     ,               19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
-//                IOMMU_TR_REQ_IOVA_H         : msg_rdata_o <= {tr_req_iova[63:32]    ,               19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
-//                IOMMU_TR_REQ_CTL_L          : msg_rdata_o <= {tr_req_ctl[31:1], tr_req_ctl_busy,    19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
-//                IOMMU_TR_REQ_CTL_H          : msg_rdata_o <= {tr_req_ctl[63:32]     ,               19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
-//                IOMMU_TR_RESPONSE_L         : msg_rdata_o <= {tr_response[31:0]     ,               19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
-//                IOMMU_TR_RESPONSE_H         : msg_rdata_o <= {tr_response[63:32]    ,               19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
-//                IOMMU_IPSR                  : msg_rdata_o <= {29'd0, ipsr_pmip, 2'b0,               19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
-//                IOMMU_IOCOUNTOVF            : msg_rdata_o <= {iocountovf,                           19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
                 IOMMU_IOCOUNTINH            : msg_rdata_o <= {iocountinh,                           19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
                 IOMMU_IOHPMCTRBASE+(8*1 -8) : msg_rdata_o <= {iohpmctr_counter_i[1 ][31:0],         19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
                 IOMMU_IOHPMCTRBASE+(8*2 -8) : msg_rdata_o <= {iohpmctr_counter_i[2 ][31:0],         19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
@@ -609,11 +490,10 @@ endgenerate
     end
 
     assign msg_rlast_o  = msg_rvalid_o;
-//}}}
 
 //=== Ready
     assign msg_ready_o = msg_rvalid_o ? msg_rready_i : 1'b1;
-//}}}
+
 endmodule
 
 

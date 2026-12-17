@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_atd_inv_top #( //{{{
+module iommu_atd_inv_top #(
     parameter  FIFO_IDX_WIDTH              = 5, //iommu_atd_cache_pkg::INV_IDX_WIDTH,
     parameter  FIFO_DEPTH                  = 2**FIFO_IDX_WIDTH,
     parameter  SPARE_PARAM                 = 0
@@ -41,11 +41,10 @@ module iommu_atd_inv_top #( //{{{
     input  logic [3:0] [FIFO_IDX_WIDTH-1:0]             inv_ack_idx_i,
     // empty flag out
     output logic                                        cmd_fifo_empty_o,
-    //                                                  
+
     input  logic                                        spare_in
-//}}}                                                   
 );
-//=== Declare {{{
+//=== Declare
     typedef struct packed {
         logic [FIFO_IDX_WIDTH-1:0]                      idx;        // invalid cmd idx
         logic [1:0]                                     itype;      // type. 00:INVAL_DDT 01:INV_PDT 10:VMA 11:GVMA
@@ -85,9 +84,8 @@ module iommu_atd_inv_top #( //{{{
     INVALID_REQ_TYPE                                    inv_req_muxed;
     logic                                               inv_req_ready_muxed;
 
-//}}}
 
-//=== MainCode {{{
+//=== MainCode
     assign opcode = invalid_req_i[6:0];
     assign func3  = invalid_req_i[9:7];
 
@@ -104,37 +102,35 @@ module iommu_atd_inv_top #( //{{{
 //=== {{{ ready and empty out
     assign invalid_req_ready_o      = ~(&entry_valid_o);
     assign cmd_fifo_empty_o         = ~(|entry_valid_o);
-//}}}
 
 //=== {{{ inv_req_out arb
     iommu_acd_bus_handler_trans_arb #(
-    /*parameter    */ .ARB_TYPE            (1                              ),   //= 0,
-    /*parameter    */ .REQ_NUM             (FIFO_DEPTH                     ),   //= 2,
-    /*parameter type            */ .DATA_TYPE           (INVALID_REQ_TYPE               ),   //= logic,
-    /*parameter    */ .AXIVLDRDY           (1                              )    //= 1
+    .ARB_TYPE            (1                              ),   //= 0,
+    .REQ_NUM             (FIFO_DEPTH                     ),   //= 2,
+    .DATA_TYPE           (INVALID_REQ_TYPE               ),   //= logic,
+    .AXIVLDRDY           (1                              )    //= 1
     ) U_inv_req_arb(
-    /*input  logic                    */ .clk           (clk                            ),
-    /*input  logic                    */ .rstn          (rstn                           ),
-    /*input  logic [REQ_NUM-1:0]      */ .req_i         (entry_inv_tlbcache_req_valid_o ),
-    /*input  logic [REQ_NUM-1:0]      */ .req_prior_i   ({FIFO_DEPTH{1'b0}}             ),
-    /*input  DATA_TYPE [REQ_NUM-1:0]  */ .data_i        (entry_inv_tlbcache_req_o       ),
-    /*output logic [REQ_NUM-1:0]      */ .gnt_o         (entry_inv_tlbcache_req_ready_i ),
-    /*output logic                    */ .req_o         (inv_req_valid_muxed            ),
-    /*output DATA_TYPE                */ .data_o        (inv_req_muxed                  ),
-    /*input  logic                    */ .gnt_i         (inv_req_ready_muxed            ) 
+    .clk           (clk                            ),
+    .rstn          (rstn                           ),
+    .req_i         (entry_inv_tlbcache_req_valid_o ),
+    .req_prior_i   ({FIFO_DEPTH{1'b0}}             ),
+    .data_i        (entry_inv_tlbcache_req_o       ),
+    .gnt_o         (entry_inv_tlbcache_req_ready_i ),
+    .req_o         (inv_req_valid_muxed            ),
+    .data_o        (inv_req_muxed                  ),
+    .gnt_i         (inv_req_ready_muxed            ) 
     );
-//}}}
 
 //=== {{{ inv_req out 1to4 demux    
     iommu_acd_mtlb_ready_mux #(
-    /*parameter */ .NUM    (4              )  // = 2
+    .NUM    (4              )  // = 2
     ) U_inv_req_out(
-    /*input  logic                  */  .clk            (clk                            ),
-    /*input  logic                  */  .rstn           (rstn                           ),
-    /*input  logic                  */  .valid_i        (inv_req_valid_muxed            ),
-    /*output logic                  */  .ready_o        (inv_req_ready_muxed            ),
-    /*output logic [NUM-1:0]        */  .valid_o        (inv_req_valid_o                ),
-    /*input  logic [NUM-1:0]        */  .ready_i        (inv_req_ready_i                ) 
+    .clk            (clk                            ),
+    .rstn           (rstn                           ),
+    .valid_i        (inv_req_valid_muxed            ),
+    .ready_o        (inv_req_ready_muxed            ),
+    .valid_o        (inv_req_valid_o                ),
+    .ready_i        (inv_req_ready_i                ) 
     );
 
     assign inv_req_idx_o        = inv_req_muxed.idx;
@@ -145,14 +141,12 @@ module iommu_atd_inv_top #( //{{{
     assign inv_req_pid_pscid_o  = inv_req_muxed.pid_pscid;
     assign inv_req_av_o         = inv_req_muxed.av;
     assign inv_req_addr_o       = inv_req_muxed.addr;
-//}}}
-
-
-//}}}
 
 
 
-//=== Inst {{{
+
+
+//=== Inst
 genvar i;
 generate
     for(i=0; i<FIFO_DEPTH; i++) begin : entry_inst_gen
@@ -187,41 +181,39 @@ generate
         );
         
         iommu_atd_inv_entry #(
-        /*parameter */ .FIFO_IDX_WIDTH             (FIFO_IDX_WIDTH             ), // = 4,
-        /*parameter type         */ .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = logic,
-        /*parameter */ .SPARE_PARAM                (1'b0                       )  // = 0
+        .FIFO_IDX_WIDTH             (FIFO_IDX_WIDTH             ), // = 4,
+        .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = logic,
+        .SPARE_PARAM                (1'b0                       )  // = 0
         ) U_entry(                                                      
-        /*input  logic                                      */  .clk                        (clk                                ),
-        /*input  logic                                      */  .rstn                       (rstn                               ),
-        /*input  logic                                      */  .update_i                   (entry_update_i                  [i]),
-        /*input  logic                                      */  .inv_req_valid_i            (entry_inv_req_valid_i           [i]),
-        /*input  INVALID_REQ_TYPE                           */  .inv_req_i                  (entry_inv_req_i                 [i]),
-        /*input  logic                                      */  .inv_req_is_fence_i         (entry_inv_req_is_fence_i        [i]),
-        /*output logic                                      */  .inv_tlbcache_req_valid_o   (entry_inv_tlbcache_req_valid_o  [i]),
-        /*input  logic                                      */  .inv_tlbcache_req_ready_i   (entry_inv_tlbcache_req_ready_i  [i]),
-        /*output INVALID_REQ_TYPE                           */  .inv_tlbcache_req_o         (entry_inv_tlbcache_req_o        [i]),
-        /*input  logic [3:0]                                */  .inv_tlbcache_ack_valid_i   (entry_inv_tlbcache_ack_valid_i  [i]),
-        /*output logic                                      */  .valid_o                    (entry_valid_o                   [i]),
-        /*input  logic [INV_INFLY_NUM-1:0]                  */  .valid_i                    (entry_valid_i                   [i]),
-        /*input  logic [INV_INFLY_NUM-1:0]                  */  .depend_bits_i              (entry_depend_bits_i             [i]),
-        /*output logic                                      */  .depend_bit_o               (entry_depend_bit_o              [i]),
-        /*input  logic                                      */  .spare_in                   (1'b0                               ) 
+        .clk                        (clk                                ),
+        .rstn                       (rstn                               ),
+        .update_i                   (entry_update_i                  [i]),
+        .inv_req_valid_i            (entry_inv_req_valid_i           [i]),
+        .inv_req_i                  (entry_inv_req_i                 [i]),
+        .inv_req_is_fence_i         (entry_inv_req_is_fence_i        [i]),
+        .inv_tlbcache_req_valid_o   (entry_inv_tlbcache_req_valid_o  [i]),
+        .inv_tlbcache_req_ready_i   (entry_inv_tlbcache_req_ready_i  [i]),
+        .inv_tlbcache_req_o         (entry_inv_tlbcache_req_o        [i]),
+        .inv_tlbcache_ack_valid_i   (entry_inv_tlbcache_ack_valid_i  [i]),
+        .valid_o                    (entry_valid_o                   [i]),
+        .valid_i                    (entry_valid_i                   [i]),
+        .depend_bits_i              (entry_depend_bits_i             [i]),
+        .depend_bit_o               (entry_depend_bit_o              [i]),
+        .spare_in                   (1'b0                               ) 
         );
     end
 endgenerate
 
-//}}}
 
 
 endmodule
-//}}}
 
 
 
-/////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////
 // iommu_atd_inv_entry
-/////////////////////////////////////////////////////////////////
-module iommu_atd_inv_entry #( //{{{
+///////////////////////////////////////////////////////////////
+module iommu_atd_inv_entry #(
     parameter  FIFO_IDX_WIDTH              = 4,
     parameter  INV_INFLY_NUM               = 2**FIFO_IDX_WIDTH,
     parameter type          INVALID_REQ_TYPE            = logic,
@@ -240,16 +232,15 @@ module iommu_atd_inv_entry #( //{{{
     input  logic                                        inv_tlbcache_req_ready_i,
     output INVALID_REQ_TYPE                             inv_tlbcache_req_o      ,
     input  logic [3:0]                                  inv_tlbcache_ack_valid_i,
-    //                                                  
+
     output logic                                        valid_o                 ,
     input  logic [INV_INFLY_NUM-1:0]                    valid_i                 ,
     input  logic [INV_INFLY_NUM-1:0]                    depend_bits_i           ,
     output logic                                        depend_bit_o            ,
-    //                                                  
+
     input  logic                                        spare_in
-//}}}
 );
-//=== Declare {{{
+//=== Declare
     localparam S_IDLE                                   = 3'b000;
     localparam S_WAIT_CACHE                             = 3'b001;
     localparam S_WAIT_FENCE                             = 3'b101;
@@ -262,20 +253,18 @@ module iommu_atd_inv_entry #( //{{{
     logic [INV_INFLY_NUM-1:0]                           depend_status, depend_bits;
 
     logic [3:0]                                         inv_ack_got_flag;
-//}}}
 
-//=== MainCode {{{
+//=== MainCode
 
-//=== FSM Stage1 {{{
+//=== FSM Stage1
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             cs <= S_IDLE;
         else
             cs <= ns;
     end
-//}}}
 
-//=== FSM Stage2 {{{
+//=== FSM Stage2
     always@(*) begin
         case(cs)
         S_IDLE      : begin
@@ -309,13 +298,12 @@ module iommu_atd_inv_entry #( //{{{
         default: ns = S_IDLE;
         endcase
     end
-//}}}
 
-//=== FSM Stage3 {{{
+//=== FSM Stage3
 //=== valid_o ===
     assign valid_o = (cs != S_IDLE);
 
-//=== depend_bits {{{
+//=== depend_bits
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             depend_bits <= 'b0;
@@ -333,7 +321,6 @@ module iommu_atd_inv_entry #( //{{{
 
 //=== depend_bit_o
     assign depend_bit_o = inv_req_valid_i & valid_o & inv_req_is_fence_i;
-//}}}
 
 //=== REQ out
     always@(posedge clk or negedge rstn) begin
@@ -373,12 +360,9 @@ module iommu_atd_inv_entry #( //{{{
         end
     end
 
-//}}}
 
-//}}}
 
 endmodule
-//}}}
 
 
 

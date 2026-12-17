@@ -22,7 +22,7 @@ module iommu_acd_mtlb_plru #(
     output logic [WIDTH-1:0]            replace_en,
     output logic [WIDTH-2:0]            plru_list_new
 );
-//=== Declare {{{
+//=== Declare
     localparam REQ_NUM                  = WIDTH;
     localparam LEVEL_NUM                = $clog2(REQ_NUM);
 
@@ -33,9 +33,8 @@ module iommu_acd_mtlb_plru #(
     logic [REQ_NUM-2:0]                 direct_out;
     logic [REQ_NUM-1:0]                 point_in;
     logic [1:0]                         point_out[REQ_NUM-2:0];
-//}}}
 
-//=== MainCode {{{
+//=== MainCode
     assign lu_hit_masked = lu_hit_valid ? lu_hit : 'd0;
 
 genvar i, j;
@@ -80,7 +79,6 @@ endgenerate
             end
         end
     end
-//}}}
 
 
 endmodule

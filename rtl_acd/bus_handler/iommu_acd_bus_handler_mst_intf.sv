@@ -26,7 +26,7 @@
 // next AW never input before current W.LAST
 // 
 ///////////////////////////////////////////////////////////////////////////////////////////
-module iommu_acd_bus_handler_mst_intf #( //{{{
+module iommu_acd_bus_handler_mst_intf #(
     parameter MST_AW_REGSLICE                       = 1,
     parameter MST_W_REGSLICE                        = 1,
     parameter MST_AR_REGSLICE                       = 1,
@@ -48,7 +48,7 @@ module iommu_acd_bus_handler_mst_intf #( //{{{
     parameter type          BUS_CH_R_TYPE           = iommu_acd_pkg::ch_r_t,
     parameter   SPARE_PARAM             = 0
 )(
-//{{{ IO
+
     input  logic                                    clk             ,
     input  logic                                    rstn            ,
     // MST port
@@ -104,37 +104,21 @@ module iommu_acd_bus_handler_mst_intf #( //{{{
     input  logic                                    q2m_fault_i     ,
     //
     input  logic                                    spare_in         
-//}}}
-);
-//=== Declare === {{{
-    //typedef struct packed {
-    //    logic [BUS_USER_WIDTH-1:0]          user;
-    //    logic [BUS_ID_WIDTH-1:0]            id;
-    //    logic [BUS_INFLY_TOKEN_WIDTH-1:0]   token;
-    //    logic                               fault;
-    //} aw_token_fifo_t;
-    //typedef struct packed {
-    //    logic [7:0]                         len;
-    //    logic [BUS_USER_WIDTH-1:0]          user;
-    //    logic [BUS_ID_WIDTH-1:0]            id;
-    //    logic [BUS_INFLY_TOKEN_WIDTH-1:0]   token;
-    //    logic                               fault;
-    //} ar_token_fifo_t;
 
+);
+//=== Declare ===
     typedef struct packed {
         logic                               mrif;
         logic [BUS_LOOP_WIDTH-1:0]          axloop;
         logic                               idunq;
-//        logic [BUS_USER_WIDTH-1:0]          user;
         logic [BUS_INFLY_TOKEN_WIDTH-1:0]   token;
         logic                               fault;
-    } aw_token_fifo_t;                                                                                  // aw_token_fifo wdata/rdata type
+    } aw_token_fifo_t;                                  // aw_token_fifo wdata/rdata type
     typedef struct packed {
         logic                               mrif;
         logic [BUS_LOOP_WIDTH-1:0]          axloop;
         logic                               idunq;
         logic [7:0]                         len;
-//        logic [BUS_USER_WIDTH-1:0]          user;
         logic [BUS_INFLY_TOKEN_WIDTH-1:0]   token;
         logic                               fault;
     } ar_token_fifo_t;                                                                                  // ar_token_fifo wdata/rdata type
@@ -200,9 +184,8 @@ module iommu_acd_bus_handler_mst_intf #( //{{{
     logic [1:0]                             bar_out_valid, bar_out_ready;
 
     logic           ar_token_fifo_out_mrif, ar_token_fifo_match_mrif, err_ar_fault, err_ar_mrif;
-//}}}
 
-//=== MST AW REGSLCIE === {{{
+//=== MST AW REGSLCIE ===
 generate
     if(MST_AW_REGSLICE) begin : aw_regslice_gen
         assign mst_aw_regslice_in_valid = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[1]) ? 1'b1 :
@@ -211,16 +194,16 @@ generate
                                                                                   w2m_awpayld_i;
 
         iommu_acd_bus_handler_regslice #(
-            .PAYLD_WIDTH     ($bits(BUS_CH_AX_TYPE))
+            .PAYLD_WIDTH                ($bits(BUS_CH_AX_TYPE))
         ) U_mst_aw_regslice(
-            .clk         (clk),    // Clock
-            .rstn        (rstn),  // Asynchronous reset active low
-            .valid_src   (mst_aw_regslice_in_valid),
-            .ready_src   (mst_aw_regslice_in_ready),
-            .payload_src (mst_aw_regslice_in),
-            .ready_dst   (mst_aw_regslice_out_ready),
-            .valid_dst   (mst_aw_regslice_out_valid),
-            .payload_dst (mst_aw_regslice_out)
+            .clk                        (clk),    // Clock
+            .rstn                       (rstn),  // Asynchronous reset active low
+            .valid_src                  (mst_aw_regslice_in_valid),
+            .ready_src                  (mst_aw_regslice_in_ready),
+            .payload_src                (mst_aw_regslice_in),
+            .ready_dst                  (mst_aw_regslice_out_ready),
+            .valid_dst                  (mst_aw_regslice_out_valid),
+            .payload_dst                (mst_aw_regslice_out)
         );
     end
     else begin : aw_noregslice_gen
@@ -236,9 +219,8 @@ generate
     assign mst_awpayld_o                = mst_aw_regslice_out;
 
 endgenerate
-//}}}
 
-//=== MST W REGSLCIE === {{{
+//=== MST W REGSLCIE ===
 generate
     if(MST_W_REGSLICE) begin : w_regslice_gen
         assign mst_w_regslice_in_valid  = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[1]) ? 1'b0 :
@@ -246,16 +228,16 @@ generate
         assign mst_w_regslice_in        = w2m_wpayld_i;
 
         iommu_acd_bus_handler_regslice #(
-            .PAYLD_WIDTH     ($bits(BUS_CH_W_TYPE))
+            .PAYLD_WIDTH                ($bits(BUS_CH_W_TYPE))
         ) U_mst_w_regslice(
-            .clk         (clk),    // Clock
-            .rstn        (rstn),  // Asynchronous reset active low
-            .valid_src   (mst_w_regslice_in_valid),
-            .ready_src   (mst_w_regslice_in_ready),
-            .payload_src (mst_w_regslice_in),
-            .ready_dst   (mst_w_regslice_out_ready),
-            .valid_dst   (mst_w_regslice_out_valid),
-            .payload_dst (mst_w_regslice_out)
+            .clk                        (clk),    // Clock
+            .rstn                       (rstn),  // Asynchronous reset active low
+            .valid_src                  (mst_w_regslice_in_valid),
+            .ready_src                  (mst_w_regslice_in_ready),
+            .payload_src                (mst_w_regslice_in),
+            .ready_dst                  (mst_w_regslice_out_ready),
+            .valid_dst                  (mst_w_regslice_out_valid),
+            .payload_dst                (mst_w_regslice_out)
         );
     end
     else begin : w_noregslice_gen
@@ -268,9 +250,8 @@ endgenerate
     assign mst_wvalid_o                 = mst_w_regslice_out_valid;
     assign mst_w_regslice_out_ready     = mst_wready_i;
     assign mst_wpayld_o                 = mst_w_regslice_out;
-//}}}
 
-//=== MST B REGSLCIE === {{{
+//=== MST B REGSLCIE ===
 generate
     if(MST_B_REGSLICE) begin : b_regslice_gen
         assign mst_b_regslice_in_valid  = mst_bvalid_i;
@@ -278,16 +259,16 @@ generate
         assign mst_b_regslice_in        = mst_bpayld_i;
 
         iommu_acd_bus_handler_regslice #(
-            .PAYLD_WIDTH     ($bits(BUS_CH_B_TYPE))
+            .PAYLD_WIDTH                ($bits(BUS_CH_B_TYPE))
         ) U_mst_b_regslice(
-            .clk         (clk),    // Clock
-            .rstn        (rstn),  // Asynchronous reset active low
-            .valid_src   (mst_b_regslice_in_valid),
-            .ready_src   (mst_b_regslice_in_ready),
-            .payload_src (mst_b_regslice_in),
-            .ready_dst   (mst_b_regslice_out_ready),
-            .valid_dst   (mst_b_regslice_out_valid),
-            .payload_dst (mst_b_regslice_out)
+            .clk                        (clk),    // Clock
+            .rstn                       (rstn),  // Asynchronous reset active low
+            .valid_src                  (mst_b_regslice_in_valid),
+            .ready_src                  (mst_b_regslice_in_ready),
+            .payload_src                (mst_b_regslice_in),
+            .ready_dst                  (mst_b_regslice_out_ready),
+            .valid_dst                  (mst_b_regslice_out_valid),
+            .payload_dst                (mst_b_regslice_out)
         );
     end
     else begin : b_noregslice_gen
@@ -297,63 +278,45 @@ generate
     end
 endgenerate
         assign mst_b_regslice_out_ready = (aw_token_fifo_out_fault | aw_token_fifo_match_fault)? 1'b0 : m2b_bready_i;
-//}}}
 
-//=== AW token fifo === {{{ store AW INFO:{MRIF, LOOP, IDUNQ, TOKEN, FAULT}&ID with the original sequence in the aw_token_fifo, pop with B, the B is seleced with FAULT info
+//=== AW token fifo === store AW INFO:{MRIF, LOOP, IDUNQ, TOKEN, FAULT}&ID with the original sequence in the aw_token_fifo, pop with B, the B is seleced with FAULT info
     assign aw_token_fifo_push       = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[1]) ? bar_out_ready[1] :
-                                      w2m_wvalid_i                          ? (w2m_wready_o & w2m_wpayld_i.wlast) : // bug_fix, 20241009, aw_token fifo push with W last
-                                                                              1'b0;                                 //w2m_awvalid_i & w2m_awready_o;
-    // push AW.                                                               {MRIF,        LOOP,                    IDUNQ,                  TOKEN,                                       FAULT} when w2m input handshake 
+                                      w2m_wvalid_i                          ? (w2m_wready_o & w2m_wpayld_i.wlast) : 
+                                                                              1'b0; 
+    // push AW. {MRIF,LOOP,IDUNQ,TOKEN,FAULT} when w2m input handshake 
     assign aw_token_fifo_in         = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[1]) ? {1'b0,        q2m_axpayld_i.axloop,    q2m_axpayld_i.axidunq,  {q2m_wr_i ? q2m_token_i : q2m_pair_token_i}, 1'b0       } :
                                                                               {w2m_mrif_i,  w2m_awpayld_i.axloop,    w2m_awpayld_i.axidunq,  w2m_token_i,                                 w2m_fault_i} ;
     assign aw_token_fifo_id_in      = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[1]) ? q2m_axpayld_i.axid :
-                                                                              w2m_awpayld_i.axid;                   // push coupled AW.ID
+                                                                              w2m_awpayld_i.axid;   // push coupled AW.ID
+    // indicates if the current oldest fifo output is fault
+    assign aw_token_fifo_out_fault  = aw_token_fifo_out.fault;
 
-    assign aw_token_fifo_out_fault  = aw_token_fifo_out.fault;                                                      // indicates if the current oldest fifo output is fault
-
+// if the current oldest fifo out is fault, POP with slv_err R finish, otherwise POP with R regslice output handshake
     assign aw_token_fifo_pop        = aw_token_fifo_out_fault   ? (err_bvalid & err_bready) :
-                                      aw_token_fifo_match_fault ? (err_bvalid & err_bready) : (mst_b_regslice_out_valid & mst_b_regslice_out_ready);  // if the current oldest fifo out is fault, POP with slv_err R finish, otherwise POP with R regslice output handshake
-
+                                      aw_token_fifo_match_fault ? (err_bvalid & err_bready) : (mst_b_regslice_out_valid & mst_b_regslice_out_ready);
     assign aw_token_fifo_id_pop     = aw_token_fifo_out_fault   ? err_bpayld.bid  :  mst_b_regslice_out.bid;        // when current oldest fifo out is fault, AW.ID is given to slv_err, after B finish, slv_err use the this as AW.ID to pop
                                                                                                                     //    otherwise, use the BID input to pop
     assign aw_token_fifo_match_fault= (aw_token_fifo_id_out != aw_token_fifo_id_pop) & (aw_token_fifo_data_pop.fault==1'b1) & mst_b_regslice_out_valid;
-    // iommu_acd_bus_handler_sync_fifo #(
-    // /*parameter  */     .WIDTH          ($bits(aw_token_fifo_t) ), //= 128,
-    // /*parameter  */     .DEPTH          (BUS_INFLY_TOKEN_NUM    ), //= 32,
-    // /*parameter  */     .SPARE_PARA     (1'b0                   )  //= 0
-    // ) mst_aw_token_fifo(
-    // /*input  logic              */  .clk            (clk                    ),
-    // /*input  logic              */  .rstn           (rstn                   ),
-    // /*input  logic              */  .push_i         (aw_token_fifo_push     ),
-    // /*output logic              */  .full_o         (aw_token_fifo_full     ),
-    // /*output logic              */  .afull_o        (                       ), // almost full
-    // /*input  logic [WIDTH-1:0]  */  .wdata_i        (aw_token_fifo_in       ),
-    // /*input  logic              */  .pop_i          (aw_token_fifo_pop      ),
-    // /*output logic              */  .empty_o        (aw_token_fifo_empty    ),
-    // /*output logic              */  .aempty_o       (                       ),
-    // /*output logic [WIDTH-1:0]  */  .rdata_o        (aw_token_fifo_out      ),
-    // /*input  logic              */  .spare_in       (1'b0                   ) 
-    // );
     iommu_acd_bus_handler_id_queue #(
-        /*parameter  */ .ID_WIDTH           (BUS_ID_WIDTH),
-        /*parameter  */ .IDX_WIDTH          (BUS_INFLY_TOKEN_WIDTH), //= 3,
-        /*parameter  */ .DATA_WIDTH         ($bits(aw_token_fifo_t)), //= 8,
-        /*parameter  */ .SPARE_PARA         (0)  //= 0
+        .ID_WIDTH                   (BUS_ID_WIDTH),
+        .IDX_WIDTH                  (BUS_INFLY_TOKEN_WIDTH), //= 3,
+        .DATA_WIDTH                 ($bits(aw_token_fifo_t)), //= 8,
+        .SPARE_PARA                 (0)  //= 0
     ) mst_aw_token_fifo(
-        /*input  logic                            */    .clk     (clk                   ),
-        /*input  logic                            */    .rstn    (rstn                  ),
-        /*input  logic                            */    .push    (aw_token_fifo_push    ),
-        /*input  logic [IDX_WIDTH-1:0]            */    .wid     (aw_token_fifo_id_in   ),
-        /*input  logic [DATA_WIDTH-1:0]           */    .wdata   (aw_token_fifo_in      ),
-        /*output logic                            */    .wfull   (aw_token_fifo_full    ),
-        /*input  logic                            */    .pop     (aw_token_fifo_pop     ),
-        /*input  logic [IDX_WIDTH-1:0]            */    .rid     (aw_token_fifo_id_pop  ),
-        /*output logic [DATA_WIDTH-1:0]           */    .rdata   (aw_token_fifo_data_pop),
-        /*output logic                            */    .rvalid  (                      ),
-        /*output logic                            */    .rempty  (aw_token_fifo_empty   ),
-        /*output logic [IDX_WIDTH-1:0]            */    .ido     (aw_token_fifo_id_out  ),
-        /*output logic [DATA_WIDTH-1:0]           */    .datao   (aw_token_fifo_out     ),
-        /*input  logic                            */    .spare_in(1'b0                  ) 
+        .clk                        (clk                   ),
+        .rstn                       (rstn                  ),
+        .push                       (aw_token_fifo_push    ),
+        .wid                        (aw_token_fifo_id_in   ),
+        .wdata                      (aw_token_fifo_in      ),
+        .wfull                      (aw_token_fifo_full    ),
+        .pop                        (aw_token_fifo_pop     ),
+        .rid                        (aw_token_fifo_id_pop  ),
+        .rdata                      (aw_token_fifo_data_pop),
+        .rvalid                     (                      ),
+        .rempty                     (aw_token_fifo_empty   ),
+        .ido                        (aw_token_fifo_id_out  ),
+        .datao                      (aw_token_fifo_out     ),
+        .spare_in                   (1'b0                  ) 
     );
 
     assign err_awvalid          = (aw_token_fifo_out_fault | aw_token_fifo_match_fault) & (~aw_token_fifo_empty);                                                                         // oldest AW is fault, call slv_err
@@ -388,9 +351,8 @@ endgenerate
                                   aw_token_fifo_match_fault ? aw_token_fifo_data_pop.token : 'd0;
     assign err_bready           = aw_token_fifo_out_fault   ? m2b_bready_i :
                                   aw_token_fifo_match_fault ? m2b_bready_i : 1'b0;
-//}}}
 
-//=== MST AR REGSLCIE === {{{
+//=== MST AR REGSLCIE ===
 generate
     if(MST_AR_REGSLICE) begin : ar_regslice_gen
         assign mst_ar_regslice_in_valid = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[0]) ? 1'b1 :
@@ -425,9 +387,7 @@ generate
 
 endgenerate
 
-//}}}
-
-//=== MST R REGSLCIE === {{{
+//=== MST R REGSLCIE ===
 generate
     if(MST_R_REGSLICE) begin : r_regslice_gen
         assign mst_r_regslice_in_valid  = mst_rvalid_i;
@@ -435,16 +395,16 @@ generate
         assign mst_r_regslice_in        = mst_rpayld_i;
 
         iommu_acd_bus_handler_regslice #(
-            .PAYLD_WIDTH     ($bits(BUS_CH_R_TYPE))
+            .PAYLD_WIDTH                ($bits(BUS_CH_R_TYPE))
         ) U_mst_r_regslice(
-            .clk         (clk),    // Clock
-            .rstn        (rstn),  // Asynchronous reset active low
-            .valid_src   (mst_r_regslice_in_valid),
-            .ready_src   (mst_r_regslice_in_ready),
-            .payload_src (mst_r_regslice_in),
-            .ready_dst   (mst_r_regslice_out_ready),
-            .valid_dst   (mst_r_regslice_out_valid),
-            .payload_dst (mst_r_regslice_out)
+            .clk                        (clk),    // Clock
+            .rstn                       (rstn),  // Asynchronous reset active low
+            .valid_src                  (mst_r_regslice_in_valid),
+            .ready_src                  (mst_r_regslice_in_ready),
+            .payload_src                (mst_r_regslice_in),
+            .ready_dst                  (mst_r_regslice_out_ready),
+            .valid_dst                  (mst_r_regslice_out_valid),
+            .payload_dst                (mst_r_regslice_out)
         );
     end
     else begin : r_noregslice_gen
@@ -454,9 +414,8 @@ generate
     end
     assign mst_r_regslice_out_ready     = (ar_token_fifo_out_fault | ar_token_fifo_match_fault) ? 1'b0 : m2r_rready_i;
 endgenerate
-//}}}
 
-//=== AR token fifo === {{{ store AR INFO:{LOOP, IDUNQ, LEN, USER, TOKEN, FAULT}&ID with the original sequence in the aw_token_fifo, pop with R, the R is seleced with FAULT info
+//=== AR token fifo === store AR INFO:{LOOP, IDUNQ, LEN, USER, TOKEN, FAULT}&ID with the original sequence in the aw_token_fifo, pop with R, the R is seleced with FAULT info
     assign ar_token_fifo_push       = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[0]) ? bar_out_ready[0] :
                                       r2m_arvalid_i                         ? r2m_arready_o :
                                                                               1'b0;
@@ -477,43 +436,27 @@ endgenerate
     
     assign ar_token_fifo_match_fault= (ar_token_fifo_id_out != ar_token_fifo_id_pop) & (ar_token_fifo_data_pop.fault==1'b1) & mst_r_regslice_out_valid;     //     only POP with RLAST
     assign ar_token_fifo_match_mrif = (ar_token_fifo_id_out != ar_token_fifo_id_pop) & (ar_token_fifo_data_pop.mrif ==1'b1) & mst_r_regslice_out_valid;
-    // iommu_acd_bus_handler_sync_fifo #(
-    // /*parameter  */ .WIDTH          ($bits(ar_token_fifo_t) ), //= 128,
-    // /*parameter  */ .DEPTH          (BUS_INFLY_TOKEN_NUM    ), //= 32,
-    // /*parameter  */ .SPARE_PARA     (1'b0                   )  //= 0
-    // ) mst_ar_token_fifo(
-    // /*input  logic                           */ .clk        (clk                    ),
-    // /*input  logic                           */ .rstn       (rstn                   ),
-    // /*input  logic                           */ .push_i     (ar_token_fifo_push     ),
-    // /*output logic                           */ .full_o     (ar_token_fifo_full     ),
-    // /*output logic                           */ .afull_o    (                       ), // almost full
-    // /*input  logic [WIDTH-1:0]               */ .wdata_i    (ar_token_fifo_in       ),
-    // /*input  logic                           */ .pop_i      (ar_token_fifo_pop      ),
-    // /*output logic                           */ .empty_o    (ar_token_fifo_empty    ),
-    // /*output logic                           */ .aempty_o   (                       ),
-    // /*output logic [WIDTH-1:0]               */ .rdata_o    (ar_token_fifo_out      ),
-    // /*input  logic                           */ .spare_in   (1'b0                   ) 
-    // );
+
     iommu_acd_bus_handler_id_queue #(
-        /*parameter  */ .ID_WIDTH           (BUS_ID_WIDTH           ),
-        /*parameter  */ .IDX_WIDTH          (BUS_INFLY_TOKEN_WIDTH  ), //= 3,
-        /*parameter  */ .DATA_WIDTH         ($bits(ar_token_fifo_t) ), //= 8,
-        /*parameter  */ .SPARE_PARA         (0                      )  //= 0
+        .ID_WIDTH                   (BUS_ID_WIDTH           ),
+        .IDX_WIDTH                  (BUS_INFLY_TOKEN_WIDTH  ), //= 3,
+        .DATA_WIDTH                 ($bits(ar_token_fifo_t) ), //= 8,
+        .SPARE_PARA                 (0                      )  //= 0
     ) mst_ar_token_fifo(
-        /*input  logic                            */    .clk     (clk                   ),
-        /*input  logic                            */    .rstn    (rstn                  ),
-        /*input  logic                            */    .push    (ar_token_fifo_push    ),
-        /*input  logic [IDX_WIDTH-1:0]            */    .wid     (ar_token_fifo_id_in   ),
-        /*input  logic [DATA_WIDTH-1:0]           */    .wdata   (ar_token_fifo_in      ),
-        /*output logic                            */    .wfull   (ar_token_fifo_full    ),
-        /*input  logic                            */    .pop     (ar_token_fifo_pop     ),
-        /*input  logic [IDX_WIDTH-1:0]            */    .rid     (ar_token_fifo_id_pop  ),
-        /*output logic [DATA_WIDTH-1:0]           */    .rdata   (ar_token_fifo_data_pop),
-        /*output logic                            */    .rvalid  (                      ),
-        /*output logic                            */    .rempty  (ar_token_fifo_empty   ),
-        /*output logic [IDX_WIDTH-1:0]            */    .ido     (ar_token_fifo_id_out  ),
-        /*output logic [DATA_WIDTH-1:0]           */    .datao   (ar_token_fifo_out     ),
-        /*input  logic                            */    .spare_in(1'b0                  ) 
+        .clk                        (clk                   ),
+        .rstn                       (rstn                  ),
+        .push                       (ar_token_fifo_push    ),
+        .wid                        (ar_token_fifo_id_in   ),
+        .wdata                      (ar_token_fifo_in      ),
+        .wfull                      (ar_token_fifo_full    ),
+        .pop                        (ar_token_fifo_pop     ),
+        .rid                        (ar_token_fifo_id_pop  ),
+        .rdata                      (ar_token_fifo_data_pop),
+        .rvalid                     (                      ),
+        .rempty                     (ar_token_fifo_empty   ),
+        .ido                        (ar_token_fifo_id_out  ),
+        .datao                      (ar_token_fifo_out     ),
+        .spare_in                   (1'b0                  ) 
     );
 
     assign err_arvalid          = (ar_token_fifo_out_fault  | ar_token_fifo_out_mrif | ar_token_fifo_match_fault | ar_token_fifo_match_mrif) & (~ar_token_fifo_empty);     // oldest AR is fault, or mrif, call slv_err
@@ -545,51 +488,49 @@ endgenerate
                                   (ar_token_fifo_match_fault| ar_token_fifo_match_mrif) ? m2r_rready_i                  : 1'b0;
     assign err_ar_fault         = ar_token_fifo_out_fault   | ar_token_fifo_match_fault;
     assign err_ar_mrif          = ar_token_fifo_out_mrif    | ar_token_fifo_match_mrif;
-//}}}
 
-//=== slv err === {{{
+//=== slv err ===
     iommu_acd_bus_handler_slv_err  #(
-    /*parameter  */ .BUS_INFLY_TOKEN_WIDTH  (BUS_INFLY_TOKEN_WIDTH  ), // = 6,
-    /*parameter  */ .BUS_ADDR_WIDTH         (BUS_ADDR_WIDTH         ), // = 64,
-    /*parameter  */ .BUS_DATA_WIDTH         (BUS_DATA_WIDTH         ), // = 128,
-    /*parameter  */ .BUS_SIZE_WIDTH         (BUS_SIZE_WIDTH         ), // = 3,
-    /*parameter  */ .BUS_STRB_WIDTH         (BUS_STRB_WIDTH         ), // = BUS_DATA_WIDTH/8,
-    /*parameter  */ .BUS_ID_WIDTH           (BUS_ID_WIDTH           ), // = 8,
-    /*parameter  */ .BUS_USER_WIDTH         (BUS_USER_WIDTH         ), // = 8,
-    /*parameter type         */ .BUS_CH_AX_TYPE         (BUS_CH_AX_TYPE         ), // = iommu_acd_pkg::ch_ax_t,
-    /*parameter type         */ .BUS_CH_W_TYPE          (BUS_CH_W_TYPE          ), // = iommu_acd_pkg::ch_w_t,
-    /*parameter type         */ .BUS_CH_B_TYPE          (BUS_CH_B_TYPE          ), // = iommu_acd_pkg::ch_b_t,
-    /*parameter type         */ .BUS_CH_R_TYPE          (BUS_CH_R_TYPE          ), // = iommu_acd_pkg::ch_r_t,
-    /*parameter  */ .SPARE_PARAM            (0)  // = 0
-    ) U_slv_err(
-    /*input  logic                                  */  .clk                    (clk                    ),
-    /*input  logic                                  */  .rstn                   (rstn                   ),
-    /*input  logic                                  */  .slv_awvalid_i          (err_awvalid            ),   // AW valid input, should be align with corresponding W valid, guranteed by outside driver
-    /*output logic                                  */  .slv_awready_o          (err_awready            ),
-    /*input  BUS_CH_AX_TYPE                         */  .slv_awpayld_i          (err_awpayld            ),
-    /*input  logic                                  */  .slv_wvalid_i           (err_wvalid             ),
-    /*output logic                                  */  .slv_wready_o           (err_wready             ),
-    /*input  BUS_CH_W_TYPE                          */  .slv_wpayld_i           (err_wpayld             ),
-    /*input  logic [BUS_INFLY_TOKEN_WIDTH-1:0]      */  .slv_aw_token_i         (err_aw_token           ),
-    /*output logic                                  */  .slv_bvalid_o           (err_bvalid             ),
-    /*input  logic                                  */  .slv_bready_i           (err_bready             ),
-    /*output BUS_CH_B_TYPE                          */  .slv_bpayld_o           (err_bpayld             ),
-    /*output logic [BUS_INFLY_TOKEN_WIDTH-1:0]      */  .slv_b_token_o          (err_b_token            ),
-    /*input  logic                                  */  .slv_arvalid_i          (err_arvalid            ),
-    /*output logic                                  */  .slv_arready_o          (err_arready            ),
-    /*input  BUS_CH_AX_TYPE                         */  .slv_arpayld_i          (err_arpayld            ),
-    /*input  logic [BUS_INFLY_TOKEN_WIDTH-1:0]      */  .slv_ar_token_i         (err_ar_token           ),
-    /*input  logic                                  */  .slv_ar_fault_i         (err_ar_fault           ),
-    /*input  logic                                  */  .slv_ar_mrif_i          (err_ar_mrif            ),
-    /*output logic                                  */  .slv_rvalid_o           (err_rvalid             ),
-    /*input  logic                                  */  .slv_rready_i           (err_rready             ),
-    /*output BUS_CH_R_TYPE                          */  .slv_rpayld_o           (err_rpayld             ),
-    /*output logic [BUS_INFLY_TOKEN_WIDTH-1:0]      */  .slv_r_token_o          (err_r_token            ),
-    /*input  logic                                  */  .spare_in               (1'b0                   )
+    .BUS_INFLY_TOKEN_WIDTH          (BUS_INFLY_TOKEN_WIDTH  ), // = 6,
+    .BUS_ADDR_WIDTH                 (BUS_ADDR_WIDTH         ), // = 64,
+    .BUS_DATA_WIDTH                 (BUS_DATA_WIDTH         ), // = 128,
+    .BUS_SIZE_WIDTH                 (BUS_SIZE_WIDTH         ), // = 3,
+    .BUS_STRB_WIDTH                 (BUS_STRB_WIDTH         ), // = BUS_DATA_WIDTH/8,
+    .BUS_ID_WIDTH                   (BUS_ID_WIDTH           ), // = 8,
+    .BUS_USER_WIDTH                 (BUS_USER_WIDTH         ), // = 8,
+    .BUS_CH_AX_TYPE                 (BUS_CH_AX_TYPE         ), // = iommu_acd_pkg::ch_ax_t,
+    .BUS_CH_W_TYPE                  (BUS_CH_W_TYPE          ), // = iommu_acd_pkg::ch_w_t,
+    .BUS_CH_B_TYPE                  (BUS_CH_B_TYPE          ), // = iommu_acd_pkg::ch_b_t,
+    .BUS_CH_R_TYPE                  (BUS_CH_R_TYPE          ), // = iommu_acd_pkg::ch_r_t,
+    .SPARE_PARAM                    (0)  // = 0
+    ) U_slv_err(        
+    .clk                            (clk                    ),
+    .rstn                           (rstn                   ),
+    .slv_awvalid_i                  (err_awvalid            ),   // AW valid input, should be align with corresponding W valid, guranteed by outside driver
+    .slv_awready_o                  (err_awready            ),
+    .slv_awpayld_i                  (err_awpayld            ),
+    .slv_wvalid_i                   (err_wvalid             ),
+    .slv_wready_o                   (err_wready             ),
+    .slv_wpayld_i                   (err_wpayld             ),
+    .slv_aw_token_i                 (err_aw_token           ),
+    .slv_bvalid_o                   (err_bvalid             ),
+    .slv_bready_i                   (err_bready             ),
+    .slv_bpayld_o                   (err_bpayld             ),
+    .slv_b_token_o                  (err_b_token            ),
+    .slv_arvalid_i                  (err_arvalid            ),
+    .slv_arready_o                  (err_arready            ),
+    .slv_arpayld_i                  (err_arpayld            ),
+    .slv_ar_token_i                 (err_ar_token           ),
+    .slv_ar_fault_i                 (err_ar_fault           ),
+    .slv_ar_mrif_i                  (err_ar_mrif            ),
+    .slv_rvalid_o                   (err_rvalid             ),
+    .slv_rready_i                   (err_rready             ),
+    .slv_rpayld_o                   (err_rpayld             ),
+    .slv_r_token_o                  (err_r_token            ),
+    .spare_in                       (1'b0                   )
     );
-//}}}
 
-//=== arb === {{{
+//=== arb === 
 //=== AW
     assign w2m_awready_o= ((BUS_PROPERTY_BAR!=0) & bar_out_valid[0]) ? 1'b0 :
                           w2m_fault_i                           ? 1'b1 : mst_aw_regslice_in_ready; // if w2m input is fault, just push {USER, TOKEN, FAULT}&ID to aw_token_fifo, no need wait regslice READY
@@ -609,20 +550,19 @@ endgenerate
     assign m2r_rvalid_o = (ar_token_fifo_out_fault | ar_token_fifo_match_fault) ? err_rvalid    : mst_r_regslice_out_valid;    // when current oldest AR.INFO is fault, select slv_err to R, otherwise select the R regslcie as outside R
     assign m2r_rpayld_o = (ar_token_fifo_out_fault | ar_token_fifo_match_fault) ? err_rpayld    : mst_r_regslice_out;
     assign m2r_token_o  = (ar_token_fifo_out_fault | ar_token_fifo_match_fault) ? err_r_token   : ar_token_fifo_data_pop.token;//[BUS_INFLY_TOKEN_WIDTH+1-1:1];
-//}}}
 
-//=== bar ==={{{
+//=== bar ===
 generate
     if(BUS_PROPERTY_BAR) begin: bar_gen
         iommu_acd_mtlb_ready_mux #(
-        /*parameter  */ .NUM    (2          ) // = 2
+        .NUM                        (2          ) // = 2
         ) U_bar_dmux(
-        /*input  logic                  */  .clk        (clk            ),
-        /*input  logic                  */  .rstn       (rstn           ),
-        /*input  logic                  */  .valid_i    (q2m_valid_i    ),
-        /*output logic                  */  .ready_o    (q2m_ready_o    ),
-        /*output logic [NUM-1:0]        */  .valid_o    (bar_out_valid  ),
-        /*input  logic [NUM-1:0]        */  .ready_i    (bar_out_ready  )
+        .clk                        (clk            ),
+        .rstn                       (rstn           ),
+        .valid_i                    (q2m_valid_i    ),
+        .ready_o                    (q2m_ready_o    ),
+        .valid_o                    (bar_out_valid  ),
+        .ready_i                    (bar_out_ready  )
         );
         assign bar_out_ready[1] = ~bar_out_valid[1] ? 1'b0 : mst_aw_regslice_in_ready;
         assign bar_out_ready[0] = ~bar_out_valid[0] ? 1'b0 : mst_ar_regslice_in_ready;
@@ -633,10 +573,8 @@ generate
         assign bar_out_ready= 'd0;
     end
 endgenerate
-//}}}
 
 endmodule
-//}}}
 
 
 

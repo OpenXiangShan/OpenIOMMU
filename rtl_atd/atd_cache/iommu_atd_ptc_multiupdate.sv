@@ -24,7 +24,7 @@ module iommu_atd_ptc_multiupdate #(
 )(
     input  logic                                        clk,
     input  logic                                        rstn,
-    //
+
     input  logic                                        update_req_valid_i,
     output logic                                        update_req_ready_o,
     input  logic [TLB_QIDX_WIDTH-1:0]                   update_req_idx_i,
@@ -39,20 +39,20 @@ module iommu_atd_ptc_multiupdate #(
     input  logic                                        update_req_sxl_i,
     output logic                                        update_ack_valid_o,
     output logic [TLB_QIDX_WIDTH-1:0]                   update_ack_idx_o,
-    //
+
     output logic                                        tc_update_req_valid_o,
     input  logic                                        tc_update_req_ready_i,
     output UPDATE_REQ_TYPE                              tc_update_req_o,
     input  logic                                        tc_update_ack_valid_i,
     input  UPDATE_REQ_TYPE                              tc_update_ack_i,
-    //
+
     input  logic                                        tc_ram_initial_done_i,
-    //
+
     input  logic                                        csr_fctl_gxl_i,
-    //
+
     input  logic                                        spare_in
 );
-//=== Declare === {{{
+//=== Declare ===
     localparam S_IDLE                                   = 2'b00;
     localparam S_REQ                                    = 2'b10;
 
@@ -109,10 +109,9 @@ module iommu_atd_ptc_multiupdate #(
 
     logic [63:12]                                       update_req_addr_muxed;
 
-//}}}
 
-//=== Main Code === {{{
-//=== pte extract {{{
+//=== Main Code ===
+//=== pte extract
 generate
     if(CACHE_TYPE==0) begin : s2_update_pte_positioin_gen
         assign update_req_gpa_i    = update_req_va_i;
@@ -219,18 +218,16 @@ endgenerate
 
     assign tc_update_req_valid  = tc_ram_initial_done_i & update_req_valid_i;
     assign update_req_ready_o   = tc_ram_initial_done_i & (cs==S_IDLE) & (~update_ack_entry_full);
-//}}}
 
-//=== FSM Stage 1 {{{
+//=== FSM Stage 1
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             cs <= S_IDLE;
         else
             cs <= ns;
     end
-//}}}
 
-//=== FSM Stage 2 {{{
+//=== FSM Stage 2
     always@(*) begin
         ns = cs;
         case(cs)
@@ -256,10 +253,9 @@ endgenerate
         default: ns = cs;
         endcase
     end
-//}}}
 
-//=== FSM Stage 3 {{{
-//=== pte_idx {{{
+//=== FSM Stage 3
+//=== pte_idx
     assign curr_update_req_accepted = tc_update_req_valid_o & tc_update_req_ready_i;
 
     iommu_atd_ptc_multiupdate_firstidxcal U_first_update_req_idx(update_pte_valid, first_update_req_idx);
@@ -293,9 +289,8 @@ endgenerate
                 curr_update_req_idx <= curr_update_req_idx;
         end
     end
-//}}}
 
-//=== tc_update_req out {{{
+//=== tc_update_req out
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             tc_update_req_valid_o <= 1'b0;
@@ -374,9 +369,8 @@ generate
         end
     end
 endgenerate
-//}}}
 
-//=== tc_update_req accept monitor {{{
+//=== tc_update_req accept monitor
 genvar k;
 generate
     for(k=0; k<8; k++) begin : update_req_accept_gen
@@ -400,9 +394,8 @@ generate
         end
     end
 endgenerate
-//}}}
 
-//=== tc_update_ack monitor and update_ack out gen {{{
+//=== tc_update_ack monitor and update_ack out gen
     assign update_ack_entry_full = &update_ack_entry_valid;
 
 genvar m;
@@ -466,35 +459,32 @@ generate
 endgenerate
     
     iommu_acd_bus_handler_trans_arb #(
-    /*parameter    */               .ARB_TYPE            (0                          ),   //= 0,
-    /*parameter    */               .REQ_NUM             (CABIN_UPD_NUM              ),   //= 2,
-    /*parameter type            */ .DATA_TYPE           (logic [TLB_QIDX_WIDTH-1:0] ),   //= logic,
-    /*parameter    */               .AXIVLDRDY           (1                          )    //= 1
+    .ARB_TYPE            (0                          ),   //= 0,
+    .REQ_NUM             (CABIN_UPD_NUM              ),   //= 2,
+    .DATA_TYPE           (logic [TLB_QIDX_WIDTH-1:0] ),   //= logic,
+    .AXIVLDRDY           (1                          )    //= 1
     ) U_update_ack_arb(
-    /*input  logic                                  */  .clk                        (clk                        ),
-    /*input  logic                                  */  .rstn                       (rstn                       ),
-    /*input  logic [REQ_NUM-1:0]                    */  .req_i                      (update_ack_entry_out_valid ),
-    /*input  logic [REQ_NUM-1:0]                    */  .req_prior_i                ({CABIN_UPD_NUM{1'b0}}      ),
-    /*input  DATA_TYPE [REQ_NUM-1:0]                */  .data_i                     (update_ack_entry_out_idx   ),
-    /*output logic [REQ_NUM-1:0]                    */  .gnt_o                      (update_ack_entry_outsel    ),
-    /*output logic                                  */  .req_o                      (update_ack_valid_o         ),
-    /*output DATA_TYPE                              */  .data_o                     (update_ack_idx_o           ),
-    /*input  logic                                  */  .gnt_i                      (1'b1                       ) 
+    .clk                        (clk                        ),
+    .rstn                       (rstn                       ),
+    .req_i                      (update_ack_entry_out_valid ),
+    .req_prior_i                ({CABIN_UPD_NUM{1'b0}}      ),
+    .data_i                     (update_ack_entry_out_idx   ),
+    .gnt_o                      (update_ack_entry_outsel    ),
+    .req_o                      (update_ack_valid_o         ),
+    .data_o                     (update_ack_idx_o           ),
+    .gnt_i                      (1'b1                       ) 
     );
 
 
 
-//}}}
 
-//}}}
 
-//}}}
 
 endmodule
 
 
 
-module iommu_atd_ptc_multiupdate_ptecheck #( //{{{
+module iommu_atd_ptc_multiupdate_ptecheck #(
     parameter  CACHE_TYPE                  = 0, //0:S1PTC 1:S2PTC
     parameter  SPARE_PARAM                 = 0
 )(
@@ -514,7 +504,7 @@ module iommu_atd_ptc_multiupdate_ptecheck #( //{{{
 //        end
 //    endgenerate
 
-endmodule //}}}
+endmodule
 
 
 

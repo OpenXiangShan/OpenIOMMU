@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_atd_ptc_micro_tlb #( //{{{
+module iommu_atd_ptc_micro_tlb #(
     parameter   CACHE_TYPE                  = 0, // 0:S2PTC, 1:S1PTC
     parameter   TLB_QIDX_WIDTH              = iommu_atd_cache_pkg::S2PTC_TLB_QIDX_WIDTH,
     parameter type          INVALID_REQ_TYPE            = iommu_atd_cache_pkg::INVALID_REQ_TYPE,
@@ -59,11 +59,10 @@ module iommu_atd_ptc_micro_tlb #( //{{{
     input  logic                                        csr_fctl_gxl_i,
     input  logic                                        multi_hit_check_i,
     output logic                                        multi_hit_fault_o,
-    //                                                  
+
     input  logic                                        spare_i
-//}}}                                                   
 );                                                      
-//=== Declare {{{                                       
+//=== Declare
     logic            [MICRO_TLB_DEPTH-1:0]              entry_lookup_req_valid_i;
     LOOKUP_REQ_TYPE  [MICRO_TLB_DEPTH-1:0]              entry_lookup_req_i      ;
     logic            [MICRO_TLB_DEPTH-1:0]              entry_lookup_ack_valid_o;
@@ -118,10 +117,9 @@ module iommu_atd_ptc_micro_tlb #( //{{{
     MICROTLB_INV_TAG_TYPE                                           mtlb_refill_itag_ori;
     MICROTLB_CONTENT_TYPE                                           mtlb_refill_content_ori;
 
-//}}}
 
 //=== Main Code
-//=== UPDATE {{{
+//=== UPDATE
     assign update_req_muxed =   mtlb_update_req_valid_i ? mtlb_update_req_i :
                                 update_req_valid_i      ? update_req_i      : 'd0;
 
@@ -241,34 +239,33 @@ genvar ss;
 generate
     for(ss=0; ss<MICRO_TLB_DEPTH; ss++) begin : entry_updte_gen
         iommu_atd_ptc_micro_tlb_entry_update_wrap #(
-        /*parameter type         */ .CACHE_TYPE         (CACHE_TYPE             ), // = 0, 0:DDTC, 1:PDTC
-        /*parameter type         */ .UPDATE_REQ_TYPE    (UPDATE_REQ_TYPE        ), // = logic,
-        /*parameter type         */ .TAG_TYPE           (MICROTLB_TAG_TYPE      ), // = logic,
-        /*parameter type         */ .CONTENT_TYPE       (MICROTLB_CONTENT_TYPE  ), // = logic,
-        /*parameter type         */ .INV_TAG_TYPE       (MICROTLB_INV_TAG_TYPE  ), // = logic,
-        /*parameter  */ .IDX_WIDTH          (MICRO_TLB_IDX_WIDTH    )  //= 3,
+        .CACHE_TYPE         (CACHE_TYPE             ), // = 0, 0:DDTC, 1:PDTC
+        .UPDATE_REQ_TYPE    (UPDATE_REQ_TYPE        ), // = logic,
+        .TAG_TYPE           (MICROTLB_TAG_TYPE      ), // = logic,
+        .CONTENT_TYPE       (MICROTLB_CONTENT_TYPE  ), // = logic,
+        .INV_TAG_TYPE       (MICROTLB_INV_TAG_TYPE  ), // = logic,
+        .IDX_WIDTH          (MICRO_TLB_IDX_WIDTH    )  //= 3,
         ) U_entry_updte(
-        /*input  TAG_TYPE                            */ .hit_tag_i              (entry_hit_tag_o                    [ss]),
-        /*input  INV_TAG_TYPE                        */ .inv_tag_i              (entry_inv_tag_o                    [ss]),
-        /*input  CONTENT_TYPE                        */ .content_i              (entry_content_o                    [ss]),
+        .hit_tag_i              (entry_hit_tag_o                    [ss]),
+        .inv_tag_i              (entry_inv_tag_o                    [ss]),
+        .content_i              (entry_content_o                    [ss]),
 //        /*input  logic                               */ .update_req_valid_i ((mtlb_update_req_valid_i & mtlb_update_req_ready_o) | (update_req_valid_i & update_inv_ready_o)),
-        /*input  logic                               */ .update_req_valid_i     (mtlb_update_req_valid_i | update_req_valid_i),
-        /*input  UPDATE_REQ_TYPE                     */ .update_req_i           (update_req_muxed                       ),
-        /*input  logic [DEPTH-1:0]                   */ .valid_i                (entry_valid_o                          ),
-        /*input  logic [IDX_WIDTH-1:0]               */ .tag_i                  (MICRO_TLB_IDX_WIDTH'(ss)               ),
-        /*input  logic [DEPTH-1:0]                   */ .plru_idx_i             (plru_idx_lvl_masked                    ),
-        /*output logic                               */ .update_o               (entry_update_req_valid_i           [ss]),
-        /*output logic                               */ .update_req_hit_o       (entry_update_req_hit_o             [ss]),
-        /*input  logic [DEPTH-1:0]                   */ .update_req_hit_list_i  (entry_update_req_hit_o_lvl_masked      ),
-        /*input  logic                               */ .csr_fctl_gxl_i         (csr_fctl_gxl_i                         ),
-        /*input  logic                               */ .spare_in               (1'b0                                   ) 
+        .update_req_valid_i     (mtlb_update_req_valid_i | update_req_valid_i),
+        .update_req_i           (update_req_muxed                       ),
+        .valid_i                (entry_valid_o                          ),
+        .tag_i                  (MICRO_TLB_IDX_WIDTH'(ss)               ),
+        .plru_idx_i             (plru_idx_lvl_masked                    ),
+        .update_o               (entry_update_req_valid_i           [ss]),
+        .update_req_hit_o       (entry_update_req_hit_o             [ss]),
+        .update_req_hit_list_i  (entry_update_req_hit_o_lvl_masked      ),
+        .csr_fctl_gxl_i         (csr_fctl_gxl_i                         ),
+        .spare_in               (1'b0                                   ) 
         );
     end
 endgenerate
 
-//}}}
 
-//=== ready {{{
+//=== ready
     // microTLB active priority in decreasing order: MTLB_UPDATE, UPD_INV, LOOKUP
     // external control logic should guarantee that UPD_REQ and INV_REQ never at the same cycle, and the priority control for UPD&INV is outside microTLB
     assign update_inv_ready_o = mtlb_update_req_valid_i ? 1'b0 : 
@@ -280,9 +277,8 @@ endgenerate
     assign all_entry_valid = &entry_valid_o;
     assign entry_update_req_ready = all_entry_valid ? mtlb_refill_req_ready_i : 1'b1;
     assign mtlb_update_req_ready_o= entry_update_req_ready;
-//}}}
 
-//=== mtlb refill {{{
+//=== mtlb refill
     assign mtlb_refill_req_valid_o = all_entry_valid & (|entry_update_req_valid_i);
 //genvar rfil;
 //generate
@@ -344,18 +340,16 @@ generate
         assign mtlb_refill_req_o.V                  = mtlb_refill_content_or_t.V;
     end
 endgenerate
-//}}}
 
-//=== multi_hit {{{
+//=== multi_hit
     assign lu_hit_masked = lu_hit_list & entry_lookup_ack_valid_o;
     iommu_multi_bit_1_check#(MICRO_TLB_DEPTH) U_multi_hit_check(.din(lu_hit_masked), .ok(multi_hit_flag));
 // just store lvl0 by now    // in DDTC/PDTC may hit multi lvl entry, so no multi_fault gen anymore
 // just store lvl0 by now    //    assign multi_hit_fault_o = multi_hit_check_i ? multi_hit_flag : 0;
 // just store lvl0 by now        assign multi_hit_fault_o = 'd0;
     assign multi_hit_fault_o = multi_hit_check_i ? multi_hit_flag : 'd0;
-//}}}
 
-//=== LOOKUP_ACK & MAIN_TLB_LOOKUP{{{
+//=== LOOKUP_ACK & MAIN_TLB_LOOKUP
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             lookup_req_ff <= 'd0;
@@ -463,7 +457,6 @@ endgenerate
     assign mtlb_lookup_req_o        = lookup_req_ff;
 
     assign lookup_ack_ready         = mtlb_lookup_req_valid_o ? mtlb_lookup_req_ready_i : lookup_ack_ready_i;
-//}}}
 
 //=== {{{ entry inst
 genvar i;
@@ -478,47 +471,45 @@ generate
         assign lu_hit_list              [i] = entry_lookup_ack_o[i].hit  ;
 
         iommu_atd_ptc_micro_tlb_entry #(
-        /*parameter  */ .CACHE_TYPE                 (CACHE_TYPE                 ), // = 0, // 0:S2PTC, 1:S1PTC
-        /*parameter type         */ .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_atd_cache_pkg::INVALID_REQ_TYPE,
-        /*parameter type         */ .LOOKUP_REQ_TYPE            (LOOKUP_REQ_TYPE            ), // = iommu_atd_cache_pkg::s2ptc_lookup_req_t,
-        /*parameter type         */ .LOOKUP_ACK_TYPE            (LOOKUP_ACK_TYPE            ), // = iommu_atd_cache_pkg::s2ptc_lookup_ack_t,
-        /*parameter type         */ .UPDATE_REQ_TYPE            (UPDATE_REQ_TYPE            ), // = iommu_atd_cache_pkg::s2ptc_update_req_t,
-        /*parameter type         */ .TAG_TYPE                   (MICROTLB_TAG_TYPE          ), // = iommu_atd_cache_pkg::s2ptc_microtlb_tag_t,
-        /*parameter type         */ .CONTENT_TYPE               (MICROTLB_CONTENT_TYPE      ), // = iommu_atd_cache_pkg::s2ptc_microtlb_content_t,
-        /*parameter type         */ .INV_TAG_TYPE               (MICROTLB_INV_TAG_TYPE      ), // = iommu_atd_cache_pkg::s2ptc_microtlb_inv_tag_t,
-        /*parameter  */ .SPARE_PARAM                (0                          )  // = 0
+        .CACHE_TYPE                 (CACHE_TYPE                 ), // = 0, // 0:S2PTC, 1:S1PTC
+        .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_atd_cache_pkg::INVALID_REQ_TYPE,
+        .LOOKUP_REQ_TYPE            (LOOKUP_REQ_TYPE            ), // = iommu_atd_cache_pkg::s2ptc_lookup_req_t,
+        .LOOKUP_ACK_TYPE            (LOOKUP_ACK_TYPE            ), // = iommu_atd_cache_pkg::s2ptc_lookup_ack_t,
+        .UPDATE_REQ_TYPE            (UPDATE_REQ_TYPE            ), // = iommu_atd_cache_pkg::s2ptc_update_req_t,
+        .TAG_TYPE                   (MICROTLB_TAG_TYPE          ), // = iommu_atd_cache_pkg::s2ptc_microtlb_tag_t,
+        .CONTENT_TYPE               (MICROTLB_CONTENT_TYPE      ), // = iommu_atd_cache_pkg::s2ptc_microtlb_content_t,
+        .INV_TAG_TYPE               (MICROTLB_INV_TAG_TYPE      ), // = iommu_atd_cache_pkg::s2ptc_microtlb_inv_tag_t,
+        .SPARE_PARAM                (0                          )  // = 0
         ) u_micro_tlb_entry(                                                                
-        /*input  logic                                       */ .clk                        (clk                            ),
-        /*input  logic                                       */ .rstn                       (rstn                           ),
-        /*input  logic                                       */ .lookup_req_valid_i         (entry_lookup_req_valid_i    [i]),
-        /*input  LOOKUP_REQ_TYPE                             */ .lookup_req_i               (entry_lookup_req_i          [i]),
-        /*output logic                                       */ .lookup_ack_valid_o         (entry_lookup_ack_valid_o    [i]),
-        /*input  logic                                       */ .lookup_ack_ready_i         (entry_lookup_ack_ready_i    [i]),
-        /*output LOOKUP_ACK_TYPE                             */ .lookup_ack_o               (entry_lookup_ack_o          [i]),
-        /*input  logic                                       */ .update_req_valid_i         (entry_update_req_valid_i    [i] & entry_update_req_ready),
-        /*input  UPDATE_REQ_TYPE                             */ .update_req_i               (entry_update_req_i          [i]),
-        /*input  logic                                       */ .inv_req_valid_i            (entry_inv_req_valid_i       [i]),
-        /*input  INVALID_REQ_TYPE                            */ .inv_req_i                  (entry_inv_req_i             [i]),
-        /*output logic                                       */ .valid_o                    (entry_valid_o               [i]),
-        /*output TAG_TYPE                                    */ .hit_tag_o                  (entry_hit_tag_o             [i]),
-        /*output INV_TAG_TYPE                                */ .inv_tag_o                  (entry_inv_tag_o             [i]),
-        /*output CONTENT_TYPE                                */ .content_o                  (entry_content_o             [i]),
-        /*input  logic                                       */ .csr_fctl_gxl_i             (csr_fctl_gxl_i                 ),
-        /*input  logic                                       */ .spare_i                    (1'b0                           ) 
+        .clk                        (clk                            ),
+        .rstn                       (rstn                           ),
+        .lookup_req_valid_i         (entry_lookup_req_valid_i    [i]),
+        .lookup_req_i               (entry_lookup_req_i          [i]),
+        .lookup_ack_valid_o         (entry_lookup_ack_valid_o    [i]),
+        .lookup_ack_ready_i         (entry_lookup_ack_ready_i    [i]),
+        .lookup_ack_o               (entry_lookup_ack_o          [i]),
+        .update_req_valid_i         (entry_update_req_valid_i    [i] & entry_update_req_ready),
+        .update_req_i               (entry_update_req_i          [i]),
+        .inv_req_valid_i            (entry_inv_req_valid_i       [i]),
+        .inv_req_i                  (entry_inv_req_i             [i]),
+        .valid_o                    (entry_valid_o               [i]),
+        .hit_tag_o                  (entry_hit_tag_o             [i]),
+        .inv_tag_o                  (entry_inv_tag_o             [i]),
+        .content_o                  (entry_content_o             [i]),
+        .csr_fctl_gxl_i             (csr_fctl_gxl_i                 ),
+        .spare_i                    (1'b0                           ) 
         );
     end
 endgenerate
-//}}}
 
 endmodule
-//}}}
 
 
 
-////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////
 // iommu_atd_ptc_micro_tlb_entry
-////////////////////////////////////////////////////////////
-module iommu_atd_ptc_micro_tlb_entry #( //{{{
+//////////////////////////////////////////////////////////
+module iommu_atd_ptc_micro_tlb_entry #(
 //{{{ PARAM
     parameter   CACHE_TYPE                  = 0, // 0:S2PTC, 1:S1PTC
     parameter type          INVALID_REQ_TYPE            = iommu_atd_cache_pkg::INVALID_REQ_TYPE,
@@ -529,7 +520,6 @@ module iommu_atd_ptc_micro_tlb_entry #( //{{{
     parameter type          CONTENT_TYPE                = iommu_atd_cache_pkg::s2ptc_microtlb_content_t,
     parameter type          INV_TAG_TYPE                = iommu_atd_cache_pkg::s2ptc_microtlb_inv_tag_t,
     parameter   SPARE_PARAM                 = 0     
-//}}}
 )(
 //{{{ IO                                                
     input  logic                                        clk                 ,
@@ -547,17 +537,16 @@ module iommu_atd_ptc_micro_tlb_entry #( //{{{
     // INV                                              
     input  logic                                        inv_req_valid_i     ,
     input  INVALID_REQ_TYPE                             inv_req_i           ,
-    //                                                  
+
     output logic                                        valid_o             ,
     output TAG_TYPE                                     hit_tag_o           ,
     output INV_TAG_TYPE                                 inv_tag_o           ,
     output CONTENT_TYPE                                 content_o           ,
-    //
+
     input  logic                                        csr_fctl_gxl_i      ,
     input  logic                                        spare_i              
-//}}}                                                   
 );
-//=== Declare === {{{
+//=== Declare ===
     logic                                               gv_i;
     logic [15:0]                                        gscid_i;
     logic [19:0]                                        pscid_i;
@@ -569,10 +558,9 @@ module iommu_atd_ptc_micro_tlb_entry #( //{{{
     CONTENT_TYPE                                        content;
 
     logic                                               tag_hit, inv_hit;
-//}}}
 
-//=== Main Code === {{{
-//=== {{{
+//=== Main Code ===
+//===
     assign valid_o                      = valid;
     assign hit_tag_o                    = hit_tag;
     assign inv_tag_o                    = inv_tag;
@@ -589,51 +577,50 @@ endgenerate
 
     assign gscid_i                      = lookup_req_i.gscid;
     assign addr_i                       = lookup_req_i.addr;
-//}}}
 
-//=== LOOKUP {{{
+//=== LOOKUP
 generate
     if(CACHE_TYPE==0) begin : s2ptc_tag_hit_gen
         assign pscid_i = 'd0;
         iommu_atd_ptc_micro_tlb_tag_hit #(
-        /*parameter  */ .CACHE_TYPE (CACHE_TYPE                 )
+        .CACHE_TYPE (CACHE_TYPE                 )
         ) U_tag_hit(
-        /*input  logic                      */  .gv_i                       (gv_i                       ),
-        /*input  logic [15:0]               */  .gscid_i                    (gscid_i                    ),
-        /*input  logic [19:0]               */  .pscid_i                    (pscid_i                    ),
-        /*input  logic [63:12]              */  .addr_i                     (addr_i                     ),
-        /*input  logic                      */  .valid_i                    (valid_o                    ),
-        /*input  logic                      */  .hit_tag_gv                 (1'b1                       ),
-        /*input  logic [15:0]               */  .hit_tag_gscid              (hit_tag.gscid              ),
-        /*input  logic [19:0]               */  .hit_tag_pscid              (20'd0                      ),
-        /*input  logic [63:12]              */  .hit_tag_addr               (hit_tag.addr               ),
-        /*input  logic                      */  .hit_tag_sxl                (1'b0                       ),
-        /*input  logic                      */  .csr_gxl                    (csr_fctl_gxl_i             ),
-        /*input  logic [2:0]                */  .content_lvl                (content.lvl                ),
-        /*input  logic                      */  .content_n                  (content.N                  ),
-        /*output logic                      */  .tag_hit                    (tag_hit                    )
+        .gv_i                       (gv_i                       ),
+        .gscid_i                    (gscid_i                    ),
+        .pscid_i                    (pscid_i                    ),
+        .addr_i                     (addr_i                     ),
+        .valid_i                    (valid_o                    ),
+        .hit_tag_gv                 (1'b1                       ),
+        .hit_tag_gscid              (hit_tag.gscid              ),
+        .hit_tag_pscid              (20'd0                      ),
+        .hit_tag_addr               (hit_tag.addr               ),
+        .hit_tag_sxl                (1'b0                       ),
+        .csr_gxl                    (csr_fctl_gxl_i             ),
+        .content_lvl                (content.lvl                ),
+        .content_n                  (content.N                  ),
+        .tag_hit                    (tag_hit                    )
 
         );
     end
     else begin : s1ptc_tag_hit_gen
         assign pscid_i = lookup_req_i.pscid;
         iommu_atd_ptc_micro_tlb_tag_hit #(
-        /*parameter  */ .CACHE_TYPE (CACHE_TYPE                 )
+        .CACHE_TYPE (CACHE_TYPE                 )
         ) U_tag_hit(
-        /*input  logic                      */  .gv_i                       (gv_i                       ),
-        /*input  logic [15:0]               */  .gscid_i                    (gscid_i                    ),
-        /*input  logic [19:0]               */  .pscid_i                    (pscid_i                    ),
-        /*input  logic [63:12]              */  .addr_i                     (addr_i                     ),
-        /*input  logic                      */  .valid_i                    (valid_o                    ),
-        /*input  logic                      */  .hit_tag_gv                 (hit_tag.gv                 ),
-        /*input  logic [15:0]               */  .hit_tag_gscid              (hit_tag.gscid              ),
-        /*input  logic [19:0]               */  .hit_tag_pscid              (hit_tag.pscid              ),
-        /*input  logic [63:12]              */  .hit_tag_addr               (hit_tag.addr               ),
-        /*input  logic                      */  .hit_tag_sxl                (hit_tag.sxl                ),
-        /*input  logic                      */  .csr_gxl                    (csr_fctl_gxl_i             ),
-        /*input  logic [2:0]                */  .content_lvl                (content.lvl                ),
-        /*input  logic                      */  .content_n                  (content.N                  ),
-        /*output logic                      */  .tag_hit                    (tag_hit                    )
+        .gv_i                       (gv_i                       ),
+        .gscid_i                    (gscid_i                    ),
+        .pscid_i                    (pscid_i                    ),
+        .addr_i                     (addr_i                     ),
+        .valid_i                    (valid_o                    ),
+        .hit_tag_gv                 (hit_tag.gv                 ),
+        .hit_tag_gscid              (hit_tag.gscid              ),
+        .hit_tag_pscid              (hit_tag.pscid              ),
+        .hit_tag_addr               (hit_tag.addr               ),
+        .hit_tag_sxl                (hit_tag.sxl                ),
+        .csr_gxl                    (csr_fctl_gxl_i             ),
+        .content_lvl                (content.lvl                ),
+        .content_n                  (content.N                  ),
+        .tag_hit                    (tag_hit                    )
         );
     end
 endgenerate
@@ -714,52 +701,51 @@ generate
         end
     end
 endgenerate
-//}}}
 
-//=== UPDATE & INV {{{
+//=== UPDATE & INV
 generate
     if(CACHE_TYPE==0) begin : s2ptc_inv_hit_gen
         iommu_atd_ptc_micro_tlb_inv_hit #(
-        /*parameter  */ .CACHE_TYPE                 (CACHE_TYPE                 ), // = 0, // 0:DDTC, 1:PDTC
-        /*parameter type         */ .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_atd_cache_pkg::INVVALID_REQ_TYPE,
-        /*parameter  */ .SPARE_PARAM                (0                          )  // = 0,
+        .CACHE_TYPE                 (CACHE_TYPE                 ), // = 0, // 0:DDTC, 1:PDTC
+        .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_atd_cache_pkg::INVVALID_REQ_TYPE,
+        .SPARE_PARAM                (0                          )  // = 0,
         ) U_inv_hit(
-        /*input  logic                                      */  .inv_req_valid_i            (inv_req_valid_i    ),
-        /*input  INVALID_REQ_TYPE                           */  .inv_req_i                  (inv_req_i          ),
-        /*input  logic                                      */  .hit_tag_gv                 (1'b1               ),
-        /*input  logic [15:0]                               */  .hit_tag_gscid              (hit_tag.gscid      ),
-        /*input  logic [19:0]                               */  .hit_tag_pscid              (20'd0              ),
-        /*input  logic [63:12]                              */  .hit_tag_addr               (hit_tag.addr       ),
-        /*input  logic                                      */  .hit_tag_sxl                (1'b0               ),
-        /*input  logic                                      */  .csr_gxl                    (csr_fctl_gxl_i     ),
-        /*input  logic [2:0]                                */  .content_lvl                (content.lvl        ),
-        /*input  logic                                      */  .content_g                  (1'b0               ),
-        /*input  logic                                      */  .content_leaf               (content.PERM[0] | content.PERM[2]),
-        /*input  logic                                      */  .content_n                  (content.N          ),
-        /*output logic                                      */  .inv_hit                    (inv_hit            ),
-        /*input  logic                                      */  .spare_in                   (1'b0               )
+        .inv_req_valid_i            (inv_req_valid_i    ),
+        .inv_req_i                  (inv_req_i          ),
+        .hit_tag_gv                 (1'b1               ),
+        .hit_tag_gscid              (hit_tag.gscid      ),
+        .hit_tag_pscid              (20'd0              ),
+        .hit_tag_addr               (hit_tag.addr       ),
+        .hit_tag_sxl                (1'b0               ),
+        .csr_gxl                    (csr_fctl_gxl_i     ),
+        .content_lvl                (content.lvl        ),
+        .content_g                  (1'b0               ),
+        .content_leaf               (content.PERM[0] | content.PERM[2]),
+        .content_n                  (content.N          ),
+        .inv_hit                    (inv_hit            ),
+        .spare_in                   (1'b0               )
         );
     end
     else begin : s1ptc_inv_hit_gen
         iommu_atd_ptc_micro_tlb_inv_hit #(
-        /*parameter  */ .CACHE_TYPE                 (CACHE_TYPE                 ), // = 0, // 0:DDTC, 1:PDTC
-        /*parameter type         */ .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_atd_cache_pkg::INVVALID_REQ_TYPE,
-        /*parameter  */ .SPARE_PARAM                (0                          )  // = 0,
+        .CACHE_TYPE                 (CACHE_TYPE                 ), // = 0, // 0:DDTC, 1:PDTC
+        .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_atd_cache_pkg::INVVALID_REQ_TYPE,
+        .SPARE_PARAM                (0                          )  // = 0,
         ) U_inv_hit(
-        /*input  logic                                      */  .inv_req_valid_i            (inv_req_valid_i    ),
-        /*input  INVALID_REQ_TYPE                           */  .inv_req_i                  (inv_req_i          ),
-        /*input  logic                                      */  .hit_tag_gv                 (hit_tag.gv         ),
-        /*input  logic [15:0]                               */  .hit_tag_gscid              (hit_tag.gscid      ),
-        /*input  logic [19:0]                               */  .hit_tag_pscid              (hit_tag.pscid      ),
-        /*input  logic [63:12]                              */  .hit_tag_addr               (hit_tag.addr       ),
-        /*input  logic                                      */  .hit_tag_sxl                (hit_tag.sxl        ),
-        /*input  logic                                      */  .csr_gxl                    (csr_fctl_gxl_i     ),
-        /*input  logic [2:0]                                */  .content_lvl                (content.lvl        ),
-        /*input  logic                                      */  .content_n                  (content.N          ),
-        /*input  logic                                      */  .content_g                  (content.PERM[4]    ),
-        /*input  logic                                      */  .content_leaf               (content.PERM[0] | content.PERM[2]),
-        /*output logic                                      */  .inv_hit                    (inv_hit            ),
-        /*input  logic                                      */  .spare_in                   (1'b0               )
+        .inv_req_valid_i            (inv_req_valid_i    ),
+        .inv_req_i                  (inv_req_i          ),
+        .hit_tag_gv                 (hit_tag.gv         ),
+        .hit_tag_gscid              (hit_tag.gscid      ),
+        .hit_tag_pscid              (hit_tag.pscid      ),
+        .hit_tag_addr               (hit_tag.addr       ),
+        .hit_tag_sxl                (hit_tag.sxl        ),
+        .csr_gxl                    (csr_fctl_gxl_i     ),
+        .content_lvl                (content.lvl        ),
+        .content_n                  (content.N          ),
+        .content_g                  (content.PERM[4]    ),
+        .content_leaf               (content.PERM[0] | content.PERM[2]),
+        .inv_hit                    (inv_hit            ),
+        .spare_in                   (1'b0               )
         );
     end
 endgenerate
@@ -832,12 +818,9 @@ generate
         end
     end
 endgenerate
-//}}}
 
-//}}}
 
 endmodule
-//}}}
 
 
 

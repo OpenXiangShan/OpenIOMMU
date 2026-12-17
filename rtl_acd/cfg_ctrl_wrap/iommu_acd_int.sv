@@ -16,7 +16,6 @@
 module iommu_acd_int import iommu_acd_pkg::*; #(
     parameter   SPARE_PARAM     = 0
 )(
-//{{{ IO
     input  logic                            clk,
     input  logic                            rstn,
     // CFG
@@ -29,18 +28,16 @@ module iommu_acd_int import iommu_acd_pkg::*; #(
     output logic                            msg_nlast_o,
     //
     input  logic                            spare_in
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
     localparam S_IDLE = 1'b0;
     localparam S_SEND = 1'b1;
     logic [59:0]                            interrupt_tmp_status;
     //logic [59:0]                            interrupt_send_req;
 
     logic                                   cs,ns;
-//}}}
 
-//=== Main Code === {{{
+//=== Main Code ===
 genvar i;
 generate
     assign interrupt_tmp_status[0] = 1'b0;
@@ -89,18 +86,6 @@ generate
     end
 endgenerate
 
-//    always@(posedge clk or negedge rstn) begin
-//        if(~rstn)
-//            msg_nvalid_o <= 1'b0;
-//        else begin
-//            if(msg_nvalid_o & ~msg_nready_i)
-//                msg_nvalid_o <= 1'b1;
-//            else if(|interrupt_send_req)
-//                msg_nvalid_o <= 1'b1;
-//            else
-//                msg_nvalid_o <= 1'b0;
-//        end
-//    end
 
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
@@ -146,5 +131,4 @@ endgenerate
     end
     assign msg_nlast_o  = 1'b1;
 
-//}}}
 endmodule

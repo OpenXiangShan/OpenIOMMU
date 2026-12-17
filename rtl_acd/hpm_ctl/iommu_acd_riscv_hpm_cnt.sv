@@ -16,7 +16,6 @@
 module iommu_acd_riscv_hpm_cnt #(
     parameter   EVTIN_NUM               = 2
 )(
-//{{{ IO
     input  logic                                    clk,
     input  logic                                    rstn,
     // CSR                                          
@@ -35,10 +34,9 @@ module iommu_acd_riscv_hpm_cnt #(
     // event                                        
     input  iommu_acd_pkg::RISCV_HPMEVT_TYPE         riscv_hpmevt_intf_i[EVTIN_NUM-1:0],
     //                                              
-    input  logic                                    spare_in
-//}}}                                               
+    input  logic                                    spare_in                                        
 );                                                  
-//{{{ Declare                                       
+                                    
     logic [19:0]                                    pid_pscid_masked;
     logic [23:0]                                    did_gscid_masked;
     logic [19:0]                                    pid_masked[EVTIN_NUM-1:0];
@@ -59,9 +57,7 @@ module iommu_acd_riscv_hpm_cnt #(
 
     logic                                           inhibit;
     logic [63:0]                                    counter;
-//}}}
 
-//{{{ Main Code
     always@(*) begin
         pid_mask_bits = 20'hfffff;
         for(int unsigned i=20; i>0; i--) begin
@@ -156,5 +152,5 @@ endgenerate
                 of_o <= 1'b1;
         end
     end
-//}}}
+
 endmodule

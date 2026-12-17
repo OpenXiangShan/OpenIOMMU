@@ -21,7 +21,7 @@ module iommu_acd_t2c_if import iommu_acd_pkg::*; #(
     parameter   CTIF_USER_WIDTH     = 1,
     parameter   SPARE_PARAM         = 0
 )(
-//{{{ IO
+
     input  logic                                clk,
     input  logic                                rstn,
     // T2C
@@ -59,9 +59,8 @@ module iommu_acd_t2c_if import iommu_acd_pkg::*; #(
     output logic                                msg_connect_ack_got_o,
     //
     input  logic                                spare_in         
-//}}}
 );
-//=== Declare {{{
+//=== Declare
     localparam S_IDLE                           = 4'b0000;
     localparam S_WAIT_LAST                      = 4'b0001;
     localparam S_WAIT_FLAST                     = 4'b1000;
@@ -75,23 +74,21 @@ module iommu_acd_t2c_if import iommu_acd_pkg::*; #(
     logic [3:0]                                 msg_opcode;
     logic                                       connected;
     logic                                       msg_connect_ack_got;
-//}}}
 
-//=== MainCode {{{
+//=== MainCode
     assign msg_code = t2c_tdata_i[3:0];
     assign msg_opcode = t2c_tdata_i[7:4];
     assign connected = tc_if_is_connected_i;
 
-//=== FSM Stage1 {{{
+//=== FSM Stage1
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             cs <= S_IDLE;
         else
             cs <= ns;
     end
-//}}}
 
-//=== FSM Stage2 {{{
+//=== FSM Stage2
     always@(*) begin
         ns = cs;
         case(cs)
@@ -158,9 +155,8 @@ module iommu_acd_t2c_if import iommu_acd_pkg::*; #(
         default: ns = S_IDLE;
         endcase
     end
-//}}}
 
-//=== msg demux {{{
+//=== msg demux
     assign msg_pvalid_o = (cs==S_WAIT_PLAST | ns==S_WAIT_PLAST | (cs==S_IDLE & msg_code==MSGCODE_PTW_ACK))                                  ? t2c_tvalid_i : 1'b0;
     assign msg_ivalid_o = (cs==S_WAIT_ILAST | ns==S_WAIT_ILAST | (cs==S_IDLE & (msg_code==MSGCODE_INV_REQ | msg_code==MSGCODE_FENCE_REQ)))  ? t2c_tvalid_i : 1'b0;
     assign msg_fvalid_o = (cs==S_WAIT_FLAST | ns==S_WAIT_FLAST | (cs==S_IDLE & msg_code==MSGCODE_FAULT_ACK))                                ? t2c_tvalid_i : 1'b0;
@@ -194,8 +190,6 @@ assign t2c_tready_o = cs==S_IDLE        ?   (
                       cs==S_WAIT_LAST   ?   1'b1         :
                                             1'b1         ;
 
-//}}}
-
     assign msg_connect_ack_got = ~connected & t2c_tvalid_i & t2c_tready_o & t2c_tlast_i & (msg_code==MSGCODE_CONNECT_ACK) & (msg_opcode == 4'd1);
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
@@ -205,8 +199,6 @@ assign t2c_tready_o = cs==S_IDLE        ?   (
                 msg_connect_ack_got_o <= 1'b1;
         end
     end
-
-//}}}
 
 
 endmodule

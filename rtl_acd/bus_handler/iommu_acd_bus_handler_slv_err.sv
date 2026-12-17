@@ -27,7 +27,7 @@
 // next AW never input before current W.LAST
 //
 ///////////////////////////////////////////////////////////////////////////////////////////
-module iommu_acd_bus_handler_slv_err  #( //{{{
+module iommu_acd_bus_handler_slv_err  #( 
     parameter   BUS_INFLY_TOKEN_WIDTH   = 6,
     parameter   BUS_ADDR_WIDTH          = 64,
     parameter   BUS_DATA_WIDTH          = 128,
@@ -41,7 +41,7 @@ module iommu_acd_bus_handler_slv_err  #( //{{{
     parameter type          BUS_CH_R_TYPE           = iommu_acd_pkg::ch_r_t,
     parameter   SPARE_PARAM             = 0
 )(
-//{{{ IO
+
     input  logic                                    clk             ,
     input  logic                                    rstn            ,
     //
@@ -76,9 +76,8 @@ module iommu_acd_bus_handler_slv_err  #( //{{{
     output logic [BUS_INFLY_TOKEN_WIDTH-1:0]        slv_r_token_o   ,
     //
     input  logic                                    spare_in         
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
 //=== W fault, genenrate B resp
     localparam WS_IDLE              = 1'b0;
     localparam WS_RESP              = 1'b1;
@@ -89,9 +88,8 @@ module iommu_acd_bus_handler_slv_err  #( //{{{
     localparam RS_RESP              = 1'b1;
     logic                           rcs, rns;       // READ FSM: current_state and next_state
     logic [7:0]                     arlen;
-//}}}
 
-//=== B handle === {{{
+//=== B handle ===
     always@(posedge clk or negedge rstn) begin                  // FSM state update
         if(~rstn)
             wcs <= WS_IDLE;
@@ -142,9 +140,8 @@ module iommu_acd_bus_handler_slv_err  #( //{{{
             slv_bpayld_o.bresp <= 2'b11;
         end
     end
-//}}}
 
-//=== R handle === {{{
+//=== R handle ===
     always@(posedge clk or negedge rstn) begin                  // FSM update
         if(~rstn)
             rcs <= RS_IDLE;
@@ -216,10 +213,8 @@ module iommu_acd_bus_handler_slv_err  #( //{{{
     end
 
     assign slv_arready_o = (rcs == RS_IDLE);                    // can only handle one outstanding transaction
-//}}}
 
 endmodule
-//}}}
 
 
 

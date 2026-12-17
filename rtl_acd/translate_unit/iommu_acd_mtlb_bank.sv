@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_acd_mtlb_bank #( //{{{
+module iommu_acd_mtlb_bank #(
     parameter   BANK_TYPE                   = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
     parameter type          INVALID_REQ_TYPE            = iommu_acd_pkg::INVALID_REQ_TYPE,
     parameter type          LOOKUP_REQ_TYPE             = iommu_acd_pkg::lookup_req_t,
@@ -100,11 +100,10 @@ module iommu_acd_mtlb_bank #( //{{{
     input  logic                                                multi_hit_check_i,
     output logic                                                multi_hit_fault_o,
     output logic [1:0]                                          ecc_err_o,
-    //
+
     input  logic                                                spare_in
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
     typedef struct packed {
         logic [2:0]                                     typ; // 001: lkp, 010:upd, 100:inv
         logic [CABIN_LKP_NUM-1:0]                       lidx;
@@ -241,10 +240,9 @@ module iommu_acd_mtlb_bank #( //{{{
     logic [BANK_WAY_NUM-1:0] [1:0]                      mt1_dram_rdata_err_fifo;
 
     logic [1:0] [BANK_WAY_NUM-1:0]                      ecc_err_o_int;
-//}}}
 
-//=== MainCode === {{{
-//=== RAM out {{{
+//=== MainCode ===
+//=== RAM out
     assign tram_cs_o    = ~(&wr2_tram_cs_o) ? wr2_tram_cs_o     : rd0_tram_cs_o;  //rd0_tram_cs_o   & wr2_tram_cs_o;
     assign tram_wr_o    = ~(&wr2_tram_cs_o) ? wr2_tram_wr_o     : rd0_tram_wr_o;  //rd0_tram_wr_o   & wr2_tram_wr_o;
     assign tram_addr_o  = ~(&wr2_tram_cs_o) ? wr2_tram_addr_o   : rd0_tram_addr_o;//rd0_tram_addr_o | wr2_tram_addr_o;
@@ -263,7 +261,7 @@ module iommu_acd_mtlb_bank #( //{{{
     assign dram_wdata_o = wr2_dram_wdata_o;
 
 genvar i,ii;
-generate //{{{
+generate
     for(i=0; i<BANK_WAY_NUM; i++) begin : way_gen
         if(ECC_WIDTH==0) begin : ecc_zero_gen
             assign tram_wdata_ecc_o[i] = 'd0;
@@ -275,76 +273,75 @@ generate //{{{
         end
         else begin : ecc_nozero_gen
             iommu_acd_mtlb_ecc_enc #(
-            /*parameter  */ .DATA_WIDTH         ($bits(tram_wdata_o[0])    ), // = 128,
-            /*parameter  */ .ECC_WIDTH          (ECC_WIDTH              ), // = 8,
-            /*parameter  */ .SPARE_PARAM        (                       )  // = 0
+            .DATA_WIDTH         ($bits(tram_wdata_o[0])    ), // = 128,
+            .ECC_WIDTH          (ECC_WIDTH              ), // = 8,
+            .SPARE_PARAM        (                       )  // = 0
             ) U_tram_ecc_enc(
-            /*input  logic [DATA_WIDTH-1:0]             */  .dat_i                  (tram_wdata_o       [i] ),
-            /*output logic [ECC_WIDTH:0]                */  .ecc_o                  (tram_wdata_ecc_o   [i] ),
-            /*input  logic                              */  .spare_in               (1'b0               )
+            .dat_i                  (tram_wdata_o       [i] ),
+            .ecc_o                  (tram_wdata_ecc_o   [i] ),
+            .spare_in               (1'b0               )
             );
             
             iommu_acd_mtlb_ecc_enc #(
-            /*parameter  */ .DATA_WIDTH         ($bits(iram_wdata_o[0])    ), // = 128,
-            /*parameter  */ .ECC_WIDTH          (ECC_WIDTH              ), // = 8,
-            /*parameter  */ .SPARE_PARAM        (                       )  // = 0
+            .DATA_WIDTH         ($bits(iram_wdata_o[0])    ), // = 128,
+            .ECC_WIDTH          (ECC_WIDTH              ), // = 8,
+            .SPARE_PARAM        (                       )  // = 0
             ) U_iram_ecc_enc(
-            /*input  logic [DATA_WIDTH-1:0]             */  .dat_i                  (iram_wdata_o       [i] ),
-            /*output logic [ECC_WIDTH:0]                */  .ecc_o                  (iram_wdata_ecc_o   [i] ),
-            /*input  logic                              */  .spare_in               (1'b0               )
+            .dat_i                  (iram_wdata_o       [i] ),
+            .ecc_o                  (iram_wdata_ecc_o   [i] ),
+            .spare_in               (1'b0               )
             );
             
             iommu_acd_mtlb_ecc_enc #(
-            /*parameter  */ .DATA_WIDTH         ($bits(dram_wdata_o[0])    ), // = 128,
-            /*parameter  */ .ECC_WIDTH          (ECC_WIDTH              ), // = 8,
-            /*parameter  */ .SPARE_PARAM        (                       )  // = 0
+            .DATA_WIDTH         ($bits(dram_wdata_o[0])    ), // = 128,
+            .ECC_WIDTH          (ECC_WIDTH              ), // = 8,
+            .SPARE_PARAM        (                       )  // = 0
             ) U_dram_ecc_enc(
-            /*input  logic [DATA_WIDTH-1:0]             */  .dat_i                  (dram_wdata_o       [i] ),
-            /*output logic [ECC_WIDTH:0]                */  .ecc_o                  (dram_wdata_ecc_o   [i] ),
-            /*input  logic                              */  .spare_in               (1'b0               )
+            .dat_i                  (dram_wdata_o       [i] ),
+            .ecc_o                  (dram_wdata_ecc_o   [i] ),
+            .spare_in               (1'b0               )
             );
             
             iommu_acd_mtlb_ecc_dec #(
-            /*parameter  */ .DATA_WIDTH         ($bits(tram_rdata_i[0])    ), // = 128,
-            /*parameter  */ .ECC_WIDTH          (ECC_WIDTH              ), // = 8,
-            /*parameter  */ .SPARE_PARAM        (1'b0                   )  // = 0
+            .DATA_WIDTH         ($bits(tram_rdata_i[0])    ), // = 128,
+            .ECC_WIDTH          (ECC_WIDTH              ), // = 8,
+            .SPARE_PARAM        (1'b0                   )  // = 0
             ) U_tram_ecc_dec(
-            /*input  logic [DATA_WIDTH-1:0]             */  .dat_i                  (tram_rdata_i       [i] ),
-            /*input  logic [ECC_WIDTH:0]                */  .ecc_i                  (tram_rdata_ecc_i   [i] ),
-            /*output logic [DATA_WIDTH-1:0]             */  .dat_o                  (),
-            /*output logic [1:0]                        */  .err_o                  (tram_rdata_err     [i] ),
-            /*input  logic                              */  .spare_in               (1'b0               )
+            .dat_i                  (tram_rdata_i       [i] ),
+            .ecc_i                  (tram_rdata_ecc_i   [i] ),
+            .dat_o                  (),
+            .err_o                  (tram_rdata_err     [i] ),
+            .spare_in               (1'b0               )
             );
             
             iommu_acd_mtlb_ecc_dec #(
-            /*parameter  */ .DATA_WIDTH         ($bits(iram_rdata_i[0])    ), // = 128,
-            /*parameter  */ .ECC_WIDTH          (ECC_WIDTH              ), // = 8,
-            /*parameter  */ .SPARE_PARAM        (1'b0                   )  // = 0
+            .DATA_WIDTH         ($bits(iram_rdata_i[0])    ), // = 128,
+            .ECC_WIDTH          (ECC_WIDTH              ), // = 8,
+            .SPARE_PARAM        (1'b0                   )  // = 0
             ) U_iram_ecc_dec(
-            /*input  logic [DATA_WIDTH-1:0]             */  .dat_i                  (iram_rdata_i       [i] ),
-            /*input  logic [ECC_WIDTH:0]                */  .ecc_i                  (iram_rdata_ecc_i   [i] ),
-            /*output logic [DATA_WIDTH-1:0]             */  .dat_o                  (),
-            /*output logic [1:0]                        */  .err_o                  (iram_rdata_err     [i] ),
-            /*input  logic                              */  .spare_in               (1'b0               )
+            .dat_i                  (iram_rdata_i       [i] ),
+            .ecc_i                  (iram_rdata_ecc_i   [i] ),
+            .dat_o                  (),
+            .err_o                  (iram_rdata_err     [i] ),
+            .spare_in               (1'b0               )
             );
             
             iommu_acd_mtlb_ecc_dec #(
-            /*parameter  */ .DATA_WIDTH         ($bits(dram_rdata_i[0])    ), // = 128,
-            /*parameter  */ .ECC_WIDTH          (ECC_WIDTH              ), // = 8,
-            /*parameter  */ .SPARE_PARAM        (1'b0                   )  // = 0
+            .DATA_WIDTH         ($bits(dram_rdata_i[0])    ), // = 128,
+            .ECC_WIDTH          (ECC_WIDTH              ), // = 8,
+            .SPARE_PARAM        (1'b0                   )  // = 0
             ) U_dram_ecc_dec(
-            /*input  logic [DATA_WIDTH-1:0]             */  .dat_i                  (dram_rdata_i       [i] ),
-            /*input  logic [ECC_WIDTH:0]                */  .ecc_i                  (dram_rdata_ecc_i   [i] ),
-            /*output logic [DATA_WIDTH-1:0]             */  .dat_o                  (),
-            /*output logic [1:0]                        */  .err_o                  (dram_rdata_err     [i] ),
-            /*input  logic                              */  .spare_in               (1'b0               )
+            .dat_i                  (dram_rdata_i       [i] ),
+            .ecc_i                  (dram_rdata_ecc_i   [i] ),
+            .dat_o                  (),
+            .err_o                  (dram_rdata_err     [i] ),
+            .spare_in               (1'b0               )
             );
         end
     end
 endgenerate
-//}}}
 
-//=== ACK {{{
+//=== ACK
     assign lkp_ack_valid_o = ak3_lkp_ack_valid_o;
     assign lkp_ack_o       = ak3_lkp_ack_o;
     assign upd_ack_valid_o = ak3_upd_ack_valid_o;
@@ -352,27 +349,25 @@ endgenerate
     assign inv_ack_valid_o = ak3_inv_ack_valid_o;
     assign inv_ack_o       = ak3_inv_ack_o;
 
-//}}}
 
-//}}}
 
-//=== ARB inst {{{
-//=== LKP arb {{{
+//=== ARB inst
+//=== LKP arb
     iommu_acd_bus_handler_trans_arb #(
-    /*parameter  */ .ARB_TYPE       (1                  ), // = 0,
-    /*parameter  */ .REQ_NUM        (CABIN_LKP_NUM      ), // = 2,
-    /*parameter type         */ .DATA_TYPE      (BANK_LKP_REQ_TYPE  ), // = logic,
-    /*parameter  */ .AXIVLDRDY      (1                  )  // = 1
+    .ARB_TYPE       (1                  ), // = 0,
+    .REQ_NUM        (CABIN_LKP_NUM      ), // = 2,
+    .DATA_TYPE      (BANK_LKP_REQ_TYPE  ), // = logic,
+    .AXIVLDRDY      (1                  )  // = 1
     ) U_lkp_arb(                                          
-    /*input  logic                          */  .clk                (clk                ),
-    /*input  logic                          */  .rstn               (rstn               ),
-    /*input  logic [REQ_NUM-1:0]            */  .req_i              (lkp_req_valid_i    ),
-    /*input  logic [REQ_NUM-1:0]            */  .req_prior_i        (CABIN_LKP_NUM'(0)  ),
-    /*input  DATA_TYPE [REQ_NUM-1:0]        */  .data_i             (lkp_req_i          ),
-    /*output logic [REQ_NUM-1:0]            */  .gnt_o              (lkp_req_ready_o    ),
-    /*output logic                          */  .req_o              (arb_lkp_req_valid  ),
-    /*output DATA_TYPE                      */  .data_o             (arb_lkp_req        ),
-    /*input  logic                          */  .gnt_i              (arb_lkp_req_ready  ) 
+    .clk                (clk                ),
+    .rstn               (rstn               ),
+    .req_i              (lkp_req_valid_i    ),
+    .req_prior_i        (CABIN_LKP_NUM'(0)  ),
+    .data_i             (lkp_req_i          ),
+    .gnt_o              (lkp_req_ready_o    ),
+    .req_o              (arb_lkp_req_valid  ),
+    .data_o             (arb_lkp_req        ),
+    .gnt_i              (arb_lkp_req_ready  ) 
     );
     assign arb_bank_req_valid_unmux[2]  = arb_lkp_req_valid;
     assign arb_lkp_req_ready            = arb_bank_req_ready_unmux[2];
@@ -383,23 +378,22 @@ endgenerate
     assign arb_bank_req_unmux[2].lkp    = arb_lkp_req;
     assign arb_bank_req_unmux[2].upd    = 'd0;
     assign arb_bank_req_unmux[2].inv    = 'd0;
-//}}}
-//=== UPD arb {{{
+//=== UPD arb
     iommu_acd_bus_handler_trans_arb #(
-    /*parameter  */ .ARB_TYPE       (1                  ), // = 0,
-    /*parameter  */ .REQ_NUM        (CABIN_UPD_NUM      ), // = 2,
-    /*parameter type         */ .DATA_TYPE      (BANK_UPD_REQ_TYPE  ), // = logic,
-    /*parameter  */ .AXIVLDRDY      (1                  )  // = 1
+    .ARB_TYPE       (1                  ), // = 0,
+    .REQ_NUM        (CABIN_UPD_NUM      ), // = 2,
+    .DATA_TYPE      (BANK_UPD_REQ_TYPE  ), // = logic,
+    .AXIVLDRDY      (1                  )  // = 1
     ) U_upd_arb(                                          
-    /*input  logic                          */  .clk                (clk                ),
-    /*input  logic                          */  .rstn               (rstn               ),
-    /*input  logic [REQ_NUM-1:0]            */  .req_i              (upd_req_valid_i    ),
-    /*input  logic [REQ_NUM-1:0]            */  .req_prior_i        (CABIN_UPD_NUM'(0)  ),
-    /*input  DATA_TYPE [REQ_NUM-1:0]        */  .data_i             (upd_req_i          ),
-    /*output logic [REQ_NUM-1:0]            */  .gnt_o              (upd_req_ready_o    ),
-    /*output logic                          */  .req_o              (arb_upd_req_valid  ),
-    /*output DATA_TYPE                      */  .data_o             (arb_upd_req        ),
-    /*input  logic                          */  .gnt_i              (arb_upd_req_ready  ) 
+    .clk                (clk                ),
+    .rstn               (rstn               ),
+    .req_i              (upd_req_valid_i    ),
+    .req_prior_i        (CABIN_UPD_NUM'(0)  ),
+    .data_i             (upd_req_i          ),
+    .gnt_o              (upd_req_ready_o    ),
+    .req_o              (arb_upd_req_valid  ),
+    .data_o             (arb_upd_req        ),
+    .gnt_i              (arb_upd_req_ready  ) 
     );
     assign arb_bank_req_valid_unmux[0]  = arb_upd_req_valid;
     assign arb_upd_req_ready            = arb_bank_req_ready_unmux[0];
@@ -410,23 +404,22 @@ endgenerate
     assign arb_bank_req_unmux[0].lkp    = 'd0;
     assign arb_bank_req_unmux[0].upd    = arb_upd_req;
     assign arb_bank_req_unmux[0].inv    = 'd0;
-//}}}
-//=== INV arb {{{
+//=== INV arb
     iommu_acd_bus_handler_trans_arb #(
-    /*parameter  */ .ARB_TYPE       (1                  ), // = 0,
-    /*parameter  */ .REQ_NUM        (CABIN_INV_NUM      ), // = 2,
-    /*parameter type         */ .DATA_TYPE      (BANK_INV_REQ_TYPE  ), // = logic,
-    /*parameter  */ .AXIVLDRDY      (1                  )  // = 1
+    .ARB_TYPE       (1                  ), // = 0,
+    .REQ_NUM        (CABIN_INV_NUM      ), // = 2,
+    .DATA_TYPE      (BANK_INV_REQ_TYPE  ), // = logic,
+    .AXIVLDRDY      (1                  )  // = 1
     ) U_inv_arb(                                          
-    /*input  logic                          */  .clk                (clk                ),
-    /*input  logic                          */  .rstn               (rstn               ),
-    /*input  logic [REQ_NUM-1:0]            */  .req_i              (inv_req_valid_i    ),
-    /*input  logic [REQ_NUM-1:0]            */  .req_prior_i        (CABIN_INV_NUM'(0)  ),
-    /*input  DATA_TYPE [REQ_NUM-1:0]        */  .data_i             (inv_req_i          ),
-    /*output logic [REQ_NUM-1:0]            */  .gnt_o              (inv_req_ready_o    ),
-    /*output logic                          */  .req_o              (arb_inv_req_valid  ),
-    /*output DATA_TYPE                      */  .data_o             (arb_inv_req        ),
-    /*input  logic                          */  .gnt_i              (arb_inv_req_ready  ) 
+    .clk                (clk                ),
+    .rstn               (rstn               ),
+    .req_i              (inv_req_valid_i    ),
+    .req_prior_i        (CABIN_INV_NUM'(0)  ),
+    .data_i             (inv_req_i          ),
+    .gnt_o              (inv_req_ready_o    ),
+    .req_o              (arb_inv_req_valid  ),
+    .data_o             (arb_inv_req        ),
+    .gnt_i              (arb_inv_req_ready  ) 
     );
     assign arb_bank_req_valid_unmux[1]  = arb_inv_req_valid;
     assign arb_inv_req_ready            = arb_bank_req_ready_unmux[1];
@@ -437,83 +430,79 @@ endgenerate
     assign arb_bank_req_unmux[1].lkp    = 'd0;
     assign arb_bank_req_unmux[1].upd    = 'd0;
     assign arb_bank_req_unmux[1].inv    = arb_inv_req;
-//}}}
-//=== Final arb {{{
+//=== Final arb
     assign arb_bank_req_valid_unmux[3]  = 'd0;
     assign arb_bank_req_unmux[3]        = 'd0;
 
     iommu_acd_bus_handler_trans_arb #(
-    /*parameter  */ .ARB_TYPE       (0                  ), // = 0,
-    /*parameter  */ .REQ_NUM        (4                  ), // = 2,
-    /*parameter type         */ .DATA_TYPE      (bank_req_t         ), // = logic,
-    /*parameter  */ .AXIVLDRDY      (1                  )  // = 1
+    .ARB_TYPE       (0                  ), // = 0,
+    .REQ_NUM        (4                  ), // = 2,
+    .DATA_TYPE      (bank_req_t         ), // = logic,
+    .AXIVLDRDY      (1                  )  // = 1
     ) U_bank_req_arb(                                          
-    /*input  logic                          */  .clk                (clk                        ),
-    /*input  logic                          */  .rstn               (rstn                       ),
-    /*input  logic [REQ_NUM-1:0]            */  .req_i              (arb_bank_req_valid_unmux   ),
-    /*input  logic [REQ_NUM-1:0]            */  .req_prior_i        (4'(0)                      ),
-    /*input  DATA_TYPE [REQ_NUM-1:0]        */  .data_i             (arb_bank_req_unmux         ),
-    /*output logic [REQ_NUM-1:0]            */  .gnt_o              (arb_bank_req_ready_unmux   ),
-    /*output logic                          */  .req_o              (arb_bank_req_valid_o       ),
-    /*output DATA_TYPE                      */  .data_o             (arb_bank_req_o             ),
-    /*input  logic                          */  .gnt_i              (arb_bank_req_ready_i       ) 
+    .clk                (clk                        ),
+    .rstn               (rstn                       ),
+    .req_i              (arb_bank_req_valid_unmux   ),
+    .req_prior_i        (4'(0)                      ),
+    .data_i             (arb_bank_req_unmux         ),
+    .gnt_o              (arb_bank_req_ready_unmux   ),
+    .req_o              (arb_bank_req_valid_o       ),
+    .data_o             (arb_bank_req_o             ),
+    .gnt_i              (arb_bank_req_ready_i       ) 
     );
-//}}}
 
-//}}}
 
-//=== RD0 inst {{{
+//=== RD0 inst
     assign rd0_bank_req_valid_i = arb_bank_req_valid_o;
     assign arb_bank_req_ready_i = rd0_bank_req_ready_o;
     assign rd0_bank_req_i       = arb_bank_req_o;
 
     iommu_acd_mtlb_bank_rd0 #(
-    /*parameter  */ .BANK_TYPE                          (BANK_TYPE                          ), // = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
-    /*parameter type         */ .BANK_REQ_TYPE                      (bank_req_t                         ), // = iommu_acd_pkg::bank_req_t,
-    /*parameter type         */ .INVALID_REQ_TYPE                   (INVALID_REQ_TYPE                   ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
-    /*parameter type         */ .LOOKUP_REQ_TYPE                    (LOOKUP_REQ_TYPE                    ), // = iommu_acd_pkg::lookup_req_t,
-    /*parameter type         */ .LOOKUP_ACK_TYPE                    (LOOKUP_ACK_TYPE                    ), // = iommu_acd_pkg::lookup_ack_t,
-    /*parameter type         */ .UPDATE_REQ_TYPE                    (UPDATE_REQ_TYPE                    ), // = iommu_acd_pkg::update_req_t,
-    /*parameter type         */ .BANK_LKP_REQ_TYPE                  (BANK_LKP_REQ_TYPE                  ), // = iommu_acd_pkg::bank_lkp_req_t,
-    /*parameter type         */ .BANK_LKP_ACK_TYPE                  (BANK_LKP_ACK_TYPE                  ), // = iommu_acd_pkg::bank_lkp_ack_t,
-    /*parameter type         */ .BANK_UPD_REQ_TYPE                  (BANK_UPD_REQ_TYPE                  ), // = iommu_acd_pkg::bank_upd_req_t,
-    /*parameter type         */ .BANK_UPD_ACK_TYPE                  (BANK_UPD_ACK_TYPE                  ), // = iommu_acd_pkg::bank_upd_ack_t,
-    /*parameter type         */ .BANK_INV_REQ_TYPE                  (BANK_INV_REQ_TYPE                  ), // = iommu_acd_pkg::bank_inv_req_t,
-    /*parameter type         */ .BANK_INV_ACK_TYPE                  (BANK_INV_ACK_TYPE                  ), // = iommu_acd_pkg::bank_inv_ack_t,
-    /*parameter  */ .CABIN_LKP_IDX_WIDTH                (CABIN_LKP_IDX_WIDTH                ), // = 3,
-    /*parameter  */ .CABIN_UPD_IDX_WIDTH                (CABIN_UPD_IDX_WIDTH                ), // = 2,
-    /*parameter  */ .CABIN_INV_IDX_WIDTH                (CABIN_INV_IDX_WIDTH                ), // = 1,
-    /*parameter  */ .BANK_IDX_WIDTH                     (BANK_IDX_WIDTH                     ), // = 3,
-    /*parameter  */ .BANK_SET_IDX_WIDTH                 (BANK_SET_IDX_WIDTH                 ), // = 3,
-    /*parameter  */ .BANK_WAY_IDX_WIDTH                 (BANK_WAY_IDX_WIDTH                 ), // = 3,
-    /*parameter  */ .SPARE_PARAM                        (1'b0                               )  // = 0
+    .BANK_TYPE                          (BANK_TYPE                          ), // = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
+    .BANK_REQ_TYPE                      (bank_req_t                         ), // = iommu_acd_pkg::bank_req_t,
+    .INVALID_REQ_TYPE                   (INVALID_REQ_TYPE                   ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
+    .LOOKUP_REQ_TYPE                    (LOOKUP_REQ_TYPE                    ), // = iommu_acd_pkg::lookup_req_t,
+    .LOOKUP_ACK_TYPE                    (LOOKUP_ACK_TYPE                    ), // = iommu_acd_pkg::lookup_ack_t,
+    .UPDATE_REQ_TYPE                    (UPDATE_REQ_TYPE                    ), // = iommu_acd_pkg::update_req_t,
+    .BANK_LKP_REQ_TYPE                  (BANK_LKP_REQ_TYPE                  ), // = iommu_acd_pkg::bank_lkp_req_t,
+    .BANK_LKP_ACK_TYPE                  (BANK_LKP_ACK_TYPE                  ), // = iommu_acd_pkg::bank_lkp_ack_t,
+    .BANK_UPD_REQ_TYPE                  (BANK_UPD_REQ_TYPE                  ), // = iommu_acd_pkg::bank_upd_req_t,
+    .BANK_UPD_ACK_TYPE                  (BANK_UPD_ACK_TYPE                  ), // = iommu_acd_pkg::bank_upd_ack_t,
+    .BANK_INV_REQ_TYPE                  (BANK_INV_REQ_TYPE                  ), // = iommu_acd_pkg::bank_inv_req_t,
+    .BANK_INV_ACK_TYPE                  (BANK_INV_ACK_TYPE                  ), // = iommu_acd_pkg::bank_inv_ack_t,
+    .CABIN_LKP_IDX_WIDTH                (CABIN_LKP_IDX_WIDTH                ), // = 3,
+    .CABIN_UPD_IDX_WIDTH                (CABIN_UPD_IDX_WIDTH                ), // = 2,
+    .CABIN_INV_IDX_WIDTH                (CABIN_INV_IDX_WIDTH                ), // = 1,
+    .BANK_IDX_WIDTH                     (BANK_IDX_WIDTH                     ), // = 3,
+    .BANK_SET_IDX_WIDTH                 (BANK_SET_IDX_WIDTH                 ), // = 3,
+    .BANK_WAY_IDX_WIDTH                 (BANK_WAY_IDX_WIDTH                 ), // = 3,
+    .SPARE_PARAM                        (1'b0                               )  // = 0
     ) U_rd0(                                                              
-    /*input  logic                                              */  .clk                                (clk                                ),
-    /*input  logic                                              */  .rstn                               (rstn                               ),
-    /*input  logic                                              */  .bank_req_valid_i                   (rd0_bank_req_valid_i               ),
-    /*output logic                                              */  .bank_req_ready_o                   (rd0_bank_req_ready_o               ),
-    /*input  BANK_REQ_TYPE                                      */  .bank_req_i                         (rd0_bank_req_i                     ),
-    /*output logic                                              */  .bank_req_valid_o                   (rd0_bank_req_valid_o               ),
-    /*input  logic                                              */  .bank_req_ready_i                   (rd0_bank_req_ready_i               ),
-    /*output BANK_REQ_TYPE                                      */  .bank_req_o                         (rd0_bank_req_o                     ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .tram_cs_o                          (rd0_tram_cs_o                      ),  //active low
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .tram_wr_o                          (rd0_tram_wr_o                      ),  //0:W, 1:R
-    /*output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]  */  .tram_addr_o                        (rd0_tram_addr_o                    ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .iram_cs_o                          (rd0_iram_cs_o                      ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .iram_wr_o                          (rd0_iram_wr_o                      ),
-    /*output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]  */  .iram_addr_o                        (rd0_iram_addr_o                    ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .dram_cs_o                          (rd0_dram_cs_o                      ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .dram_wr_o                          (rd0_dram_wr_o                      ),
-    /*output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]  */  .dram_addr_o                        (rd0_dram_addr_o                    ),
-    /*output logic                                              */  .uram_cs_o                          (rd0_uram_cs_o                      ),
-    /*output logic                                              */  .uram_wr_o                          (rd0_uram_wr_o                      ),
-    /*output logic [BANK_SET_IDX_WIDTH-1:0]                     */  .uram_addr_o                        (rd0_uram_addr_o                    ),
-    /*input  logic                                              */  .spare_in                           (1'b0                               ) 
+    .clk                                (clk                                ),
+    .rstn                               (rstn                               ),
+    .bank_req_valid_i                   (rd0_bank_req_valid_i               ),
+    .bank_req_ready_o                   (rd0_bank_req_ready_o               ),
+    .bank_req_i                         (rd0_bank_req_i                     ),
+    .bank_req_valid_o                   (rd0_bank_req_valid_o               ),
+    .bank_req_ready_i                   (rd0_bank_req_ready_i               ),
+    .bank_req_o                         (rd0_bank_req_o                     ),
+    .tram_cs_o                          (rd0_tram_cs_o                      ),  //active low
+    .tram_wr_o                          (rd0_tram_wr_o                      ),  //0:W, 1:R
+    .tram_addr_o                        (rd0_tram_addr_o                    ),
+    .iram_cs_o                          (rd0_iram_cs_o                      ),
+    .iram_wr_o                          (rd0_iram_wr_o                      ),
+    .iram_addr_o                        (rd0_iram_addr_o                    ),
+    .dram_cs_o                          (rd0_dram_cs_o                      ),
+    .dram_wr_o                          (rd0_dram_wr_o                      ),
+    .dram_addr_o                        (rd0_dram_addr_o                    ),
+    .uram_cs_o                          (rd0_uram_cs_o                      ),
+    .uram_wr_o                          (rd0_uram_wr_o                      ),
+    .uram_addr_o                        (rd0_uram_addr_o                    ),
+    .spare_in                           (1'b0                               ) 
     );
 
-//}}}
 
-//=== MATCH1 inst {{{
+//=== MATCH1 inst
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             mt1_ram_valid_i_raw <= 'd0;
@@ -563,60 +552,59 @@ generate
     assign mt1_uram_rdata_i     = (|mt1_ram_valid_i_fifo) ? mt1_uram_rdata_i_fifo  : uram_rdata_i;
 endgenerate
     iommu_acd_mtlb_bank_match1 #(
-    /*parameter  */ .BANK_TYPE                          (BANK_TYPE                          ), // = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
-    /*parameter type         */ .BANK_REQ_TYPE                      (bank_req_t                         ), // = iommu_acd_pkg::bank_req_t,
-    /*parameter type         */ .INVALID_REQ_TYPE                   (INVALID_REQ_TYPE                   ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
-    /*parameter type         */ .LOOKUP_REQ_TYPE                    (LOOKUP_REQ_TYPE                    ), // = iommu_acd_pkg::lookup_req_t,
-    /*parameter type         */ .LOOKUP_ACK_TYPE                    (LOOKUP_ACK_TYPE                    ), // = iommu_acd_pkg::lookup_ack_t,
-    /*parameter type         */ .UPDATE_REQ_TYPE                    (UPDATE_REQ_TYPE                    ), // = iommu_acd_pkg::update_req_t,
-    /*parameter type         */ .BANK_LKP_REQ_TYPE                  (BANK_LKP_REQ_TYPE                  ), // = iommu_acd_pkg::bank_lkp_req_t,
-    /*parameter type         */ .BANK_LKP_ACK_TYPE                  (BANK_LKP_ACK_TYPE                  ), // = iommu_acd_pkg::bank_lkp_ack_t,
-    /*parameter type         */ .BANK_UPD_REQ_TYPE                  (BANK_UPD_REQ_TYPE                  ), // = iommu_acd_pkg::bank_upd_req_t,
-    /*parameter type         */ .BANK_UPD_ACK_TYPE                  (BANK_UPD_ACK_TYPE                  ), // = iommu_acd_pkg::bank_upd_ack_t,
-    /*parameter type         */ .BANK_INV_REQ_TYPE                  (BANK_INV_REQ_TYPE                  ), // = iommu_acd_pkg::bank_inv_req_t,
-    /*parameter type         */ .BANK_INV_ACK_TYPE                  (BANK_INV_ACK_TYPE                  ), // = iommu_acd_pkg::bank_inv_ack_t,
-    /*parameter  */ .CABIN_LKP_IDX_WIDTH                (CABIN_LKP_IDX_WIDTH                ), // = 3,
-    /*parameter  */ .CABIN_UPD_IDX_WIDTH                (CABIN_UPD_IDX_WIDTH                ), // = 2,
-    /*parameter  */ .CABIN_INV_IDX_WIDTH                (CABIN_INV_IDX_WIDTH                ), // = 1,
-    /*parameter  */ .BANK_IDX_WIDTH                     (BANK_IDX_WIDTH                     ), // = 3,
-    /*parameter  */ .BANK_SET_IDX_WIDTH                 (BANK_SET_IDX_WIDTH                 ), // = 3,
-    /*parameter  */ .BANK_WAY_IDX_WIDTH                 (BANK_WAY_IDX_WIDTH                 ), // = 3,
-    /*parameter type         */ .MTLB_TAG_TYPE                      (MTLB_TAG_TYPE                      ), // = iommu_acd_pkg::mtlb_tag_t,
-    /*parameter type         */ .MTLB_ITAG_TYPE                     (MTLB_ITAG_TYPE                     ), // = iommu_acd_pkg::mtlb_itag_t,
-    /*parameter type         */ .MTLB_UTAG_TYPE                     (MTLB_UTAG_TYPE                     ), // = iommu_acd_pkg::mtlb_utag_t,
-    /*parameter type         */ .MTLB_DAT_TYPE                      (MTLB_DAT_TYPE                     ), // = iommu_acd_pkg::mtlb_data_t,
-    /*parameter  */ .SPARE_PARAM                        (SPARE_PARAM                        )  // = 0
+    .BANK_TYPE                          (BANK_TYPE                          ), // = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
+    .BANK_REQ_TYPE                      (bank_req_t                         ), // = iommu_acd_pkg::bank_req_t,
+    .INVALID_REQ_TYPE                   (INVALID_REQ_TYPE                   ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
+    .LOOKUP_REQ_TYPE                    (LOOKUP_REQ_TYPE                    ), // = iommu_acd_pkg::lookup_req_t,
+    .LOOKUP_ACK_TYPE                    (LOOKUP_ACK_TYPE                    ), // = iommu_acd_pkg::lookup_ack_t,
+    .UPDATE_REQ_TYPE                    (UPDATE_REQ_TYPE                    ), // = iommu_acd_pkg::update_req_t,
+    .BANK_LKP_REQ_TYPE                  (BANK_LKP_REQ_TYPE                  ), // = iommu_acd_pkg::bank_lkp_req_t,
+    .BANK_LKP_ACK_TYPE                  (BANK_LKP_ACK_TYPE                  ), // = iommu_acd_pkg::bank_lkp_ack_t,
+    .BANK_UPD_REQ_TYPE                  (BANK_UPD_REQ_TYPE                  ), // = iommu_acd_pkg::bank_upd_req_t,
+    .BANK_UPD_ACK_TYPE                  (BANK_UPD_ACK_TYPE                  ), // = iommu_acd_pkg::bank_upd_ack_t,
+    .BANK_INV_REQ_TYPE                  (BANK_INV_REQ_TYPE                  ), // = iommu_acd_pkg::bank_inv_req_t,
+    .BANK_INV_ACK_TYPE                  (BANK_INV_ACK_TYPE                  ), // = iommu_acd_pkg::bank_inv_ack_t,
+    .CABIN_LKP_IDX_WIDTH                (CABIN_LKP_IDX_WIDTH                ), // = 3,
+    .CABIN_UPD_IDX_WIDTH                (CABIN_UPD_IDX_WIDTH                ), // = 2,
+    .CABIN_INV_IDX_WIDTH                (CABIN_INV_IDX_WIDTH                ), // = 1,
+    .BANK_IDX_WIDTH                     (BANK_IDX_WIDTH                     ), // = 3,
+    .BANK_SET_IDX_WIDTH                 (BANK_SET_IDX_WIDTH                 ), // = 3,
+    .BANK_WAY_IDX_WIDTH                 (BANK_WAY_IDX_WIDTH                 ), // = 3,
+    .MTLB_TAG_TYPE                      (MTLB_TAG_TYPE                      ), // = iommu_acd_pkg::mtlb_tag_t,
+    .MTLB_ITAG_TYPE                     (MTLB_ITAG_TYPE                     ), // = iommu_acd_pkg::mtlb_itag_t,
+    .MTLB_UTAG_TYPE                     (MTLB_UTAG_TYPE                     ), // = iommu_acd_pkg::mtlb_utag_t,
+    .MTLB_DAT_TYPE                      (MTLB_DAT_TYPE                     ), // = iommu_acd_pkg::mtlb_data_t,
+    .SPARE_PARAM                        (SPARE_PARAM                        )  // = 0
     ) U_mt1(                                                              
-    /*input  logic                                              */  .clk                                (clk                                ),
-    /*input  logic                                              */  .rstn                               (rstn                               ),
-    /*input  logic                                              */  .bank_req_valid_i                   (mt1_bank_req_valid_i               ),
-    /*output logic                                              */  .bank_req_ready_o                   (mt1_bank_req_ready_o               ),
-    /*input  BANK_REQ_TYPE                                      */  .bank_req_i                         (mt1_bank_req_i                     ),
-    /*output logic                                              */  .bank_req_valid_o                   (mt1_bank_req_valid_o               ),
-    /*input  logic                                              */  .bank_req_ready_i                   (mt1_bank_req_ready_i               ),
-    /*output BANK_REQ_TYPE                                      */  .bank_req_o                         (mt1_bank_req_o                     ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .tag_valid_o                        (mt1_tag_valid_o                    ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .tag_hit_o                          (mt1_tag_hit_o                      ),
-    /*output MTLB_TAG_TYPE  [BANK_WAY_NUM-1:0]                  */  .tag_o                              (mt1_tag_o                          ),
-    /*output MTLB_ITAG_TYPE [BANK_WAY_NUM-1:0]                  */  .itag_o                             (mt1_itag_o                         ),
-    /*output MTLB_UTAG_TYPE                                     */  .utag_o                             (mt1_utag_o                         ),
-    /*output logic [BANK_WAY_NUM-1:0] [1:0]                     */  .err_o                              (mt1_err_o                          ),
-    /*input  logic [BANK_WAY_NUM-1:0]                           */  .ram_valid_i                        (mt1_ram_valid_i                    ),
-    /*input  MTLB_TAG_TYPE  [BANK_WAY_NUM-1:0]                  */  .tram_rdata_i                       (mt1_tram_rdata_i                   ),
-    /*input  MTLB_ITAG_TYPE [BANK_WAY_NUM-1:0]                  */  .iram_rdata_i                       (mt1_iram_rdata_i                   ),
-    /*input  MTLB_UTAG_TYPE                                     */  .uram_rdata_i                       (mt1_uram_rdata_i                   ),
-    /*input  logic [BANK_WAY_NUM-1:0] [1:0]                     */  .tram_rdata_err_i                   (mt1_tram_rdata_err_i               ),
-    /*input  logic [BANK_WAY_NUM-1:0] [1:0]                     */  .iram_rdata_err_i                   (mt1_iram_rdata_err_i               ),
-    /*input  logic [BANK_WAY_NUM-1:0] [1:0]                     */  .dram_rdata_err_i                   (mt1_dram_rdata_err_i               ),
-    /*input  logic                                              */  .csr_fctl_gxl_i                     (csr_fctl_gxl_i                     ),
-    /*input  logic                                              */  .multi_hit_check_i                  (multi_hit_check_i                  ),
-    /*output logic                                              */  .multi_hit_fault_o                  (multi_hit_fault_o                  ),
-    /*input  logic                                              */  .spare_in                           (1'b0                               ) 
+    .clk                                (clk                                ),
+    .rstn                               (rstn                               ),
+    .bank_req_valid_i                   (mt1_bank_req_valid_i               ),
+    .bank_req_ready_o                   (mt1_bank_req_ready_o               ),
+    .bank_req_i                         (mt1_bank_req_i                     ),
+    .bank_req_valid_o                   (mt1_bank_req_valid_o               ),
+    .bank_req_ready_i                   (mt1_bank_req_ready_i               ),
+    .bank_req_o                         (mt1_bank_req_o                     ),
+    .tag_valid_o                        (mt1_tag_valid_o                    ),
+    .tag_hit_o                          (mt1_tag_hit_o                      ),
+    .tag_o                              (mt1_tag_o                          ),
+    .itag_o                             (mt1_itag_o                         ),
+    .utag_o                             (mt1_utag_o                         ),
+    .err_o                              (mt1_err_o                          ),
+    .ram_valid_i                        (mt1_ram_valid_i                    ),
+    .tram_rdata_i                       (mt1_tram_rdata_i                   ),
+    .iram_rdata_i                       (mt1_iram_rdata_i                   ),
+    .uram_rdata_i                       (mt1_uram_rdata_i                   ),
+    .tram_rdata_err_i                   (mt1_tram_rdata_err_i               ),
+    .iram_rdata_err_i                   (mt1_iram_rdata_err_i               ),
+    .dram_rdata_err_i                   (mt1_dram_rdata_err_i               ),
+    .csr_fctl_gxl_i                     (csr_fctl_gxl_i                     ),
+    .multi_hit_check_i                  (multi_hit_check_i                  ),
+    .multi_hit_fault_o                  (multi_hit_fault_o                  ),
+    .spare_in                           (1'b0                               ) 
     );
 
-//}}}
 
-//=== WR2 inst {{{
+//=== WR2 inst
     assign wr2_bank_req_valid_i = mt1_bank_req_valid_o;
     assign mt1_bank_req_ready_i = wr2_bank_req_ready_o;
     assign wr2_bank_req_i       = mt1_bank_req_o;
@@ -628,70 +616,69 @@ endgenerate
     assign wr2_err_i            = mt1_err_o;
 
     iommu_acd_mtlb_bank_wr2 #(
-    /*parameter  */ .BANK_TYPE                          (BANK_TYPE                          ), // = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
-    /*parameter type         */ .BANK_REQ_TYPE                      (bank_req_t                         ), // = iommu_acd_pkg::bank_req_t,
-    /*parameter type         */ .INVALID_REQ_TYPE                   (INVALID_REQ_TYPE                   ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
-    /*parameter type         */ .LOOKUP_REQ_TYPE                    (LOOKUP_REQ_TYPE                    ), // = iommu_acd_pkg::lookup_req_t,
-    /*parameter type         */ .LOOKUP_ACK_TYPE                    (LOOKUP_ACK_TYPE                    ), // = iommu_acd_pkg::lookup_ack_t,
-    /*parameter type         */ .UPDATE_REQ_TYPE                    (UPDATE_REQ_TYPE                    ), // = iommu_acd_pkg::update_req_t,
-    /*parameter type         */ .BANK_LKP_REQ_TYPE                  (BANK_LKP_REQ_TYPE                  ), // = iommu_acd_pkg::bank_lkp_req_t,
-    /*parameter type         */ .BANK_LKP_ACK_TYPE                  (BANK_LKP_ACK_TYPE                  ), // = iommu_acd_pkg::bank_lkp_ack_t,
-    /*parameter type         */ .BANK_UPD_REQ_TYPE                  (BANK_UPD_REQ_TYPE                  ), // = iommu_acd_pkg::bank_upd_req_t,
-    /*parameter type         */ .BANK_UPD_ACK_TYPE                  (BANK_UPD_ACK_TYPE                  ), // = iommu_acd_pkg::bank_upd_ack_t,
-    /*parameter type         */ .BANK_INV_REQ_TYPE                  (BANK_INV_REQ_TYPE                  ), // = iommu_acd_pkg::bank_inv_req_t,
-    /*parameter type         */ .BANK_INV_ACK_TYPE                  (BANK_INV_ACK_TYPE                  ), // = iommu_acd_pkg::bank_inv_ack_t,
-    /*parameter  */ .CABIN_LKP_IDX_WIDTH                (CABIN_LKP_IDX_WIDTH                ), // = 3,
-    /*parameter  */ .CABIN_UPD_IDX_WIDTH                (CABIN_UPD_IDX_WIDTH                ), // = 2,
-    /*parameter  */ .CABIN_INV_IDX_WIDTH                (CABIN_INV_IDX_WIDTH                ), // = 1,
-    /*parameter  */ .BANK_IDX_WIDTH                     (BANK_IDX_WIDTH                     ), // = 3,
-    /*parameter  */ .BANK_SET_IDX_WIDTH                 (BANK_SET_IDX_WIDTH                 ), // = 3,
-    /*parameter  */ .BANK_WAY_IDX_WIDTH                 (BANK_WAY_IDX_WIDTH                 ), // = 3,
-    /*parameter type         */ .MTLB_TAG_TYPE                      (MTLB_TAG_TYPE                      ), // = iommu_acd_pkg::mtlb_tag_t,
-    /*parameter type         */ .MTLB_ITAG_TYPE                     (MTLB_ITAG_TYPE                     ), // = iommu_acd_pkg::mtlb_itag_t,
-    /*parameter type         */ .MTLB_UTAG_TYPE                     (MTLB_UTAG_TYPE                     ), // = iommu_acd_pkg::mtlb_utag_t,
-    /*parameter type         */ .MTLB_DAT_TYPE                      (MTLB_DAT_TYPE                      ), // = iommu_acd_pkg::mtlb_dat_t,
-    /*parameter  */ .SPARE_PARAM                        (1'b0                               )  // = 0
+    .BANK_TYPE                          (BANK_TYPE                          ), // = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
+    .BANK_REQ_TYPE                      (bank_req_t                         ), // = iommu_acd_pkg::bank_req_t,
+    .INVALID_REQ_TYPE                   (INVALID_REQ_TYPE                   ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
+    .LOOKUP_REQ_TYPE                    (LOOKUP_REQ_TYPE                    ), // = iommu_acd_pkg::lookup_req_t,
+    .LOOKUP_ACK_TYPE                    (LOOKUP_ACK_TYPE                    ), // = iommu_acd_pkg::lookup_ack_t,
+    .UPDATE_REQ_TYPE                    (UPDATE_REQ_TYPE                    ), // = iommu_acd_pkg::update_req_t,
+    .BANK_LKP_REQ_TYPE                  (BANK_LKP_REQ_TYPE                  ), // = iommu_acd_pkg::bank_lkp_req_t,
+    .BANK_LKP_ACK_TYPE                  (BANK_LKP_ACK_TYPE                  ), // = iommu_acd_pkg::bank_lkp_ack_t,
+    .BANK_UPD_REQ_TYPE                  (BANK_UPD_REQ_TYPE                  ), // = iommu_acd_pkg::bank_upd_req_t,
+    .BANK_UPD_ACK_TYPE                  (BANK_UPD_ACK_TYPE                  ), // = iommu_acd_pkg::bank_upd_ack_t,
+    .BANK_INV_REQ_TYPE                  (BANK_INV_REQ_TYPE                  ), // = iommu_acd_pkg::bank_inv_req_t,
+    .BANK_INV_ACK_TYPE                  (BANK_INV_ACK_TYPE                  ), // = iommu_acd_pkg::bank_inv_ack_t,
+    .CABIN_LKP_IDX_WIDTH                (CABIN_LKP_IDX_WIDTH                ), // = 3,
+    .CABIN_UPD_IDX_WIDTH                (CABIN_UPD_IDX_WIDTH                ), // = 2,
+    .CABIN_INV_IDX_WIDTH                (CABIN_INV_IDX_WIDTH                ), // = 1,
+    .BANK_IDX_WIDTH                     (BANK_IDX_WIDTH                     ), // = 3,
+    .BANK_SET_IDX_WIDTH                 (BANK_SET_IDX_WIDTH                 ), // = 3,
+    .BANK_WAY_IDX_WIDTH                 (BANK_WAY_IDX_WIDTH                 ), // = 3,
+    .MTLB_TAG_TYPE                      (MTLB_TAG_TYPE                      ), // = iommu_acd_pkg::mtlb_tag_t,
+    .MTLB_ITAG_TYPE                     (MTLB_ITAG_TYPE                     ), // = iommu_acd_pkg::mtlb_itag_t,
+    .MTLB_UTAG_TYPE                     (MTLB_UTAG_TYPE                     ), // = iommu_acd_pkg::mtlb_utag_t,
+    .MTLB_DAT_TYPE                      (MTLB_DAT_TYPE                      ), // = iommu_acd_pkg::mtlb_dat_t,
+    .SPARE_PARAM                        (1'b0                               )  // = 0
     ) U_wr2(                                                              
-    /*input  logic                                              */  .clk                                (clk                                ),
-    /*input  logic                                              */  .rstn                               (rstn                               ),
-    /*input  logic                                              */  .bank_req_valid_i                   (wr2_bank_req_valid_i               ),
-    /*output logic                                              */  .bank_req_ready_o                   (wr2_bank_req_ready_o               ),
-    /*input  BANK_REQ_TYPE                                      */  .bank_req_i                         (wr2_bank_req_i                     ),
-    /*output logic                                              */  .bank_req_valid_o                   (wr2_bank_req_valid_o               ),
-    /*input  logic                                              */  .bank_req_ready_i                   (wr2_bank_req_ready_i               ),
-    /*output BANK_REQ_TYPE                                      */  .bank_req_o                         (wr2_bank_req_o                     ),
-    /*input  logic [BANK_WAY_NUM-1:0]                           */  .tag_valid_i                        (wr2_tag_valid_i                    ),
-    /*input  logic [BANK_WAY_NUM-1:0]                           */  .tag_hit_i                          (wr2_tag_hit_i                      ),
-    /*input  MTLB_TAG_TYPE  [BANK_WAY_NUM-1:0]                  */  .tag_i                              (wr2_tag_i                          ),
-    /*input  MTLB_ITAG_TYPE [BANK_WAY_NUM-1:0]                  */  .itag_i                             (wr2_itag_i                         ),
-    /*input  MTLB_UTAG_TYPE                                     */  .utag_i                             (wr2_utag_i                         ),
-    /*input  logic [BANK_WAY_NUM-1:0] [1:0]                     */  .err_i                              (wr2_err_i                          ),
-    /*output logic                                              */  .tag_valid_o                        (wr2_tag_valid_o                    ),
-    /*output logic                                              */  .tag_hit_o                          (wr2_tag_hit_o                      ),
-    /*output MTLB_TAG_TYPE                                      */  .tag_o                              (wr2_tag_o                          ),
-    /*output MTLB_ITAG_TYPE                                     */  .itag_o                             (wr2_itag_o                         ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .tram_cs_o                          (wr2_tram_cs_o                      ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .tram_wr_o                          (wr2_tram_wr_o                      ),
-    /*output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]  */  .tram_addr_o                        (wr2_tram_addr_o                    ),
-    /*output MTLB_TAG_TYPE [BANK_WAY_NUM-1:0]                   */  .tram_wdata_o                       (wr2_tram_wdata_o                   ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .iram_cs_o                          (wr2_iram_cs_o                      ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .iram_wr_o                          (wr2_iram_wr_o                      ),
-    /*output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]  */  .iram_addr_o                        (wr2_iram_addr_o                    ),
-    /*output MTLB_ITAG_TYPE [BANK_WAY_NUM-1:0]                  */  .iram_wdata_o                       (wr2_iram_wdata_o                   ),
-    /*output logic                                              */  .uram_cs_o                          (wr2_uram_cs_o                      ),
-    /*output logic                                              */  .uram_wr_o                          (wr2_uram_wr_o                      ),
-    /*output logic [BANK_SET_IDX_WIDTH-1:0]                     */  .uram_addr_o                        (wr2_uram_addr_o                    ),
-    /*output MTLB_UTAG_TYPE                                     */  .uram_wdata_o                       (wr2_uram_wdata_o                   ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .dram_cs_o                          (wr2_dram_cs_o                      ),
-    /*output logic [BANK_WAY_NUM-1:0]                           */  .dram_wr_o                          (wr2_dram_wr_o                      ),
-    /*output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]  */  .dram_addr_o                        (wr2_dram_addr_o                    ),
-    /*output MTLB_DAT_TYPE [BANK_WAY_NUM-1:0]                   */  .dram_wdata_o                       (wr2_dram_wdata_o                   ),
-    /*input  logic                                              */  .spare_in                           (1'b0                               ) 
+    .clk                                (clk                                ),
+    .rstn                               (rstn                               ),
+    .bank_req_valid_i                   (wr2_bank_req_valid_i               ),
+    .bank_req_ready_o                   (wr2_bank_req_ready_o               ),
+    .bank_req_i                         (wr2_bank_req_i                     ),
+    .bank_req_valid_o                   (wr2_bank_req_valid_o               ),
+    .bank_req_ready_i                   (wr2_bank_req_ready_i               ),
+    .bank_req_o                         (wr2_bank_req_o                     ),
+    .tag_valid_i                        (wr2_tag_valid_i                    ),
+    .tag_hit_i                          (wr2_tag_hit_i                      ),
+    .tag_i                              (wr2_tag_i                          ),
+    .itag_i                             (wr2_itag_i                         ),
+    .utag_i                             (wr2_utag_i                         ),
+    .err_i                              (wr2_err_i                          ),
+    .tag_valid_o                        (wr2_tag_valid_o                    ),
+    .tag_hit_o                          (wr2_tag_hit_o                      ),
+    .tag_o                              (wr2_tag_o                          ),
+    .itag_o                             (wr2_itag_o                         ),
+    .tram_cs_o                          (wr2_tram_cs_o                      ),
+    .tram_wr_o                          (wr2_tram_wr_o                      ),
+    .tram_addr_o                        (wr2_tram_addr_o                    ),
+    .tram_wdata_o                       (wr2_tram_wdata_o                   ),
+    .iram_cs_o                          (wr2_iram_cs_o                      ),
+    .iram_wr_o                          (wr2_iram_wr_o                      ),
+    .iram_addr_o                        (wr2_iram_addr_o                    ),
+    .iram_wdata_o                       (wr2_iram_wdata_o                   ),
+    .uram_cs_o                          (wr2_uram_cs_o                      ),
+    .uram_wr_o                          (wr2_uram_wr_o                      ),
+    .uram_addr_o                        (wr2_uram_addr_o                    ),
+    .uram_wdata_o                       (wr2_uram_wdata_o                   ),
+    .dram_cs_o                          (wr2_dram_cs_o                      ),
+    .dram_wr_o                          (wr2_dram_wr_o                      ),
+    .dram_addr_o                        (wr2_dram_addr_o                    ),
+    .dram_wdata_o                       (wr2_dram_wdata_o                   ),
+    .spare_in                           (1'b0                               ) 
     );
 
-//}}}
 
-//=== ACK3 inst {{{
+//=== ACK3 inst
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             ak3_ram_valid_i <= 'b0;
@@ -708,53 +695,52 @@ endgenerate
     assign ak3_dram_rdata_i     = dram_rdata_i;
 
     iommu_acd_mtlb_bank_ack3 #(
-    /*parameter  */ .BANK_TYPE                          (BANK_TYPE                          ), // = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
-    /*parameter type         */ .BANK_REQ_TYPE                      (bank_req_t                         ), // = iommu_acd_pkg::bank_req_t,
-    /*parameter type         */ .INVALID_REQ_TYPE                   (INVALID_REQ_TYPE                   ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
-    /*parameter type         */ .LOOKUP_REQ_TYPE                    (LOOKUP_REQ_TYPE                    ), // = iommu_acd_pkg::lookup_req_t,
-    /*parameter type         */ .LOOKUP_ACK_TYPE                    (LOOKUP_ACK_TYPE                    ), // = iommu_acd_pkg::lookup_ack_t,
-    /*parameter type         */ .UPDATE_REQ_TYPE                    (UPDATE_REQ_TYPE                    ), // = iommu_acd_pkg::update_req_t,
-    /*parameter type         */ .BANK_LKP_REQ_TYPE                  (BANK_LKP_REQ_TYPE                  ), // = iommu_acd_pkg::bank_lkp_req_t,
-    /*parameter type         */ .BANK_LKP_ACK_TYPE                  (BANK_LKP_ACK_TYPE                  ), // = iommu_acd_pkg::bank_lkp_ack_t,
-    /*parameter type         */ .BANK_UPD_REQ_TYPE                  (BANK_UPD_REQ_TYPE                  ), // = iommu_acd_pkg::bank_upd_req_t,
-    /*parameter type         */ .BANK_UPD_ACK_TYPE                  (BANK_UPD_ACK_TYPE                  ), // = iommu_acd_pkg::bank_upd_ack_t,
-    /*parameter type         */ .BANK_INV_REQ_TYPE                  (BANK_INV_REQ_TYPE                  ), // = iommu_acd_pkg::bank_inv_req_t,
-    /*parameter type         */ .BANK_INV_ACK_TYPE                  (BANK_INV_ACK_TYPE                  ), // = iommu_acd_pkg::bank_inv_ack_t,
-    /*parameter  */ .CABIN_LKP_IDX_WIDTH                (CABIN_LKP_IDX_WIDTH                ), // = 3,
-    /*parameter  */ .CABIN_UPD_IDX_WIDTH                (CABIN_UPD_IDX_WIDTH                ), // = 2,
-    /*parameter  */ .CABIN_INV_IDX_WIDTH                (CABIN_INV_IDX_WIDTH                ), // = 1,
-    /*parameter  */ .BANK_IDX_WIDTH                     (BANK_IDX_WIDTH                     ), // = 3,
-    /*parameter  */ .BANK_SET_IDX_WIDTH                 (BANK_SET_IDX_WIDTH                 ), // = 3,
-    /*parameter  */ .BANK_WAY_IDX_WIDTH                 (BANK_WAY_IDX_WIDTH                 ), // = 3,
-    /*parameter type         */ .MTLB_TAG_TYPE                      (MTLB_TAG_TYPE                      ), // = iommu_acd_pkg::mtlb_tag_t,
-    /*parameter type         */ .MTLB_ITAG_TYPE                     (MTLB_ITAG_TYPE                     ), // = iommu_acd_pkg::mtlb_itag_t,
-    /*parameter type         */ .MTLB_UTAG_TYPE                     (MTLB_UTAG_TYPE                     ), // = iommu_acd_pkg::mtlb_utag_t,
-    /*parameter type         */ .MTLB_DAT_TYPE                      (MTLB_DAT_TYPE                      ), // = iommu_acd_pkg::mtlb_dat_t,
-    /*parameter  */ .SPARE_PARAM                        (1'b0                               )  // = 0
+    .BANK_TYPE                          (BANK_TYPE                          ), // = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
+    .BANK_REQ_TYPE                      (bank_req_t                         ), // = iommu_acd_pkg::bank_req_t,
+    .INVALID_REQ_TYPE                   (INVALID_REQ_TYPE                   ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
+    .LOOKUP_REQ_TYPE                    (LOOKUP_REQ_TYPE                    ), // = iommu_acd_pkg::lookup_req_t,
+    .LOOKUP_ACK_TYPE                    (LOOKUP_ACK_TYPE                    ), // = iommu_acd_pkg::lookup_ack_t,
+    .UPDATE_REQ_TYPE                    (UPDATE_REQ_TYPE                    ), // = iommu_acd_pkg::update_req_t,
+    .BANK_LKP_REQ_TYPE                  (BANK_LKP_REQ_TYPE                  ), // = iommu_acd_pkg::bank_lkp_req_t,
+    .BANK_LKP_ACK_TYPE                  (BANK_LKP_ACK_TYPE                  ), // = iommu_acd_pkg::bank_lkp_ack_t,
+    .BANK_UPD_REQ_TYPE                  (BANK_UPD_REQ_TYPE                  ), // = iommu_acd_pkg::bank_upd_req_t,
+    .BANK_UPD_ACK_TYPE                  (BANK_UPD_ACK_TYPE                  ), // = iommu_acd_pkg::bank_upd_ack_t,
+    .BANK_INV_REQ_TYPE                  (BANK_INV_REQ_TYPE                  ), // = iommu_acd_pkg::bank_inv_req_t,
+    .BANK_INV_ACK_TYPE                  (BANK_INV_ACK_TYPE                  ), // = iommu_acd_pkg::bank_inv_ack_t,
+    .CABIN_LKP_IDX_WIDTH                (CABIN_LKP_IDX_WIDTH                ), // = 3,
+    .CABIN_UPD_IDX_WIDTH                (CABIN_UPD_IDX_WIDTH                ), // = 2,
+    .CABIN_INV_IDX_WIDTH                (CABIN_INV_IDX_WIDTH                ), // = 1,
+    .BANK_IDX_WIDTH                     (BANK_IDX_WIDTH                     ), // = 3,
+    .BANK_SET_IDX_WIDTH                 (BANK_SET_IDX_WIDTH                 ), // = 3,
+    .BANK_WAY_IDX_WIDTH                 (BANK_WAY_IDX_WIDTH                 ), // = 3,
+    .MTLB_TAG_TYPE                      (MTLB_TAG_TYPE                      ), // = iommu_acd_pkg::mtlb_tag_t,
+    .MTLB_ITAG_TYPE                     (MTLB_ITAG_TYPE                     ), // = iommu_acd_pkg::mtlb_itag_t,
+    .MTLB_UTAG_TYPE                     (MTLB_UTAG_TYPE                     ), // = iommu_acd_pkg::mtlb_utag_t,
+    .MTLB_DAT_TYPE                      (MTLB_DAT_TYPE                      ), // = iommu_acd_pkg::mtlb_dat_t,
+    .SPARE_PARAM                        (1'b0                               )  // = 0
     ) U_ak3(                                                              
-    /*input  logic                                              */  .clk                                (clk                                ),
-    /*input  logic                                              */  .rstn                               (rstn                               ),
-    /*input  logic                                              */  .bank_req_valid_i                   (ak3_bank_req_valid_i               ),
-    /*output logic                                              */  .bank_req_ready_o                   (ak3_bank_req_ready_o               ),
-    /*input  BANK_REQ_TYPE                                      */  .bank_req_i                         (ak3_bank_req_i                     ),
-    /*input  logic                                              */  .tag_valid_i                        (ak3_tag_valid_i                    ),
-    /*input  logic                                              */  .tag_hit_i                          (ak3_tag_hit_i                      ),
-    /*input  MTLB_TAG_TYPE                                      */  .tag_i                              (ak3_tag_i                          ),
-    /*input  MTLB_ITAG_TYPE                                     */  .itag_i                             (ak3_itag_i                         ),
-    /*input  logic [BANK_WAY_NUM-1:0]                           */  .ram_valid_i                        (ak3_ram_valid_i                    ),
-    /*input  MTLB_DAT_TYPE  [BANK_WAY_NUM-1:0]                  */  .dram_rdata_i                       (ak3_dram_rdata_i                   ),
-    /*output logic [CABIN_LKP_NUM-1:0]                          */  .lkp_ack_valid_o                    (ak3_lkp_ack_valid_o                ),
-    /*output BANK_LKP_ACK_TYPE [CABIN_LKP_NUM-1:0]              */  .lkp_ack_o                          (ak3_lkp_ack_o                      ),
-    /*output logic [CABIN_UPD_NUM-1:0]                          */  .upd_ack_valid_o                    (ak3_upd_ack_valid_o                ),
-    /*output BANK_UPD_ACK_TYPE [CABIN_UPD_NUM-1:0]              */  .upd_ack_o                          (ak3_upd_ack_o                      ),
-    /*output logic [CABIN_INV_NUM-1:0]                          */  .inv_ack_valid_o                    (ak3_inv_ack_valid_o                ),
-    /*output BANK_INV_ACK_TYPE [CABIN_INV_NUM-1:0]              */  .inv_ack_o                          (ak3_inv_ack_o                      ),
-    /*input  logic                                              */  .spare_in                           (1'b0                               ) 
+    .clk                                (clk                                ),
+    .rstn                               (rstn                               ),
+    .bank_req_valid_i                   (ak3_bank_req_valid_i               ),
+    .bank_req_ready_o                   (ak3_bank_req_ready_o               ),
+    .bank_req_i                         (ak3_bank_req_i                     ),
+    .tag_valid_i                        (ak3_tag_valid_i                    ),
+    .tag_hit_i                          (ak3_tag_hit_i                      ),
+    .tag_i                              (ak3_tag_i                          ),
+    .itag_i                             (ak3_itag_i                         ),
+    .ram_valid_i                        (ak3_ram_valid_i                    ),
+    .dram_rdata_i                       (ak3_dram_rdata_i                   ),
+    .lkp_ack_valid_o                    (ak3_lkp_ack_valid_o                ),
+    .lkp_ack_o                          (ak3_lkp_ack_o                      ),
+    .upd_ack_valid_o                    (ak3_upd_ack_valid_o                ),
+    .upd_ack_o                          (ak3_upd_ack_o                      ),
+    .inv_ack_valid_o                    (ak3_inv_ack_valid_o                ),
+    .inv_ack_o                          (ak3_inv_ack_o                      ),
+    .spare_in                           (1'b0                               ) 
     );
 
-//}}}
 
-//=== ecc_err_o {{{
+//=== ecc_err_o
     always@(*) begin
         for(int unsigned ei=0; ei<BANK_WAY_NUM; ei++) begin
             ecc_err_o_int[0][ei] = wr2_err_i[ei][0] & wr2_bank_req_valid_i & wr2_bank_req_ready_o;
@@ -771,9 +757,7 @@ endgenerate
             ecc_err_o[1] <= |ecc_err_o_int[1];
         end
     end
-//}}}
 
-//}}}
 
 `ifdef IOMMU_ACD_SIMULATION_ASSERT
     assert property (@(negedge clk) $onehot({ak3_ram_valid_i}))
@@ -781,11 +765,11 @@ endgenerate
 `endif
 
 
-endmodule//}}}
+endmodule
 
 
 
-module iommu_acd_mtlb_bank_rd0 #( //{{{
+module iommu_acd_mtlb_bank_rd0 #(
     parameter   BANK_TYPE                           = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
     parameter type          BANK_REQ_TYPE                       = iommu_acd_pkg::bank_req_t,
     parameter type          INVALID_REQ_TYPE                    = iommu_acd_pkg::INVALID_REQ_TYPE,
@@ -839,21 +823,19 @@ module iommu_acd_mtlb_bank_rd0 #( //{{{
     output logic                                                uram_cs_o,
     output logic                                                uram_wr_o,
     output logic [BANK_SET_IDX_WIDTH-1:0]                       uram_addr_o,
-    //
+
     input  logic                                                spare_in
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
     logic                                                       req_is_lkp, req_is_upd, req_is_inv;
 
     logic                                                       req_valid;
     logic                                                       req_ready;
     BANK_REQ_TYPE                                               req;
     logic                                                       req_do;
-//}}}
 
-//=== MainCode === {{{
-//=== req decode {{{
+//=== MainCode ===
+//=== req decode
     assign req_valid        = bank_req_valid_i;
     assign req              = bank_req_i;
     assign bank_req_ready_o = req_ready;
@@ -864,9 +846,8 @@ module iommu_acd_mtlb_bank_rd0 #( //{{{
     assign req_is_inv       = req.typ==3'b100;
 
     assign req_do           = req_valid & req_ready;
-//}}}
 
-//=== ram rd {{{
+//=== ram rd
     assign tram_cs_o   = req_do                                 ? {BANK_WAY_NUM{1'b0}} : {BANK_WAY_NUM{1'b1}};
     assign tram_wr_o   = {BANK_WAY_NUM{1'b1}};
     assign iram_cs_o   = (req_do & (req_is_lkp | req_is_inv))   ? {BANK_WAY_NUM{1'b0}} : {BANK_WAY_NUM{1'b1}};
@@ -893,9 +874,8 @@ endgenerate
     assign uram_addr_o = req_do ? (req_is_upd ? req.upd.bank_set_idx[BANK_SET_IDX_WIDTH-1:0] : 'd0
                                   ) : 'd0;
 
-//}}}
 
-//=== req pipe out {{{
+//=== req pipe out
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             bank_req_valid_o <= 1'b0;
@@ -915,16 +895,14 @@ endgenerate
             end
         end
     end
-//}}}
-
-
-//}}}
-
-endmodule//}}}
 
 
 
-module iommu_acd_mtlb_bank_match1 #( //{{{
+endmodule
+
+
+
+module iommu_acd_mtlb_bank_match1 #(
     parameter   BANK_TYPE                           = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
     parameter type          BANK_REQ_TYPE                       = iommu_acd_pkg::bank_req_t,
     parameter type          INVALID_REQ_TYPE                    = iommu_acd_pkg::INVALID_REQ_TYPE,
@@ -981,15 +959,14 @@ module iommu_acd_mtlb_bank_match1 #( //{{{
     input  logic [BANK_WAY_NUM-1:0] [1:0]                       tram_rdata_err_i,
     input  logic [BANK_WAY_NUM-1:0] [1:0]                       iram_rdata_err_i,
     input  logic [BANK_WAY_NUM-1:0] [1:0]                       dram_rdata_err_i,
-    //                                                          
+
     input  logic                                                csr_fctl_gxl_i,
     input  logic                                                multi_hit_check_i,
     output logic                                                multi_hit_fault_o,
-    //                                                          
+
     input  logic                                                spare_in
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
     logic                                                       req_is_lkp, req_is_upd, req_is_inv;
 
     logic                                                       req_valid;
@@ -1008,12 +985,11 @@ module iommu_acd_mtlb_bank_match1 #( //{{{
     logic [BANK_WAY_NUM-1:0]                                    inv_hit_err_masked;
 
     logic [BANK_WAY_NUM-1:0] [1:0]                              err_o_nxt;
-//}}}
 
-//=== MainCode === {{{
+//=== MainCode ===
     assign multi_hit_fault_o = 'd0;
 
-//=== req decode {{{
+//=== req decode
     assign req_valid        = bank_req_valid_i;
     assign req              = bank_req_i;
     assign bank_req_ready_o = req_ready;
@@ -1024,16 +1000,14 @@ module iommu_acd_mtlb_bank_match1 #( //{{{
     assign req_is_inv       = req.typ==3'b100;
 
     assign req_do           = req_valid & req_ready;
-//}}}
 
-//=== ram rd data in{{{
+//=== ram rd data in
     assign ram_valid        = ram_valid_i;
     assign tram_rdata       = tram_rdata_i;
     assign iram_rdata       = iram_rdata_i;
     assign uram_rdata       = uram_rdata_i;
-//}}}
 
-//=== req pipe out {{{
+//=== req pipe out
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             bank_req_valid_o <= 1'b0;
@@ -1053,35 +1027,33 @@ module iommu_acd_mtlb_bank_match1 #( //{{{
             end
         end
     end
-//}}}
 
-//=== tag match {{{
+//=== tag match
 genvar i;
 generate
     for(i=0; i<BANK_WAY_NUM; i++) begin : tag_match_gen
         iommu_acd_mtlb_tag_hit #(
-        /*parameter  */ .BANK_TYPE                  (BANK_TYPE      ), // = 2'b00,
-        /*parameter type         */ .BANK_REQ_TYPE              (BANK_REQ_TYPE  ), // = iommu_acd_pkg::bank_req_t.
-        /*parameter type         */ .MTLB_TAG_TYPE              (MTLB_TAG_TYPE  ), // = iommu_acd_pkg::mtlb_tag_t,
-        /*parameter type         */ .MTLB_ITAG_TYPE             (MTLB_ITAG_TYPE ), // = iommu_acd_pkg::mtlb_itag_t,
-        /*parameter  */ .SPARE_PARAM                (1'b0           )  // = 1'b0
+        .BANK_TYPE                  (BANK_TYPE      ), // = 2'b00,
+        .BANK_REQ_TYPE              (BANK_REQ_TYPE  ), // = iommu_acd_pkg::bank_req_t.
+        .MTLB_TAG_TYPE              (MTLB_TAG_TYPE  ), // = iommu_acd_pkg::mtlb_tag_t,
+        .MTLB_ITAG_TYPE             (MTLB_ITAG_TYPE ), // = iommu_acd_pkg::mtlb_itag_t,
+        .SPARE_PARAM                (1'b0           )  // = 1'b0
         ) U_tag_hit(
-        /*input  BANK_REQ_TYPE                              */  .req_i          (req                ),
-        /*input  MTLB_TAG_TYPE                              */  .tag_i          (tram_rdata      [i]),
-        /*input  MTLB_ITAG_TYPE                             */  .itag_i         (iram_rdata      [i]),
-        /*input  logic                                      */  .csr_fctl_gxl_i (csr_fctl_gxl_i     ),
-        /*output logic                                      */  .tag_hit_o      (tag_hit         [i]),
-        /*output logic                                      */  .inv_hit_o      (inv_hit         [i]),
-        /*input  logic                                      */  .spare_in       (1'b0               ) 
+        .req_i          (req                ),
+        .tag_i          (tram_rdata      [i]),
+        .itag_i         (iram_rdata      [i]),
+        .csr_fctl_gxl_i (csr_fctl_gxl_i     ),
+        .tag_hit_o      (tag_hit         [i]),
+        .inv_hit_o      (inv_hit         [i]),
+        .spare_in       (1'b0               ) 
         );
         // force unhit when corresponding err happens
         assign tag_hit_err_masked[i] = tag_hit[i] & (err_o_nxt[i]=='d0);
         assign inv_hit_err_masked[i] = inv_hit[i] & (err_o_nxt[i]=='d0);
     end
 endgenerate
-//}}}
 
-//=== tag pipe out {{{
+//=== tag pipe out
 genvar k;
 generate
     for(k=0; k<BANK_WAY_NUM; k++) begin : err_merge_gen
@@ -1120,16 +1092,14 @@ endgenerate
             end
         end
     end
-//}}}
-
-
-//}}}
-
-endmodule//}}}
 
 
 
-module iommu_acd_mtlb_bank_wr2 #( //{{{
+endmodule
+
+
+
+module iommu_acd_mtlb_bank_wr2 #(
     parameter   BANK_TYPE                           = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
     parameter type          BANK_REQ_TYPE                       = iommu_acd_pkg::bank_req_t,
     parameter type          INVALID_REQ_TYPE                    = iommu_acd_pkg::INVALID_REQ_TYPE,
@@ -1201,11 +1171,10 @@ module iommu_acd_mtlb_bank_wr2 #( //{{{
     output logic [BANK_WAY_NUM-1:0]                             dram_wr_o,
     output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]    dram_addr_o,
     output MTLB_DAT_TYPE [BANK_WAY_NUM-1:0]                     dram_wdata_o,
-    //
+
     input  logic                                                spare_in
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
     logic                                                       req_is_lkp, req_is_upd, req_is_inv;
 
     logic                                                       req_valid;
@@ -1249,10 +1218,9 @@ module iommu_acd_mtlb_bank_wr2 #( //{{{
 
     logic [BANK_WAY_NUM-1:0]                                    any_ecc_err;
     logic                                                       do_ram_write_upd;
-//}}}
 
-//=== MainCode === {{{
-//=== req decode {{{
+//=== MainCode ===
+//=== req decode
     assign req_valid        = bank_req_valid_i;
     assign req              = bank_req_i;
     //assign bank_req_ready_o = req_ready;
@@ -1328,9 +1296,8 @@ endgenerate
         end
     end
 
-//}}}
 
-//=== TAG RAM {{{
+//=== TAG RAM
     assign tram_cs_o = (req_do & req_is_lkp) ? ((do_ram_write & ~do_ram_write_cnt) ? ~any_ecc_err                   :   // wr err_entries
                                                                                      {BANK_WAY_NUM{1'b1}}
                                                 )                                                                       :
@@ -1382,9 +1349,8 @@ generate
                                                         'd0;
     end
 endgenerate
-//}}}
 
-//=== ITAG RAM {{{
+//=== ITAG RAM
     assign iram_cs_o = (req_do & req_is_lkp) ? ((do_ram_write & ~do_ram_write_cnt) ? ~any_ecc_err                   :   // wr err_entries
                                                                                      {BANK_WAY_NUM{1'b1}}
                                                 )                                                                       :
@@ -1427,9 +1393,8 @@ generate
                                                         'd0;
     end
 endgenerate
-//}}}
 
-//=== UTAG RAM {{{
+//=== UTAG RAM
     assign uram_cs_o = (req_do & req_is_lkp) ? {BANK_WAY_NUM{1'b1}}                                     :   // nop  // by now, lookup hit will not update plru, as the hitted entry will updated to MicroTLB
                        (req_do & req_is_inv) ? {BANK_WAY_NUM{1'b1}}                                     :   // nop
                        (req_do & req_is_upd) ? ((do_ram_write_upd & ~do_ram_write_cnt) ? 1'b0       :
@@ -1454,9 +1419,8 @@ endgenerate
                          (req_do & req_is_inv) ? 'd0                                                    :  // nop
                          (req_do & req_is_upd) ? plru_list_maxwidth[$bits(MTLB_UTAG_TYPE)-1:0]          :  // wr
                                                  'd0;
-//}}}
 
-//=== DATA RAM {{{
+//=== DATA RAM
     always@(*) begin
         lkp_dram_cs_muxed = 'd0;
         for(int unsigned ld=0; ld<BANK_WAY_NUM; ld++) begin
@@ -1519,9 +1483,8 @@ generate
     end
 endgenerate
 
-//}}}
 
-//=== req pipe out {{{
+//=== req pipe out
 //                        UPD/INV_HIT            LKP_HIT                 NA                LKP_HIT&ERR
 //                 __    __    __    __    __    __    __    __    __    __    __    __    __    __    __    __    __    __
 // clk          __|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|
@@ -1543,7 +1506,7 @@ endgenerate
 // bank_req_valid_o __________/     \_________________/     \___________________________________/     \____________________
 //                  ..........       ...........       ...................................       ..........................
 // bank_req_ready_o           \_____/           \_____/                                   \ ____/
-//
+
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             bank_req_valid_o <= 1'b0;
@@ -1567,9 +1530,8 @@ endgenerate
             end
         end
     end
-//}}}
 
-//=== tag pipe out {{{
+//=== tag pipe out
     assign tag_valid_muxed = |tag_valid;
     assign tag_hit_muxed   = |tag_hit;
     always@(*) begin
@@ -1606,15 +1568,13 @@ endgenerate
             end
         end
     end
-//}}}
 
-//=== READY GEN {{{
+//=== READY GEN
     assign bank_req_ready_o = (do_ram_write & ~do_ram_write_cnt) ? 1'b0 :
                               (do_ram_read  & ~do_ram_read_cnt)  ? 1'b0 :
                               req_ready;
-//}}}
 
-//=== update plru {{{
+//=== update plru
     always@(*) begin
         upd_sel = plru_sel;
         for(int unsigned pi=0; pi<BANK_WAY_NUM; pi++) begin
@@ -1624,24 +1584,22 @@ endgenerate
     end
     assign plru_tag_hit = (|tag_hit) ? 'd0 : upd_sel;
     iommu_acd_mtlb_plru #(
-    /*parameter  */ .WIDTH      (BANK_WAY_NUM   )  // = 8
+    .WIDTH      (BANK_WAY_NUM   )  // = 8
     ) U_plru(
-    /*input  logic [WIDTH-1:0]          */  .lu_hit         (plru_tag_hit           ),
-    /*input  logic                      */  .lu_hit_valid   (req_do & req_is_upd    ),
-    /*input  logic [WIDTH-2:0]          */  .plru_list_ori  (req_plru_list          ),
-    /*output logic [WIDTH-1:0]          */  .replace_en     (plru_sel               ),
-    /*output logic [WIDTH-2:0]          */  .plru_list_new  (plru_list              )
+    .lu_hit         (plru_tag_hit           ),
+    .lu_hit_valid   (req_do & req_is_upd    ),
+    .plru_list_ori  (req_plru_list          ),
+    .replace_en     (plru_sel               ),
+    .plru_list_new  (plru_list              )
     );
 
-//}}}
 
-//}}}
 
-endmodule//}}}
+endmodule
 
 
 
-module iommu_acd_mtlb_bank_ack3 #( //{{{
+module iommu_acd_mtlb_bank_ack3 #(
     parameter   BANK_TYPE                           = 2'b00,    // 00:4K  01:2M  10:1G  11:512G
     parameter type          BANK_REQ_TYPE                       = iommu_acd_pkg::bank_req_t,
     parameter type          INVALID_REQ_TYPE                    = iommu_acd_pkg::INVALID_REQ_TYPE,
@@ -1696,11 +1654,10 @@ module iommu_acd_mtlb_bank_ack3 #( //{{{
     // INVALID ACK                                              
     output logic [CABIN_INV_NUM-1:0]                            inv_ack_valid_o,
     output BANK_INV_ACK_TYPE [CABIN_INV_NUM-1:0]                inv_ack_o,
-    //
+
     input  logic                                                spare_in
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
     logic                                                       req_is_lkp, req_is_upd, req_is_inv;
 
     logic                                                       req_valid;
@@ -1720,10 +1677,9 @@ module iommu_acd_mtlb_bank_ack3 #( //{{{
     logic [CABIN_UPD_NUM-1:0]                                    req_uidx;
     logic [CABIN_INV_NUM-1:0]                                    req_iidx;
 
-//}}}
 
-//=== MainCode === {{{
-//=== req decode {{{
+//=== MainCode ===
+//=== req decode
     assign req_valid        = bank_req_valid_i;
     assign req              = bank_req_i;
     assign bank_req_ready_o = req_ready;
@@ -1735,9 +1691,8 @@ module iommu_acd_mtlb_bank_ack3 #( //{{{
 
     assign req_do           = req_valid & req_ready;
 
-//}}}
 
-//=== LKP ACK {{{
+//=== LKP ACK
     always@(*) begin
         dram_rdata_muxed = 'd0;
         for(int unsigned dr=0; dr<BANK_WAY_NUM; dr++) begin
@@ -1807,9 +1762,8 @@ generate
     end
 endgenerate
 
-//}}}
 
-//=== UPD ACK {{{
+//=== UPD ACK
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             upd_ack_valid <= 1'b0;
@@ -1836,9 +1790,8 @@ generate
     end
 endgenerate
 
-//}}}
 
-//=== INV ACK {{{
+//=== INV ACK
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             inv_ack_valid <= 1'b0;
@@ -1865,11 +1818,9 @@ generate
     end
 endgenerate
 
-//}}}
 
-//}}}
 
-endmodule//}}}
+endmodule
 
 
 

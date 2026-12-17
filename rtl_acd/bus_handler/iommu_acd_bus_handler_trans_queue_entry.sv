@@ -22,7 +22,7 @@
 // used inside trans_queue
 //
 ////////////////////////////////////////////////////////////////////////////
-module iommu_acd_bus_handler_trans_queue_entry #( //{{{
+module iommu_acd_bus_handler_trans_queue_entry #(
     parameter   IDX_WIDTH               = 8             ,
     parameter   BUS_INFLY_TOKEN_WIDTH   = 6             ,
     parameter   BUS_ADDR_WIDTH          = 64            ,
@@ -71,7 +71,7 @@ module iommu_acd_bus_handler_trans_queue_entry #( //{{{
     //
     input  logic                                    spare_in
 );
-//=== Declare === {{{
+//=== Declare ===
     localparam S_IDLE                               = 3'b000;
     localparam S_TRANSLATE                          = 3'b001;
     localparam S_WAIT_DEPEND                        = 3'b010;
@@ -84,10 +84,9 @@ module iommu_acd_bus_handler_trans_queue_entry #( //{{{
     logic                                           translate_is_fail;
 
     logic                                           output_valid_int;
-//}}}
 
-//=== Main code === {{{
-//=== FSM stage1 === {{{
+//=== Main code ===
+//=== FSM stage1 ===
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             cs <= S_IDLE;
@@ -96,9 +95,8 @@ module iommu_acd_bus_handler_trans_queue_entry #( //{{{
             cs <= ns;
         end
     end
-//}}}
 
-//=== FSM stage2 === {{{
+//=== FSM stage2 ===
     always@(*) begin
         ns = cs;
         case(cs)
@@ -143,7 +141,6 @@ module iommu_acd_bus_handler_trans_queue_entry #( //{{{
         default: ns = S_IDLE;
         endcase
     end
-//}}}
 
 //=== FSM stage3 ===
 //=== valid_o
@@ -321,9 +318,7 @@ module iommu_acd_bus_handler_trans_queue_entry #( //{{{
             output_mrif_o <= ptw_ack_i.mrif;
     end
 
-//}}}
-
-endmodule //}}}
+endmodule
 
 
 

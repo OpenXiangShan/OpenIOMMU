@@ -27,7 +27,7 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
     parameter   CTIF_USER_WIDTH             = 1,
     parameter   SPARE_PARAM                 = 0
 )(                                                      
-//{{{ IO                                                
+                                             
     input  logic                                        clk,
     input  logic                                        rstn,
     // C2T                                              
@@ -77,9 +77,8 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
     output logic                                        tc_if_is_connected_o,
     //                                                  
     input  logic                                        spare_in         
-//}}}
 );
-//=== Declare {{{
+//=== Declare
     localparam S_IDLE                                   = 4'b0000;
     localparam S_INIT                                   = 4'b0001;
     localparam S_WAIT_FLAST                             = 4'b1000;
@@ -93,25 +92,23 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
                                                         
     logic                                               connected;
     logic [3:0]                                         init_cnt;
-//}}}
 
-//=== MainCode {{{
+//=== MainCode
     assign c2t_tstrb_o = {CTIF_STRB_WIDTH{1'b1}};
     assign c2t_tkeep_o = c2t_tstrb_o;
     assign c2t_tid_o   = acd_tid_i;
     assign c2t_tdest_o = acd_tdest_i;
     assign c2t_tuser_o = 'd0;
 
-//=== FSM Stage1 {{{
+//=== FSM Stage1
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             cs <= S_INIT;
         else
             cs <= ns;
     end
-//}}}
 
-//=== FSM Stage2 {{{
+//=== FSM Stage2
     always@(*) begin
         ns = cs;
         case(cs)
@@ -122,7 +119,7 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
                 ns = S_INIT;
         end
         S_IDLE: begin
-            if(connected) begin //{{{
+            if(connected) begin 
                 if(msg_nvalid_i) begin
                     if(c2t_tready_i) begin
                         if(c2t_tready_i)
@@ -189,7 +186,7 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
                 else begin
                     ns = S_IDLE;
                 end
-            end //}}}
+            end
             else begin
                 if(c2t_tready_i)
                     ns = S_CONNECT;
@@ -242,9 +239,8 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
         default: ns = S_IDLE;
         endcase
     end
-//}}}
 
-//=== FSM Stage3 {{{
+//=== FSM Stage3
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             init_cnt <= 'd0;
@@ -295,7 +291,4 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
     assign msg_rready_o = (cs==S_WAIT_RLAST | ns==S_WAIT_RLAST | (cs==S_IDLE & connected & ~msg_nvalid_i & ~msg_fvalid_i & ~msg_ivalid_i & ~msg_pvalid_i &  msg_rvalid_i                )) ? c2t_tready_i : 1'b0;
     assign msg_gready_o = (cs==S_WAIT_GLAST | ns==S_WAIT_GLAST | (cs==S_IDLE & connected & ~msg_nvalid_i & ~msg_fvalid_i & ~msg_ivalid_i & ~msg_pvalid_i & ~msg_rvalid_i & msg_gvalid_i )) ? c2t_tready_i : 1'b0;
 
-//}}}
-
-//}}}
 endmodule

@@ -18,7 +18,7 @@ module iommu_acd_fault import iommu_acd_pkg::*; #(
     parameter   FAULT_INFLY_NUM             = 2**FAULT_TOKEN_WIDTH,
     parameter   SPARE_PARAM                 = 0
 )(                                                      
-//{{{ IO                                                
+                                              
     input  logic                                        clk                     ,
     input  logic                                        rstn                    ,
     // TLB_QUEUE                                        
@@ -37,10 +37,9 @@ module iommu_acd_fault import iommu_acd_pkg::*; #(
     //                                                  
     output logic                                        fault_buf_overflow_err_o,
     //                                                  
-    input  logic                                        spare_in                 
-//}}}                                                   
+    input  logic                                        spare_in                                                                  
 );                                                      
-//=== Declare {{{                                       
+//=== Declare                                     
     logic [FAULT_TOKEN_WIDTH:0]                         token;
                                                         
     logic [3:0]                                         ocnt;
@@ -50,11 +49,10 @@ module iommu_acd_fault import iommu_acd_pkg::*; #(
                                                         
     MSG_FAULT_RPT_TYPE                                  msg_fault_rpt;
     logic                                               fault_ack_got;
-//}}}
 
-//=== MainCode {{{
+//=== MainCode
 
-//=== FIFO {{{
+//=== FIFO
     assign fifo_push= fault_rpt_valid_i & ~fifo_full;
     assign fault_rpt_ready_o = ~fifo_full;
     assign fifo_in  = fault_rpt_i;
@@ -62,25 +60,24 @@ module iommu_acd_fault import iommu_acd_pkg::*; #(
     assign fifo_pop = (msg_fvalid_o & msg_fready_i & ocnt=='d4);
 
     iommu_acd_bus_handler_sync_fifo #(
-    /*parameter  */ .WIDTH          ($bits(FAULT_RPT_TYPE)  ), // = 128,
-    /*parameter  */ .DEPTH          (FAULT_INFLY_NUM        ), // = 32,
-    /*parameter  */ .SPARE_PARA     (0                      )  // = 0
+    .WIDTH          ($bits(FAULT_RPT_TYPE)  ), // = 128,
+    .DEPTH          (FAULT_INFLY_NUM        ), // = 32,
+    .SPARE_PARA     (0                      )  // = 0
     ) U_fifo(
-    /*input  logic                           */ .clk                    (clk                    ),
-    /*input  logic                           */ .rstn                   (rstn                   ),
-    /*input  logic                           */ .push_i                 (fifo_push              ),
-    /*output logic                           */ .full_o                 (fifo_full              ),
-    /*output logic                           */ .afull_o                (                       ), // almost full
-    /*input  logic [WIDTH-1:0]               */ .wdata_i                (fifo_in                ),
-    /*input  logic                           */ .pop_i                  (fifo_pop               ),
-    /*output logic                           */ .empty_o                (fifo_empty             ),
-    /*output logic                           */ .aempty_o               (                       ),
-    /*output logic [WIDTH-1:0]               */ .rdata_o                (fifo_out               ),
-    /*input  logic                           */ .spare_in               (1'b0                   ) 
+    .clk                    (clk                    ),
+    .rstn                   (rstn                   ),
+    .push_i                 (fifo_push              ),
+    .full_o                 (fifo_full              ),
+    .afull_o                (                       ), // almost full
+    .wdata_i                (fifo_in                ),
+    .pop_i                  (fifo_pop               ),
+    .empty_o                (fifo_empty             ),
+    .aempty_o               (                       ),
+    .rdata_o                (fifo_out               ),
+    .spare_in               (1'b0                   ) 
     );
-//}}}
 
-//=== FAULT_RPT MSG OUT {{{
+//=== FAULT_RPT MSG OUT
     //assign fault_buf_overflow_err_o = fault_rpt_valid_i & fifo_full;
 
     always@(posedge clk or negedge rstn) begin
@@ -108,14 +105,12 @@ module iommu_acd_fault import iommu_acd_pkg::*; #(
                           (ocnt=='d4) ? msg_fault_rpt.rpt.ioval2 : 'd0;
 
     assign msg_flast_o  = (ocnt=='d4);
-//}}}
 
-//=== FAULT_ACK MSG IN {{{
+//=== FAULT_ACK MSG IN
     assign msg_ready_o = 1'b1;
     assign fault_ack_got = msg_valid_i & msg_ready_o;
-//}}}
 
-//=== TOKEN CTRL {{{
+//=== TOKEN CTRL
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             token <= FAULT_INFLY_NUM;
@@ -129,8 +124,7 @@ module iommu_acd_fault import iommu_acd_pkg::*; #(
             endcase
         end
     end
-//}}}
 
     assign fault_buf_overflow_err_o = (~fifo_empty) & (token=='d0);
-//}}}
+
 endmodule

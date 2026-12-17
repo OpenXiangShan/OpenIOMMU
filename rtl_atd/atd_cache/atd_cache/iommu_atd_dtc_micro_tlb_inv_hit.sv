@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_atd_dtc_micro_tlb_inv_hit #( //{{{
+module iommu_atd_dtc_micro_tlb_inv_hit #(
     parameter               CACHE_TYPE                  = 0, // 0:DDTC, 1:PDTC
     parameter type          INVALID_REQ_TYPE            = iommu_atd_cache_pkg::INVALID_REQ_TYPE,
     parameter               SPARE_PARAM                 = 0
@@ -72,7 +72,6 @@ endgenerate
 
 
 endmodule
-//}}}
 
 
 

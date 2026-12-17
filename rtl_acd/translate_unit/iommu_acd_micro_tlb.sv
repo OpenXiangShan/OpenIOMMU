@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_acd_micro_tlb #( //{{{
+module iommu_acd_micro_tlb #(
     parameter               TLB_QIDX_WIDTH              = iommu_acd_pkg::TLB_QIDX_WIDTH,
     parameter type          INVALID_REQ_TYPE            = iommu_acd_pkg::INVALID_REQ_TYPE,
     parameter               MICRO_TLB_IDX_WIDTH         = iommu_acd_pkg::MICRO_TLB_IDX_WIDTH,
@@ -60,11 +60,10 @@ module iommu_acd_micro_tlb #( //{{{
     input  iommu_acd_pkg::IDBG_TYPE_M                   idbg_intf_m_i,
     output iommu_acd_pkg::IDBG_TYPE_S                   idbg_intf_s_o,
 `endif
-    //                                                  
+
     input  logic                                        spare_i
-//}}}                                                   
 );
-//=== Declare === {{{
+//=== Declare ===
     typedef struct packed {
         logic                                           is_translated;
         logic                                           process_id_valid;
@@ -101,7 +100,7 @@ module iommu_acd_micro_tlb #( //{{{
 //        logic [15:0]                                    S2_PERM_A;
         logic [4:0]                                     S2_PERM;        // G U X W R
         logic [1:0]                                     S1SIZE;         // 00:4K; 01:2M; 10:1G; 11:512G
-        logic [1:0]                                     S2SIZE;         //
+        logic [1:0]                                     S2SIZE;
         logic [3:0]                                     S1MODE;
         logic [3:0]                                     S2MODE;
         logic [3:0]                                     PDTMODE;
@@ -147,10 +146,9 @@ module iommu_acd_micro_tlb #( //{{{
     microtlb_content_t                                  mtlb_refill_content_or_t;
     logic                                               entry_update_req_ready;
 
-//}}}
 
-//=== Main Code === {{{
-//=== UPDATE {{{
+//=== Main Code ===
+//=== UPDATE
     assign update_req_muxed =   mtlb_update_req_valid_i ? mtlb_update_req_i :
                                 update_req_valid_i      ? update_req_i      : 'd0;
 
@@ -173,32 +171,31 @@ genvar ss;
 generate
     for(ss=0; ss<MICRO_TLB_DEPTH; ss++) begin : entry_updte_gen
         iommu_acd_micro_tlb_entry_update_wrap #(
-        /*parameter type         */ .UPDATE_REQ_TYPE    (UPDATE_REQ_TYPE    ), // = logic,
-        /*parameter type         */ .TAG_TYPE           (microtlb_tag_t     ), // = logic,
-        /*parameter type         */ .CONTENT_TYPE       (microtlb_content_t ), // = logic,
-        /*parameter type         */ .INV_TAG_TYPE       (microtlb_inv_tag_t ), // = logic,
-        /*parameter */ .IDX_WIDTH          (MICRO_TLB_IDX_WIDTH) //= 3,
+        .UPDATE_REQ_TYPE    (UPDATE_REQ_TYPE    ), // = logic,
+        .TAG_TYPE           (microtlb_tag_t     ), // = logic,
+        .CONTENT_TYPE       (microtlb_content_t ), // = logic,
+        .INV_TAG_TYPE       (microtlb_inv_tag_t ), // = logic,
+        .IDX_WIDTH          (MICRO_TLB_IDX_WIDTH) //= 3,
         ) U_entry_updte(
-        /*input  TAG_TYPE                            */ .hit_tag_i          (entry_hit_tag_o                    [ss]),
-        /*input  INV_TAG_TYPE                        */ .inv_tag_i          (entry_inv_tag_o                    [ss]),
-        /*input  CONTENT_TYPE                        */ .content_i          (entry_content_o                    [ss]),
-        /*input  logic                               */ .update_req_valid_i (mtlb_update_req_valid_i | update_req_valid_i),
-        /*input  UPDATE_REQ_TYPE                     */ .update_req_i       (update_req_muxed                       ),
-        /*input  logic [DEPTH-1:0]                   */ .valid_i            (entry_valid_o                          ),
-        /*input  logic [IDX_WIDTH-1:0]               */ .tag_i              (MICRO_TLB_IDX_WIDTH'(ss)               ),
-        /*input  logic [DEPTH-1:0]                   */ .plru_idx_i         (plru_idx                               ),
-        /*output logic                               */ .update_o           (entry_update_req_valid_i           [ss]),
-        /*input  logic                               */ .csr_fctl_gxl_i     (entry_csr_fctl_gxl_i               [ss]),
-        /*output logic                               */ .update_req_hit_o   (entry_update_req_hit_o             [ss]),
-        /*input  logic [DEPTH-1:0]                   */ .update_req_hit_list_i(entry_update_req_hit_o               ),
-        /*input  logic                               */ .spare_in           (1'b0                                   ) 
+        .hit_tag_i          (entry_hit_tag_o                    [ss]),
+        .inv_tag_i          (entry_inv_tag_o                    [ss]),
+        .content_i          (entry_content_o                    [ss]),
+        .update_req_valid_i (mtlb_update_req_valid_i | update_req_valid_i),
+        .update_req_i       (update_req_muxed                       ),
+        .valid_i            (entry_valid_o                          ),
+        .tag_i              (MICRO_TLB_IDX_WIDTH'(ss)               ),
+        .plru_idx_i         (plru_idx                               ),
+        .update_o           (entry_update_req_valid_i           [ss]),
+        .csr_fctl_gxl_i     (entry_csr_fctl_gxl_i               [ss]),
+        .update_req_hit_o   (entry_update_req_hit_o             [ss]),
+        .update_req_hit_list_i(entry_update_req_hit_o               ),
+        .spare_in           (1'b0                                   ) 
         );
     end
 endgenerate
 
-//}}}
 
-//=== ready {{{
+//=== ready
     // microTLB active priority in decreasing order: MTLB_UPDATE, UPD_INV, LOOKUP
     // external control logic should guarantee that UPD_REQ and INV_REQ never at the same cycle, and the priority control for UPD&INV is outside microTLB
     assign update_inv_ready_o = mtlb_update_req_valid_i ? 1'b0 : 
@@ -212,9 +209,8 @@ endgenerate
                                                                                         1'b1    )                   // no entry swap-out, just accept the update_req and drop it,
                                                         : 1'b1;                                                     // not all entry occupied, no swap-out concern
     assign mtlb_update_req_ready_o= entry_update_req_ready;
-//}}}
 
-//=== mtlb refill {{{
+//=== mtlb refill
     assign mtlb_refill_req_valid_o = all_entry_valid & (|entry_update_req_valid_i);
 
     always@(*) begin
@@ -265,15 +261,13 @@ endgenerate
     assign mtlb_refill_req_o.process_id         = mtlb_refill_tag_or_t.process_id;
     assign mtlb_refill_req_o.device_id          = mtlb_refill_tag_or_t.device_id;
     assign mtlb_refill_req_o.va                 = mtlb_refill_tag_or_t.va;
-//}}}
 
-//=== multi_hit {{{
+//=== multi_hit
     assign lu_hit_masked = lu_hit_list & entry_lookup_ack_valid_o;
     iommu_multi_bit_1_check#(MICRO_TLB_DEPTH) U_multi_hit_check(.din(lu_hit_masked), .ok(multi_hit_flag));
     assign multi_hit_fault_o = multi_hit_check_i ? multi_hit_flag : 1'b0;
-//}}}
 
-//=== LOOKUP_ACK & MAIN_TLB_LOOKUP{{{
+//=== LOOKUP_ACK & MAIN_TLB_LOOKUP
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             lookup_req_ff <= 'd0;
@@ -314,7 +308,7 @@ endgenerate
 //                lookup_ack_o.S2_PERM_A  = lookup_ack.S2_PERM_A  ;
                 lookup_ack_o.S2_PERM    = lookup_ack.S2_PERM    ;      // G U X W R
                 lookup_ack_o.S1SIZE     = lookup_ack.S1SIZE     ;      // 00:4K; 01:2M; 10:1G; 11:512G
-                lookup_ack_o.S2SIZE     = lookup_ack.S2SIZE     ;      // 
+                lookup_ack_o.S2SIZE     = lookup_ack.S2SIZE     ;
                 lookup_ack_o.S1MODE     = lookup_ack.S1MODE     ;
                 lookup_ack_o.S2MODE     = lookup_ack.S2MODE     ;
                 lookup_ack_o.PDTMODE    = lookup_ack.PDTMODE    ;
@@ -329,11 +323,9 @@ endgenerate
     assign mtlb_lookup_req_o        = lookup_req_ff;
 
     assign lookup_ack_ready         = mtlb_lookup_req_valid_o ? mtlb_lookup_req_ready_i : lookup_ack_ready_i;
-//}}}
 
-//}}}
 
-//=== entry inst === {{{
+//=== entry inst ===
 genvar i;
 generate
     for(i=0; i<MICRO_TLB_DEPTH; i++) begin : micro_tlb_entry_gen
@@ -347,71 +339,68 @@ generate
         assign lu_hit_list              [i] = entry_lookup_ack_o[i].hit  ;
 
         iommu_acd_micro_tlb_entry #(
-        /*parameter type         */ .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = logic,
-        /*parameter type         */ .LOOKUP_REQ_TYPE            (LOOKUP_REQ_TYPE            ), // = logic,
-        /*parameter type         */ .LOOKUP_ACK_TYPE            (LOOKUP_ACK_TYPE            ), // = logic,
-        /*parameter type         */ .UPDATE_REQ_TYPE            (UPDATE_REQ_TYPE            ), // = logic,
-        /*parameter type         */ .TAG_TYPE                   (microtlb_tag_t             ), // = logic,
-        /*parameter type         */ .CONTENT_TYPE               (microtlb_content_t         ), // = logic,
-        /*parameter type         */ .INV_TAG_TYPE               (microtlb_inv_tag_t         ), // = logic,
-        /*parameter */ .SPARE_PARAM                (0                          )  // = 0
+        .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = logic,
+        .LOOKUP_REQ_TYPE            (LOOKUP_REQ_TYPE            ), // = logic,
+        .LOOKUP_ACK_TYPE            (LOOKUP_ACK_TYPE            ), // = logic,
+        .UPDATE_REQ_TYPE            (UPDATE_REQ_TYPE            ), // = logic,
+        .TAG_TYPE                   (microtlb_tag_t             ), // = logic,
+        .CONTENT_TYPE               (microtlb_content_t         ), // = logic,
+        .INV_TAG_TYPE               (microtlb_inv_tag_t         ), // = logic,
+        .SPARE_PARAM                (0                          )  // = 0
         ) u_micro_tlb_entry(                                                                
-        /*input  logic                                       */ .clk                        (clk                        ),
-        /*input  logic                                       */ .rstn                       (rstn                       ),
-        /*input  logic                                       */ .lookup_req_valid_i         (entry_lookup_req_valid_i   [i]),
-        /*input  LOOKUP_REQ_TYPE                             */ .lookup_req_i               (entry_lookup_req_i         [i]),
-        /*output logic                                       */ .lookup_ack_valid_o         (entry_lookup_ack_valid_o   [i]),
-        /*input  logic                                       */ .lookup_ack_ready_i         (entry_lookup_ack_ready_i   [i]),
-        /*output LOOKUP_ACK_TYPE                             */ .lookup_ack_o               (entry_lookup_ack_o         [i]),
-        /*input  logic                                       */ .update_req_valid_i         (entry_update_req_valid_i   [i] & entry_update_req_ready),
-        /*input  UPDATE_REQ_TYPE                             */ .update_req_i               (entry_update_req_i         [i]),
-        /*input  logic                                       */ .inv_req_valid_i            (entry_inv_req_valid_i      [i]),
-        /*input  INVALID_REQ_TYPE                            */ .inv_req_i                  (entry_inv_req_i            [i]),
-        /*input  logic                                       */ .csr_fctl_gxl_i             (entry_csr_fctl_gxl_i       [i]),
-        /*output logic                                       */ .valid_o                    (entry_valid_o              [i]),
-        /*output TAG_TYPE                                    */ .hit_tag_o                  (entry_hit_tag_o            [i]),
-        /*output INV_TAG_TYPE                                */ .inv_tag_o                  (entry_inv_tag_o            [i]),
-        /*output CONTENT_TYPE                                */ .content_o                  (entry_content_o            [i]),
-        /*input  logic                                       */ .spare_i                    (1'b0                       ) 
+        .clk                        (clk                        ),
+        .rstn                       (rstn                       ),
+        .lookup_req_valid_i         (entry_lookup_req_valid_i   [i]),
+        .lookup_req_i               (entry_lookup_req_i         [i]),
+        .lookup_ack_valid_o         (entry_lookup_ack_valid_o   [i]),
+        .lookup_ack_ready_i         (entry_lookup_ack_ready_i   [i]),
+        .lookup_ack_o               (entry_lookup_ack_o         [i]),
+        .update_req_valid_i         (entry_update_req_valid_i   [i] & entry_update_req_ready),
+        .update_req_i               (entry_update_req_i         [i]),
+        .inv_req_valid_i            (entry_inv_req_valid_i      [i]),
+        .inv_req_i                  (entry_inv_req_i            [i]),
+        .csr_fctl_gxl_i             (entry_csr_fctl_gxl_i       [i]),
+        .valid_o                    (entry_valid_o              [i]),
+        .hit_tag_o                  (entry_hit_tag_o            [i]),
+        .inv_tag_o                  (entry_inv_tag_o            [i]),
+        .content_o                  (entry_content_o            [i]),
+        .spare_i                    (1'b0                       ) 
         );
     end
 endgenerate
-//}}}
 
 `ifdef IOMMU_IDBG
-//=== IDBG {{{
+//=== IDBG
     iommu_acd_mon_unit_microtlb #(
-    /*parameter */ .MICRO_TLB_IDX_WIDTH        (MICRO_TLB_IDX_WIDTH        ), // = iommu_acd_pkg::MICRO_TLB_IDX_WIDTH,
-    /*parameter type         */ .MICROTLB_TAG_T             (microtlb_tag_t             ), // = logic,
-    /*parameter type         */ .MICROTLB_INV_TAG_T         (microtlb_inv_tag_t         ), // = logic,
-    /*parameter type         */ .MICROTLB_CONTENT_T         (microtlb_content_t         )  // = logic,
+    .MICRO_TLB_IDX_WIDTH        (MICRO_TLB_IDX_WIDTH        ), // = iommu_acd_pkg::MICRO_TLB_IDX_WIDTH,
+    .MICROTLB_TAG_T             (microtlb_tag_t             ), // = logic,
+    .MICROTLB_INV_TAG_T         (microtlb_inv_tag_t         ), // = logic,
+    .MICROTLB_CONTENT_T         (microtlb_content_t         )  // = logic,
     ) U_idbg(
-    /*input  logic                                      */  .clk                        (clk                        ),
-    /*input  logic                                      */  .rstn                       (rstn                       ),
-    /*input  logic                                      */  .idbg_go_i                  (idbg_intf_m_i.idbg_go      ),
-    /*output logic                                      */  .idbg_busy_o                (idbg_intf_s_o.idbg_busy    ),
-    /*input  logic [7:0]                                */  .idbg_opcode_i              (idbg_intf_m_i.idbg_opcode  ),
-    /*input  logic [31:0]                               */  .idbg_dat_i                 (idbg_intf_m_i.idbg_datw    ),
-    /*output logic [31:0]                               */  .idbg_dat_o                 (idbg_intf_s_o.idbg_datr    ),
-    /*output logic                                      */  .idbg_datv_o                (idbg_intf_s_o.idbg_datv    ),
-    /*input  logic [MICRO_TLB_DEPTH-1:0]                */  .entry_valid_i              (entry_valid_o              ),
-    /*input  MICROTLB_TAG_T   [MICRO_TLB_DEPTH-1:0]     */  .entry_hit_tag_i            (entry_hit_tag_o            ),
-    /*input  MICROTLB_INV_TAG_T [MICRO_TLB_DEPTH-1:0]   */  .entry_inv_tag_i            (entry_inv_tag_o            ),
-    /*input  MICROTLB_CONTENT_T [MICRO_TLB_DEPTH-1:0]   */  .entry_content_i            (entry_content_o            ),
-    /*input  logic                                      */  .param_in                   (1'b0                       )
+    .clk                        (clk                        ),
+    .rstn                       (rstn                       ),
+    .idbg_go_i                  (idbg_intf_m_i.idbg_go      ),
+    .idbg_busy_o                (idbg_intf_s_o.idbg_busy    ),
+    .idbg_opcode_i              (idbg_intf_m_i.idbg_opcode  ),
+    .idbg_dat_i                 (idbg_intf_m_i.idbg_datw    ),
+    .idbg_dat_o                 (idbg_intf_s_o.idbg_datr    ),
+    .idbg_datv_o                (idbg_intf_s_o.idbg_datv    ),
+    .entry_valid_i              (entry_valid_o              ),
+    .entry_hit_tag_i            (entry_hit_tag_o            ),
+    .entry_inv_tag_i            (entry_inv_tag_o            ),
+    .entry_content_i            (entry_content_o            ),
+    .param_in                   (1'b0                       )
     );
-//}}}
 `endif
 
 endmodule
-//}}}
 
 
 
-////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////
 // iommu_acd_micro_tlb_entry
-////////////////////////////////////////////////////////
-module iommu_acd_micro_tlb_entry #( //{{{
+//////////////////////////////////////////////////////
+module iommu_acd_micro_tlb_entry #(
 //{{{ PARAM
     parameter type          INVALID_REQ_TYPE            = iommu_acd_pkg::INVALID_REQ_TYPE,
     parameter type          LOOKUP_REQ_TYPE             = iommu_acd_pkg::lookup_req_t,
@@ -421,7 +410,6 @@ module iommu_acd_micro_tlb_entry #( //{{{
     parameter type          CONTENT_TYPE                = iommu_acd_pkg::microtlb_content_t,
     parameter type          INV_TAG_TYPE                = iommu_acd_pkg::microtlb_inv_tag_t,
     parameter  SPARE_PARAM                 = 0     
-//}}}
 )(                                                      
 //{{{ IO                                                
     input  logic                                        clk                 ,
@@ -439,16 +427,15 @@ module iommu_acd_micro_tlb_entry #( //{{{
     // INV                                              
     input  logic                                        inv_req_valid_i     ,
     input  INVALID_REQ_TYPE                             inv_req_i           ,
-    //                                                  
+
     input  logic                                        csr_fctl_gxl_i      ,
     output logic                                        valid_o             ,
     output TAG_TYPE                                     hit_tag_o           ,
     output INV_TAG_TYPE                                 inv_tag_o           ,
     output CONTENT_TYPE                                 content_o           ,
     input  logic                                        spare_i              
-//}}}                                                   
 );                                                      
-//=== Declare {{{                                       
+//=== Declare
     logic [63:12]                                       iova_i;
     logic [23:0]                                        device_id_i;
     logic [19:0]                                        process_id_i;
@@ -482,7 +469,7 @@ module iommu_acd_micro_tlb_entry #( //{{{
     logic [38:30]                                       vpn2_sv39;
     logic [20:12]                                       vpn0_sv39x4;
     logic [29:21]                                       vpn1_sv39x4;
-    logic [40:30]                                       vpn2_sv39x4;    //
+    logic [40:30]                                       vpn2_sv39x4;
     logic [55:12]                                       ppn_sv39;
                                                         
     logic [20:12]                                       vpn0_sv48;
@@ -492,7 +479,7 @@ module iommu_acd_micro_tlb_entry #( //{{{
     logic [20:12]                                       vpn0_sv48x4;
     logic [29:21]                                       vpn1_sv48x4;
     logic [38:30]                                       vpn2_sv48x4;
-    logic [49:39]                                       vpn3_sv48x4;    //
+    logic [49:39]                                       vpn3_sv48x4;
     logic [55:12]                                       ppn_sv48;
                                                         
     logic [20:12]                                       vpn0_sv57;
@@ -557,7 +544,7 @@ module iommu_acd_micro_tlb_entry #( //{{{
     logic [38:30]                                       inv_vpn2_sv39;
     logic [20:12]                                       inv_vpn0_sv39x4;
     logic [29:21]                                       inv_vpn1_sv39x4;
-    logic [40:30]                                       inv_vpn2_sv39x4;    //
+    logic [40:30]                                       inv_vpn2_sv39x4;
                                                         
     logic [20:12]                                       inv_vpn0_sv48;
     logic [29:21]                                       inv_vpn1_sv48;
@@ -566,7 +553,7 @@ module iommu_acd_micro_tlb_entry #( //{{{
     logic [20:12]                                       inv_vpn0_sv48x4;
     logic [29:21]                                       inv_vpn1_sv48x4;
     logic [38:30]                                       inv_vpn2_sv48x4;
-    logic [49:39]                                       inv_vpn3_sv48x4;    //
+    logic [49:39]                                       inv_vpn3_sv48x4;
                                                         
     logic [20:12]                                       inv_vpn0_sv57;
     logic [29:21]                                       inv_vpn1_sv57;
@@ -592,10 +579,9 @@ module iommu_acd_micro_tlb_entry #( //{{{
     logic                                               inv_vpn4_hit;
                                                         
     logic                                               update_req_valid;
-//}}}
 
-//=== Main Code {{{{
-//=== {{{
+//=== Main Code {
+//===
     assign valid_o                      = valid;
     assign hit_tag_o                    = hit_tag;
     assign inv_tag_o                    = inv_tag;
@@ -661,13 +647,12 @@ module iommu_acd_micro_tlb_entry #( //{{{
     assign is_512g                      = (~s1_bare & ~s2_bare) ? (s2_512g & s1_512g) :
                                                                   ((s2_512g & ~s2_bare) | (s1_512g & ~s1_bare));
 
-//}}}
 
-//=== LOOKUP {{{
+//=== LOOKUP
 //    assign device_id_hit    = ~valid_o ? 1'b0 : (device_id_i     == hit_tag.device_id);
 //    assign process_id_hit   = ~valid_o ? 1'b0 : (hit_tag.process_id_valid ? ((process_id_i==hit_tag.process_id) & process_id_valid_i) : ~process_id_valid_i);
 //    assign translated_hit   = ~valid_o ? 1'b0 : (is_translated_i == hit_tag.is_translated);
-//
+
 //    assign vpn0_hit         = ~valid_o ? 1'b0 :
 //                              ~s1_bare ? ((s1_sv32   & (vpn0_sv32   == hit_tag.va[21:12]))  | (vpn0_sv39   == hit_tag.va[20:12])) :
 //                              ~s2_bare ? ((s2_sv32x4 & (vpn0_sv32x4 == hit_tag.va[21:12]))  | (vpn0_sv39x4 == hit_tag.va[20:12])) :
@@ -691,59 +676,59 @@ module iommu_acd_micro_tlb_entry #( //{{{
 //    assign va_hit           = (is_2m | vpn0_hit) & (is_1g | vpn1_hit) & (is_512g | vpn2_hit) & vpn3_hit & vpn4_hit;
 //    assign tag_hit          = va_hit & translated_hit & process_id_hit & device_id_hit;
     iommu_acd_micro_tlb_tag_hit U_tag_hit(
-    /*input  logic[21:12]               */  .vpn0_sv32                  (vpn0_sv32                  ),
-    /*input  logic[31:22]               */  .vpn1_sv32                  (vpn1_sv32                  ),
-    /*input  logic[21:12]               */  .vpn0_sv32x4                (vpn0_sv32x4                ),
-    /*input  logic[33:22]               */  .vpn1_sv32x4                (vpn1_sv32x4                ),
-    /*input  logic[20:12]               */  .vpn0_sv39                  (vpn0_sv39                  ),
-    /*input  logic[29:21]               */  .vpn1_sv39                  (vpn1_sv39                  ),
-    /*input  logic[38:30]               */  .vpn2_sv39                  (vpn2_sv39                  ),
-    /*input  logic[20:12]               */  .vpn0_sv39x4                (vpn0_sv39x4                ),
-    /*input  logic[29:21]               */  .vpn1_sv39x4                (vpn1_sv39x4                ),
-    /*input  logic[40:30]               */  .vpn2_sv39x4                (vpn2_sv39x4                ),
-    /*input  logic[20:12]               */  .vpn0_sv48                  (vpn0_sv48                  ),
-    /*input  logic[29:21]               */  .vpn1_sv48                  (vpn1_sv48                  ),
-    /*input  logic[38:30]               */  .vpn2_sv48                  (vpn2_sv48                  ),
-    /*input  logic[47:39]               */  .vpn3_sv48                  (vpn3_sv48                  ),
-    /*input  logic[20:12]               */  .vpn0_sv48x4                (vpn0_sv48x4                ),
-    /*input  logic[29:21]               */  .vpn1_sv48x4                (vpn1_sv48x4                ),
-    /*input  logic[38:30]               */  .vpn2_sv48x4                (vpn2_sv48x4                ),
-    /*input  logic[49:39]               */  .vpn3_sv48x4                (vpn3_sv48x4                ),
-    /*input  logic[20:12]               */  .vpn0_sv57                  (vpn0_sv57                  ),
-    /*input  logic[29:21]               */  .vpn1_sv57                  (vpn1_sv57                  ),
-    /*input  logic[38:30]               */  .vpn2_sv57                  (vpn2_sv57                  ),
-    /*input  logic[47:39]               */  .vpn3_sv57                  (vpn3_sv57                  ),
-    /*input  logic[56:48]               */  .vpn4_sv57                  (vpn4_sv57                  ),
-    /*input  logic[20:12]               */  .vpn0_sv57x4                (vpn0_sv57x4                ),
-    /*input  logic[29:21]               */  .vpn1_sv57x4                (vpn1_sv57x4                ),
-    /*input  logic[38:30]               */  .vpn2_sv57x4                (vpn2_sv57x4                ),
-    /*input  logic[47:39]               */  .vpn3_sv57x4                (vpn3_sv57x4                ),
-    /*input  logic[58:48]               */  .vpn4_sv57x4                (vpn4_sv57x4                ),
-    /*input  logic[63:57]               */  .vpn5_sv                    (vpn5_sv                    ),
-    /*input  logic[63:59]               */  .vpn5_svx4                  (vpn5_svx4                  ),
-    /*input  logic [23:0]               */  .device_id_i                (device_id_i                ),
-    /*input  logic                      */  .process_id_valid_i         (process_id_valid_i         ),
-    /*input  logic [19:0]               */  .process_id_i               (process_id_i               ),
-    /*input  logic                      */  .is_translated_i            (is_translated_i            ),
-    /*input  logic                      */  .valid_i                    (valid_o                    ),
-    /*input  logic [23:0]               */  .hit_tag_device_id          (hit_tag.device_id          ),
-    /*input  logic                      */  .hit_tag_process_id_valid   (hit_tag.process_id_valid   ),
-    /*input  logic [19:0]               */  .hit_tag_process_id         (hit_tag.process_id         ),
-    /*input  logic                      */  .hit_tag_is_translated      (hit_tag.is_translated      ),
-    /*input  logic [63:12]              */  .hit_tag_va                 (hit_tag.va                 ),
-    /*input  logic                      */  .content_n                  (content.N                  ),
-    /*input  logic                      */  .s1_bare                    (s1_bare                    ),
-    /*input  logic                      */  .s1_sv32                    (s1_sv32                    ),
-    /*input  logic                      */  .s1_sv39                    (s1_sv39                    ),
-    /*input  logic                      */  .s1_sv48                    (s1_sv48                    ),
-    /*input  logic                      */  .s2_bare                    (s2_bare                    ),
-    /*input  logic                      */  .s2_sv32x4                  (s2_sv32x4                  ),
-    /*input  logic                      */  .s2_sv39x4                  (s2_sv39x4                  ),
-    /*input  logic                      */  .s2_sv48x4                  (s2_sv48x4                  ),
-    /*input  logic                      */  .is_2m                      (is_2m                      ),
-    /*input  logic                      */  .is_1g                      (is_1g                      ),
-    /*input  logic                      */  .is_512g                    (is_512g                    ),
-    /*output logic                      */  .tag_hit                    (tag_hit                    ) 
+    .vpn0_sv32                  (vpn0_sv32                  ),
+    .vpn1_sv32                  (vpn1_sv32                  ),
+    .vpn0_sv32x4                (vpn0_sv32x4                ),
+    .vpn1_sv32x4                (vpn1_sv32x4                ),
+    .vpn0_sv39                  (vpn0_sv39                  ),
+    .vpn1_sv39                  (vpn1_sv39                  ),
+    .vpn2_sv39                  (vpn2_sv39                  ),
+    .vpn0_sv39x4                (vpn0_sv39x4                ),
+    .vpn1_sv39x4                (vpn1_sv39x4                ),
+    .vpn2_sv39x4                (vpn2_sv39x4                ),
+    .vpn0_sv48                  (vpn0_sv48                  ),
+    .vpn1_sv48                  (vpn1_sv48                  ),
+    .vpn2_sv48                  (vpn2_sv48                  ),
+    .vpn3_sv48                  (vpn3_sv48                  ),
+    .vpn0_sv48x4                (vpn0_sv48x4                ),
+    .vpn1_sv48x4                (vpn1_sv48x4                ),
+    .vpn2_sv48x4                (vpn2_sv48x4                ),
+    .vpn3_sv48x4                (vpn3_sv48x4                ),
+    .vpn0_sv57                  (vpn0_sv57                  ),
+    .vpn1_sv57                  (vpn1_sv57                  ),
+    .vpn2_sv57                  (vpn2_sv57                  ),
+    .vpn3_sv57                  (vpn3_sv57                  ),
+    .vpn4_sv57                  (vpn4_sv57                  ),
+    .vpn0_sv57x4                (vpn0_sv57x4                ),
+    .vpn1_sv57x4                (vpn1_sv57x4                ),
+    .vpn2_sv57x4                (vpn2_sv57x4                ),
+    .vpn3_sv57x4                (vpn3_sv57x4                ),
+    .vpn4_sv57x4                (vpn4_sv57x4                ),
+    .vpn5_sv                    (vpn5_sv                    ),
+    .vpn5_svx4                  (vpn5_svx4                  ),
+    .device_id_i                (device_id_i                ),
+    .process_id_valid_i         (process_id_valid_i         ),
+    .process_id_i               (process_id_i               ),
+    .is_translated_i            (is_translated_i            ),
+    .valid_i                    (valid_o                    ),
+    .hit_tag_device_id          (hit_tag.device_id          ),
+    .hit_tag_process_id_valid   (hit_tag.process_id_valid   ),
+    .hit_tag_process_id         (hit_tag.process_id         ),
+    .hit_tag_is_translated      (hit_tag.is_translated      ),
+    .hit_tag_va                 (hit_tag.va                 ),
+    .content_n                  (content.N                  ),
+    .s1_bare                    (s1_bare                    ),
+    .s1_sv32                    (s1_sv32                    ),
+    .s1_sv39                    (s1_sv39                    ),
+    .s1_sv48                    (s1_sv48                    ),
+    .s2_bare                    (s2_bare                    ),
+    .s2_sv32x4                  (s2_sv32x4                  ),
+    .s2_sv39x4                  (s2_sv39x4                  ),
+    .s2_sv48x4                  (s2_sv48x4                  ),
+    .is_2m                      (is_2m                      ),
+    .is_1g                      (is_1g                      ),
+    .is_512g                    (is_512g                    ),
+    .tag_hit                    (tag_hit                    ) 
     );
 
     always@(posedge clk or negedge rstn) begin
@@ -786,7 +771,7 @@ module iommu_acd_micro_tlb_entry #( //{{{
 //                lookup_ack_o.S2_PERM_A  <= content.S2_PERM_A;
                 lookup_ack_o.S2_PERM    <= content.S2_PERM  ;       // G U X W R
                 lookup_ack_o.S1SIZE     <= content.S1SIZE   ;       // 00:4K; 01:2M; 10:1G; 11:512G
-                lookup_ack_o.S2SIZE     <= content.S2SIZE   ;       // 
+                lookup_ack_o.S2SIZE     <= content.S2SIZE   ;
                 lookup_ack_o.S1MODE     <= content.S1MODE   ;
                 lookup_ack_o.S2MODE     <= content.S2MODE   ;
                 lookup_ack_o.PDTMODE    <= content.PDTMODE  ;
@@ -796,41 +781,40 @@ module iommu_acd_micro_tlb_entry #( //{{{
             end
         end
     end
-//}}}
 
-//=== UPDATE & INV {{{
+//=== UPDATE & INV
     iommu_acd_micro_tlb_inv_hit #(
-    /*parameter type         */ .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = logic,
-    /*parameter */ .SPARE_PARAM                (0                          ) // = 0,
+    .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = logic,
+    .SPARE_PARAM                (0                          ) // = 0,
     ) U_inv_hit(
-    /*input  logic                                       */ .inv_req_valid_i            (inv_req_valid_i    ),
-    /*input  INVALID_REQ_TYPE                            */ .inv_req_i                  (inv_req_i          ),
-    /*input  logic                                       */ .s1_bare                    (s1_bare            ),
-    /*input  logic                                       */ .s1_sv32                    (s1_sv32            ),
-    /*input  logic                                       */ .s1_sv39                    (s1_sv39            ),
-    /*input  logic                                       */ .s1_sv48                    (s1_sv48            ),
-    /*input  logic                                       */ .s1_sv57                    (s1_sv57            ),
-    /*input  logic                                       */ .s2_bare                    (s2_bare            ),
-    /*input  logic                                       */ .s2_sv32x4                  (s2_sv32x4          ),
-    /*input  logic                                       */ .s2_sv39x4                  (s2_sv39x4          ),
-    /*input  logic                                       */ .s2_sv48x4                  (s2_sv48x4          ),
-    /*input  logic                                       */ .s2_sv57x4                  (s2_sv57x4          ),
-    /*input  logic                                       */ .s1_2m                      (s1_2m              ),
-    /*input  logic                                       */ .s2_2m                      (s2_2m              ),
-    /*input  logic                                       */ .s1_1g                      (s1_1g              ),
-    /*input  logic                                       */ .s2_1g                      (s2_1g              ),
-    /*input  logic                                       */ .s1_512g                    (s1_512g            ),
-    /*input  logic                                       */ .s2_512g                    (s2_512g            ),
-    /*input  logic [23:0]                                */ .hit_tag_device_id          (hit_tag.device_id  ),
-    /*input  logic [19:0]                                */ .hit_tag_process_id         (hit_tag.process_id ),
-    /*input  logic [15:0]                                */ .inv_tag_GSCID              (inv_tag.GSCID      ),
-    /*input  logic [19:0]                                */ .inv_tag_PSCID              (inv_tag.PSCID      ),
-    /*input  logic [63:12]                               */ .hit_tag_va                 (hit_tag.va         ),
-    /*input  logic [61:12]                               */ .inv_tag_GPPN               (inv_tag.GPPN       ),
-    /*input  logic                                       */ .content_n                  (content.N          ),
-    /*input  logic                                       */ .content_G                  (content.S1_PERM[4] ),
-    /*output logic                                       */ .inv_hit                    (inv_hit            ),
-    /*input  logic                                       */ .spare_in                   (1'b0               )
+    .inv_req_valid_i            (inv_req_valid_i    ),
+    .inv_req_i                  (inv_req_i          ),
+    .s1_bare                    (s1_bare            ),
+    .s1_sv32                    (s1_sv32            ),
+    .s1_sv39                    (s1_sv39            ),
+    .s1_sv48                    (s1_sv48            ),
+    .s1_sv57                    (s1_sv57            ),
+    .s2_bare                    (s2_bare            ),
+    .s2_sv32x4                  (s2_sv32x4          ),
+    .s2_sv39x4                  (s2_sv39x4          ),
+    .s2_sv48x4                  (s2_sv48x4          ),
+    .s2_sv57x4                  (s2_sv57x4          ),
+    .s1_2m                      (s1_2m              ),
+    .s2_2m                      (s2_2m              ),
+    .s1_1g                      (s1_1g              ),
+    .s2_1g                      (s2_1g              ),
+    .s1_512g                    (s1_512g            ),
+    .s2_512g                    (s2_512g            ),
+    .hit_tag_device_id          (hit_tag.device_id  ),
+    .hit_tag_process_id         (hit_tag.process_id ),
+    .inv_tag_GSCID              (inv_tag.GSCID      ),
+    .inv_tag_PSCID              (inv_tag.PSCID      ),
+    .hit_tag_va                 (hit_tag.va         ),
+    .inv_tag_GPPN               (inv_tag.GPPN       ),
+    .content_n                  (content.N          ),
+    .content_G                  (content.S1_PERM[4] ),
+    .inv_hit                    (inv_hit            ),
+    .spare_in                   (1'b0               )
     );
 
     //===
@@ -890,7 +874,7 @@ module iommu_acd_micro_tlb_entry #( //{{{
     //assign update_device_id_hit     = ~valid_o ? 1'b0 : (update_device_id_i     == hit_tag.device_id);
     //assign update_process_id_hit    = ~valid_o ? 1'b0 : (update_process_id_i    == hit_tag.process_id) & (update_process_id_valid_i == hit_tag.process_id_valid);
     //assign update_translated_hit    = ~valid_o ? 1'b0 : (update_is_translated_i == hit_tag.is_translated);
-    //
+
     //assign update_vpn0_hit          = ~valid_o ? 1'b0 :
     //                                  ~s1_bare ? ((s1_sv32   & (update_vpn0_sv32   == hit_tag.va[21:12]))  | (update_vpn0_sv39   == hit_tag.va[20:12])) :
     //                                  ~s2_bare ? ((s2_sv32x4 & (update_vpn0_sv32x4 == hit_tag.va[21:12]))  | (update_vpn0_sv39x4 == hit_tag.va[20:12])) :
@@ -915,11 +899,8 @@ module iommu_acd_micro_tlb_entry #( //{{{
     //assign update_tag_hit           = update_va_hit & update_translated_hit & update_process_id_hit & update_device_id_hit;
     //assign update_req_valid         = update_req_valid_i & (~update_tag_hit);
     //assign update_do_o              = update_req_valid;
-//}}}
-//}}}
 
 endmodule
-//}}}
 
 
 

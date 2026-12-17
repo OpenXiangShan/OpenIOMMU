@@ -32,7 +32,7 @@ module iommu_acd_cfg_ctrl_wrap #(
     parameter type          PTW_ACK_TYPE                = iommu_acd_pkg::PTW_ACK_TYPE,
     parameter   SPARE_PARAM                 = 0
 )(
-//{{{ IO
+
     input  logic                                        clk,
     input  logic                                        rstn,
     // PTW                                              
@@ -89,16 +89,6 @@ module iommu_acd_cfg_ctrl_wrap #(
     input  logic                                        msg_rready_i,
     output iommu_acd_pkg::MSG_CFG_ACK_TYPE              msg_rdata_o,
     output logic                                        msg_rlast_o,
-//    output logic [63:12]                                tr_req_iova_vpn_o,
-//    output logic [23:0]                                 tr_req_ctl_did_o,
-//    output logic                                        tr_req_ctl_pv_o,
-//    output logic [19:0]                                 tr_req_ctl_pid_o,
-//    output logic                                        tr_req_ctl_nw_o,
-//    output logic                                        tr_req_ctl_exe_o,
-//    output logic                                        tr_req_ctl_priv_o,
-//    output logic                                        tr_req_ctl_go_o,
-//    input  logic                                        tr_req_finish_i,
-//    input  logic [63:0]                                 tr_req_resp_i,
     output logic                                        iocountinh_o        [1:31],
     output logic [14:0]                                 iohpmevt_eventid_o  [1:31],
     output logic                                        iohpmevt_dmask_o    [1:31],
@@ -122,9 +112,8 @@ module iommu_acd_cfg_ctrl_wrap #(
     input  logic [1:0]                                  trans_unit_ecc_err_i,
     //                                                  
     input  logic                                        spare_in
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
     logic                                               int_inv_buf_overflow;
     logic                                               int_fault_buf_overflow;
     logic                                               int_performance_buf_overflow;
@@ -143,187 +132,169 @@ module iommu_acd_cfg_ctrl_wrap #(
     logic [31:1]                                        iocountovf_pos;
 
     logic [1:0]                                         cfg_ecc_err_o;
-//}}}
 
-//===
     assign int_performance_buf_overflow = 1'b0;
 
-//=== CFG {{{
+//=== CFG
     iommu_acd_cfg #(
-    /*parameter  */ .SPARE_PARAM                (0                                          ) // = 0
+    .SPARE_PARAM                (0                                          ) // = 0
     ) U_cfg(
-    /*input  logic                                      */  .clk                                        (clk                                        ),
-    /*input  logic                                      */  .rstn                                       (rstn                                       ),
-    /*output logic                                      */  .iommu_fctl_gxl_o                           (iommu_fctl_gxl_o                           ),
-    /*output logic [3:0]                                */  .iommu_ddtp_iommu_mode_o                    (iommu_ddtp_iommu_mode_o                    ),
-    /*output logic                                      */  .iommu_ipsr_pmip_clr_o                      (iommu_ipsr_pmip_clr_o                      ),
-    /*output logic                                      */  .acd_fault_ctrl_multi_hit_check_en_o        (acd_fault_ctrl_multi_hit_check_en_o        ),
-    /*output logic                                      */  .acd_fault_ctrl_selfdefine_fault_rpt_en_o   (acd_fault_ctrl_selfdefine_fault_rpt_en_o   ),
-//    /*output logic [63:12]                              */  .tr_req_iova_vpn_o                          (tr_req_iova_vpn_o                          ),
-//    /*output logic [23:0]                               */  .tr_req_ctl_did_o                           (tr_req_ctl_did_o                           ),
-//    /*output logic                                      */  .tr_req_ctl_pv_o                            (tr_req_ctl_pv_o                            ),
-//    /*output logic [19:0]                               */  .tr_req_ctl_pid_o                           (tr_req_ctl_pid_o                           ),
-//    /*output logic                                      */  .tr_req_ctl_nw_o                            (tr_req_ctl_nw_o                            ),
-//    /*output logic                                      */  .tr_req_ctl_exe_o                           (tr_req_ctl_exe_o                           ),
-//    /*output logic                                      */  .tr_req_ctl_priv_o                          (tr_req_ctl_priv_o                          ),
-//    /*output logic                                      */  .tr_req_ctl_go_o                            (tr_req_ctl_go_o                            ),
-//    /*input  logic                                      */  .tr_req_finish_i                            (tr_req_finish_i                            ),
-//    /*input  logic [63:0]                               */  .tr_req_resp_i                              (tr_req_resp_i                              ),
-    /*output logic                                      */  .iocountinh_o                               (iocountinh_o                               ), //[1:31],
-    /*output logic [14:0]                               */  .iohpmevt_eventid_o                         (iohpmevt_eventid_o                         ), //[1:31],
-    /*output logic                                      */  .iohpmevt_dmask_o                           (iohpmevt_dmask_o                           ), //[1:31],
-    /*output logic [19:0]                               */  .iohpmevt_pid_pscid_o                       (iohpmevt_pid_pscid_o                       ), //[1:31],
-    /*output logic [23:0]                               */  .iohpmevt_did_gscid_o                       (iohpmevt_did_gscid_o                       ), //[1:31],
-    /*output logic                                      */  .iohpmevt_pv_pscv_o                         (iohpmevt_pv_pscv_o                         ), //[1:31],
-    /*output logic                                      */  .iohpmevt_dv_gscv_o                         (iohpmevt_dv_gscv_o                         ), //[1:31],
-    /*output logic                                      */  .iohpmevt_idt_o                             (iohpmevt_idt_o                             ), //[1:31],
-    /*output logic                                      */  .iohpmctr_counter_o                         (iohpmctr_counter_o                         ), //[1:31],
-    /*input  logic                                      */  .iohpmevt_of_i                              (iohpmevt_of_i                              ), //[1:31],
-    /*input  logic [63:0]                               */  .iohpmctr_counter_i                         (iohpmctr_counter_i                         ), //[1:31],
-    /*output logic [31:1]                               */  .iocountovf_pos_o                           (iocountovf_pos                             ),
-    /*input  logic                                      */  .int_multi_hit_check_fail_i                 (int_multi_hit_check_fail_i                 ),
-    /*input  logic                                      */  .int_inv_buf_overflow_i                     (int_inv_buf_overflow                       ),
-    /*input  logic                                      */  .int_fault_buf_overflow_i                   (int_fault_buf_overflow                     ),
-    /*input  logic                                      */  .int_performance_buf_overflow_i             (int_performance_buf_overflow               ),
-    /*output logic                                      */  .int_multi_hit_check_fail_en_o              (int_multi_hit_check_fail_en                ),
-    /*output logic                                      */  .int_inv_buf_overflow_en_o                  (int_inv_buf_overflow_en                    ),
-    /*output logic                                      */  .int_fault_buf_overflow_en_o                (int_fault_buf_overflow_en                  ),
-    /*output logic                                      */  .int_performance_buf_overflow_en_o          (int_performance_buf_overflow_en            ),
-    /*input  logic                                      */  .msg_valid_i                                (msg_cvalid_i                               ),
-    /*output logic                                      */  .msg_ready_o                                (msg_cready_o                               ),
-    /*input  logic MSG_CFG_ACCESS_TYPE                  */  .msg_wdata_i                                (msg_cwdata_i                               ),
-    /*output logic                                      */  .msg_rvalid_o                               (msg_rvalid_o                               ),
-    /*input  logic                                      */  .msg_rready_i                               (msg_rready_i                               ),
-    /*output logic MSG_CFG_ACK_TYPE                     */  .msg_rdata_o                                (msg_rdata_o                                ),
-    /*output logic                                      */  .msg_rlast_o                                (msg_rlast_o                                ),
-    /*input  logic [1:0]                                */  .trans_unit_ecc_err_i                       (trans_unit_ecc_err_i                       ),
-    /*output logic [1:0]                                */  .ecc_err_o                                  (cfg_ecc_err_o                              ),
-    /*input  logic                                      */  .spare_in                                   (1'b0                                       ) 
+    .clk                                        (clk                                        ),
+    .rstn                                       (rstn                                       ),
+    .iommu_fctl_gxl_o                           (iommu_fctl_gxl_o                           ),
+    .iommu_ddtp_iommu_mode_o                    (iommu_ddtp_iommu_mode_o                    ),
+    .iommu_ipsr_pmip_clr_o                      (iommu_ipsr_pmip_clr_o                      ),
+    .acd_fault_ctrl_multi_hit_check_en_o        (acd_fault_ctrl_multi_hit_check_en_o        ),
+    .acd_fault_ctrl_selfdefine_fault_rpt_en_o   (acd_fault_ctrl_selfdefine_fault_rpt_en_o   ),
+    .iocountinh_o                               (iocountinh_o                               ), //[1:31],
+    .iohpmevt_eventid_o                         (iohpmevt_eventid_o                         ), //[1:31],
+    .iohpmevt_dmask_o                           (iohpmevt_dmask_o                           ), //[1:31],
+    .iohpmevt_pid_pscid_o                       (iohpmevt_pid_pscid_o                       ), //[1:31],
+    .iohpmevt_did_gscid_o                       (iohpmevt_did_gscid_o                       ), //[1:31],
+    .iohpmevt_pv_pscv_o                         (iohpmevt_pv_pscv_o                         ), //[1:31],
+    .iohpmevt_dv_gscv_o                         (iohpmevt_dv_gscv_o                         ), //[1:31],
+    .iohpmevt_idt_o                             (iohpmevt_idt_o                             ), //[1:31],
+    .iohpmctr_counter_o                         (iohpmctr_counter_o                         ), //[1:31],
+    .iohpmevt_of_i                              (iohpmevt_of_i                              ), //[1:31],
+    .iohpmctr_counter_i                         (iohpmctr_counter_i                         ), //[1:31],
+    .iocountovf_pos_o                           (iocountovf_pos                             ),
+    .int_multi_hit_check_fail_i                 (int_multi_hit_check_fail_i                 ),
+    .int_inv_buf_overflow_i                     (int_inv_buf_overflow                       ),
+    .int_fault_buf_overflow_i                   (int_fault_buf_overflow                     ),
+    .int_performance_buf_overflow_i             (int_performance_buf_overflow               ),
+    .int_multi_hit_check_fail_en_o              (int_multi_hit_check_fail_en                ),
+    .int_inv_buf_overflow_en_o                  (int_inv_buf_overflow_en                    ),
+    .int_fault_buf_overflow_en_o                (int_fault_buf_overflow_en                  ),
+    .int_performance_buf_overflow_en_o          (int_performance_buf_overflow_en            ),
+    .msg_valid_i                                (msg_cvalid_i                               ),
+    .msg_ready_o                                (msg_cready_o                               ),
+    .msg_wdata_i                                (msg_cwdata_i                               ),
+    .msg_rvalid_o                               (msg_rvalid_o                               ),
+    .msg_rready_i                               (msg_rready_i                               ),
+    .msg_rdata_o                                (msg_rdata_o                                ),
+    .msg_rlast_o                                (msg_rlast_o                                ),
+    .trans_unit_ecc_err_i                       (trans_unit_ecc_err_i                       ),
+    .ecc_err_o                                  (cfg_ecc_err_o                              ),
+    .spare_in                                   (1'b0                                       ) 
     );
-//}}}
 
-//=== INV {{{
+//=== INV 
     iommu_acd_inv #(
-    /*parameter  */ .INV_IDX_WIDTH              (INV_IDX_WIDTH                              ), // = iommu_acd_pkg::INV_IDX_WIDTH,
-    /*parameter  */ .INTERNAL_INV_IDX_WIDTH     (INTERNAL_INV_IDX_WIDTH                     ), // = iommu_acd_pkg::INTERNAL_INV_IDX_WIDTH,
-    /*parameter  */ .BUS_INFLY_TOKEN_WIDTH      (BUS_INFLY_TOKEN_WIDTH                      ), // = 6,
-    /*parameter type         */ .INVALID_REQ_TYPE           (INVALID_REQ_TYPE                           ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
-    /*parameter  */ .TLB_QIDX_WIDTH             (TLB_QIDX_WIDTH                             ), // = iommu_acd_pkg::TLB_QIDX_WIDTH,
-    /*parameter type         */ .TLBQ2INV_TYPE              (TLBQ2INV_TYPE                              ), // = iommu_acd_pkg::tlbq2inv_t,
-    /*parameter  */ .SPARE_PARAM                (1'b0                                       )  // = 0
+    .INV_IDX_WIDTH              (INV_IDX_WIDTH                              ), // = iommu_acd_pkg::INV_IDX_WIDTH,
+    .INTERNAL_INV_IDX_WIDTH     (INTERNAL_INV_IDX_WIDTH                     ), // = iommu_acd_pkg::INTERNAL_INV_IDX_WIDTH,
+    .BUS_INFLY_TOKEN_WIDTH      (BUS_INFLY_TOKEN_WIDTH                      ), // = 6,
+    .INVALID_REQ_TYPE           (INVALID_REQ_TYPE                           ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
+    .TLB_QIDX_WIDTH             (TLB_QIDX_WIDTH                             ), // = iommu_acd_pkg::TLB_QIDX_WIDTH,
+    .TLBQ2INV_TYPE              (TLBQ2INV_TYPE                              ), // = iommu_acd_pkg::tlbq2inv_t,
+    .SPARE_PARAM                (1'b0                                       )  // = 0
     ) U_inv(                                                                                    
-    /*input  logic                                      */  .clk                                        (clk                                        ),
-    /*input  logic                                      */  .rstn                                       (rstn                                       ),
-    /*output logic                                      */  .inv_tlbcache_req_valid_o                   (inv_tlbcache_req_valid_o                   ),
-    /*input  logic                                      */  .inv_tlbcache_req_ready_i                   (inv_tlbcache_req_ready_i                   ),
-    /*output INVALID_REQ_TYPE                           */  .inv_tlbcache_req_o                         (inv_tlbcache_req_o                         ),
-    /*input  logic                                      */  .inv_tlbcache_ack_valid_i                   (inv_tlbcache_ack_valid_i                   ),
-    /*input  INVALID_REQ_TYPE                           */  .inv_tlbcache_ack_i                         (inv_tlbcache_ack_i                         ),
-    /*input  TLBQ2INV_TYPE                              */  . qinfo2_inv_i                              (qinfo2_inv_i                               ),
-    /*output logic [INV_INFLY_NUM-1:0]                  */  .inv_ptwackfilter_req_valid_o               (inv_ptwackfilter_req_valid                 ),
-    /*output INVALID_REQ_TYPE [INV_INFLY_NUM-1:0]       */  .inv_ptwackfilter_req_o                     (inv_ptwackfilter_req                       ),
-    /*input  logic                                      */  .msg_valid_i                                (msg_ivalid_i                               ),
-    /*output logic                                      */  .msg_ready_o                                (msg_iready_o                               ),
-    /*input  logic [63:0]                               */  .msg_wdata_i                                (msg_iwdata_i                               ),
-    /*output logic                                      */  .msg_ivalid_o                               (msg_ivalid_o                               ),
-    /*input  logic                                      */  .msg_iready_i                               (msg_iready_i                               ),
-    /*output MSG_INV_ACK_TYPE                           */  .msg_idata_o                                (msg_idata_o                                ),
-    /*output logic                                      */  .msg_ilast_o                                (msg_ilast_o                                ),
-    /*output logic                                      */  .inv_buf_overflow_err_o                     (int_inv_buf_overflow                       ),
-    /*input  logic [BUS_INFLY_TOKEN_NUM-1:0]            */  .bh2inv_outstanding_list_i                  (bh2inv_outstanding_list_i                  ),
-    /*input  logic [BUS_INFLY_TOKEN_NUM-1:0]            */  .bh2inv_outstanding_rw_list_i               (bh2inv_outstanding_rw_list_i               ),
-    /*input  logic                                      */  .spare_in                                   (1'b0) 
+    .clk                                        (clk                                        ),
+    .rstn                                       (rstn                                       ),
+    .inv_tlbcache_req_valid_o                   (inv_tlbcache_req_valid_o                   ),
+    .inv_tlbcache_req_ready_i                   (inv_tlbcache_req_ready_i                   ),
+    .inv_tlbcache_req_o                         (inv_tlbcache_req_o                         ),
+    .inv_tlbcache_ack_valid_i                   (inv_tlbcache_ack_valid_i                   ),
+    .inv_tlbcache_ack_i                         (inv_tlbcache_ack_i                         ),
+    . qinfo2_inv_i                              (qinfo2_inv_i                               ),
+    .inv_ptwackfilter_req_valid_o               (inv_ptwackfilter_req_valid                 ),
+    .inv_ptwackfilter_req_o                     (inv_ptwackfilter_req                       ),
+    .msg_valid_i                                (msg_ivalid_i                               ),
+    .msg_ready_o                                (msg_iready_o                               ),
+    .msg_wdata_i                                (msg_iwdata_i                               ),
+    .msg_ivalid_o                               (msg_ivalid_o                               ),
+    .msg_iready_i                               (msg_iready_i                               ),
+    .msg_idata_o                                (msg_idata_o                                ),
+    .msg_ilast_o                                (msg_ilast_o                                ),
+    .inv_buf_overflow_err_o                     (int_inv_buf_overflow                       ),
+    .bh2inv_outstanding_list_i                  (bh2inv_outstanding_list_i                  ),
+    .bh2inv_outstanding_rw_list_i               (bh2inv_outstanding_rw_list_i               ),
+    .spare_in                                   (1'b0) 
 );
-//}}}
 
-//=== PTW {{{
+//=== PTW
     iommu_acd_ptw #(
-    /*parameter  */ .PTW_IDX_WIDTH              (PTW_IDX_WIDTH                              ), // = 8,
-    /*parameter  */ .TLB_QIDX_WIDTH             (TLB_QIDX_WIDTH                             ), // = 3,
-    /*parameter type         */ .PTW_REQ_TYPE               (PTW_REQ_TYPE                               ), // = logic,
-    /*parameter type         */ .PTW_ACK_TYPE               (PTW_ACK_TYPE                               ), // = logic,
-    /*parameter type         */ .PTW_REQ_GRP_TYPE           (PTW_REQ_GRP_TYPE                           ), // = iommu_acd_pkg::ptw_req_grp_t,
-    /*parameter  */ .SPARE_PARAM                (0                                          ) // = 0
+    .PTW_IDX_WIDTH                              (PTW_IDX_WIDTH                              ), // = 8,
+    .TLB_QIDX_WIDTH                             (TLB_QIDX_WIDTH                             ), // = 3,
+    .PTW_REQ_TYPE                               (PTW_REQ_TYPE                               ), // = logic,
+    .PTW_ACK_TYPE                               (PTW_ACK_TYPE                               ), // = logic,
+    .PTW_REQ_GRP_TYPE                           (PTW_REQ_GRP_TYPE                           ), // = iommu_acd_pkg::ptw_req_grp_t,
+    .SPARE_PARAM                                (0                                          ) // = 0
     ) U_ptw(                                                                                    
-    /*input  logic                                      */  .clk                                        (clk                                        ),
-    /*input  logic                                      */  .rstn                                       (rstn                                       ),
-    /*input  logic                                      */  .ptw_req_valid_i                            (ptw_req_valid_i                            ),
-    /*output logic                                      */  .ptw_req_ready_o                            (ptw_req_ready_o                            ),
-    /*input  PTW_REQ_TYPE                               */  .ptw_req_i                                  (ptw_req_i                                  ),
-    /*output logic                                      */  .ptw_ack_valid_o                            (ptw_ptw_ack_valid_o                        ),
-    /*output PTW_ACK_TYPE                               */  .ptw_ack_o                                  (ptw_ptw_ack_o                              ),
-    /*output PTW_REQ_TYPE                               */  .ptw_req_o                                  (ptw_ptw_req_o                              ),
-    /*input  logic                                      */  .msg_valid_i                                (msg_pvalid_i                               ),
-    /*output logic                                      */  .msg_ready_o                                (msg_pready_o                               ),
-    /*input  logic [63:0]                               */  .msg_wdata_i                                (msg_pwdata_i                               ),
-    /*output logic                                      */  .msg_pvalid_o                               (msg_pvalid_o                               ),
-    /*input  logic                                      */  .msg_pready_i                               (msg_pready_i                               ),
-    /*output logic [63:0]                               */  .msg_pdata_o                                (msg_pdata_o                                ),
-    /*output logic                                      */  .msg_plast_o                                (msg_plast_o                                ),
-    /*input  PTW_REQ_GRP_TYPE                           */  .ptwreqinfo2_ptw_i                          (ptwreqinfo2_ptw_i                          ),
-    /*input  logic                                      */  .spare_in                                   (1'b0                                       ) 
+    .clk                                        (clk                                        ),
+    .rstn                                       (rstn                                       ),
+    .ptw_req_valid_i                            (ptw_req_valid_i                            ),
+    .ptw_req_ready_o                            (ptw_req_ready_o                            ),
+    .ptw_req_i                                  (ptw_req_i                                  ),
+    .ptw_ack_valid_o                            (ptw_ptw_ack_valid_o                        ),
+    .ptw_ack_o                                  (ptw_ptw_ack_o                              ),
+    .ptw_req_o                                  (ptw_ptw_req_o                              ),
+    .msg_valid_i                                (msg_pvalid_i                               ),
+    .msg_ready_o                                (msg_pready_o                               ),
+    .msg_wdata_i                                (msg_pwdata_i                               ),
+    .msg_pvalid_o                               (msg_pvalid_o                               ),
+    .msg_pready_i                               (msg_pready_i                               ),
+    .msg_pdata_o                                (msg_pdata_o                                ),
+    .msg_plast_o                                (msg_plast_o                                ),
+    .ptwreqinfo2_ptw_i                          (ptwreqinfo2_ptw_i                          ),
+    .spare_in                                   (1'b0                                       ) 
     );
-//}}}
 
-//=== FAULT {{{
+
+//=== FAULT 
     iommu_acd_fault #(
-    /*parameter  */ .FAULT_TOKEN_WIDTH          (FAULT_TOKEN_WIDTH                          ), // 3
-    /*parameter  */ .SPARE_PARAM                (0                                          ) // = 0
+    .FAULT_TOKEN_WIDTH                          (FAULT_TOKEN_WIDTH                          ), // 3
+    .SPARE_PARAM                                (0                                          ) // = 0
     ) U_fault(
-    /*input  logic                                      */  .clk                                        (clk                                        ),
-    /*input  logic                                      */  .rstn                                       (rstn                                       ),
-    /*input  logic                                      */  .fault_rpt_valid_i                          (fault_rpt_valid_i                          ),
-    /*output logic                                      */  .fault_rpt_ready_o                          (fault_rpt_ready_o                          ),
-    /*input  FAULT_RPT_TYPE                             */  .fault_rpt_i                                (fault_rpt_i                                ),
-    /*input  logic                                      */  .msg_valid_i                                (msg_fvalid_i                               ),
-    /*output logic                                      */  .msg_ready_o                                (msg_fready_o                               ),
-    /*input  MSG_FAULT_ACK_TYPE                         */  .msg_wdata_i                                (msg_fwdata_i                               ),
-    /*output logic                                      */  .msg_fvalid_o                               (msg_fvalid_o                               ),
-    /*input  logic                                      */  .msg_fready_i                               (msg_fready_i                               ),
-    /*output logic [63:0]                               */  .msg_fdata_o                                (msg_fdata_o                                ),
-    /*output logic                                      */  .msg_flast_o                                (msg_flast_o                                ),
-    /*output logic                                      */  .fault_buf_overflow_err_o                   (int_fault_buf_overflow                     ),
-    /*input  logic                                      */  .spare_in                                   (1'b0                                       ) 
+    .clk                                        (clk                                        ),
+    .rstn                                       (rstn                                       ),
+    .fault_rpt_valid_i                          (fault_rpt_valid_i                          ),
+    .fault_rpt_ready_o                          (fault_rpt_ready_o                          ),
+    .fault_rpt_i                                (fault_rpt_i                                ),
+    .msg_valid_i                                (msg_fvalid_i                               ),
+    .msg_ready_o                                (msg_fready_o                               ),
+    .msg_wdata_i                                (msg_fwdata_i                               ),
+    .msg_fvalid_o                               (msg_fvalid_o                               ),
+    .msg_fready_i                               (msg_fready_i                               ),
+    .msg_fdata_o                                (msg_fdata_o                                ),
+    .msg_flast_o                                (msg_flast_o                                ),
+    .fault_buf_overflow_err_o                   (int_fault_buf_overflow                     ),
+    .spare_in                                   (1'b0                                       ) 
 );
-//}}}
 
-//=== PTW ACK FILTER {{{
+//=== PTW ACK FILTER
     iommu_acd_ptwackfilter #(
-    /*parameter type         */ .PTW_REQ_TYPE               (PTW_REQ_TYPE                               ), // = iommu_ack_pkg::PTW_REQ_TYPE,
-    /*parameter type         */ .PTW_ACK_TYPE               (PTW_ACK_TYPE                               ), // = iommu_acd_pkg::PTW_ACK_TYPE,
-    /*parameter  */ .INV_IDX_WIDTH              (INV_IDX_WIDTH                              ), // = iommu_acd_pkg::INV_IDX_WIDTH,
-    /*parameter type         */ .INVALID_REQ_TYPE           (INVALID_REQ_TYPE                           ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
-    /*parameter  */ .SPARE_PARAM                (1'b0                                       )  // = 0
+    .PTW_REQ_TYPE                               (PTW_REQ_TYPE                               ), // = iommu_ack_pkg::PTW_REQ_TYPE,
+    .PTW_ACK_TYPE                               (PTW_ACK_TYPE                               ), // = iommu_acd_pkg::PTW_ACK_TYPE,
+    .INV_IDX_WIDTH                              (INV_IDX_WIDTH                              ), // = iommu_acd_pkg::INV_IDX_WIDTH,
+    .INVALID_REQ_TYPE                           (INVALID_REQ_TYPE                           ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
+    .SPARE_PARAM                                (1'b0                                       )  // = 0
     ) U_paf(                                                
-    /*input  logic                                      */  .clk                                        (clk                                        ),
-    /*input  logic                                      */  .rstn                                       (rstn                                       ),
-    /*input  logic                                      */  .ptw_ack_valid_i                            (ptw_ptw_ack_valid_o                        ),
-    /*input  PTW_ACK_TYPE                               */  .ptw_ack_i                                  (ptw_ptw_ack_o                              ),
-    /*input  PTW_REQ_TYPE                               */  .ptw_req_i                                  (ptw_ptw_req_o                              ),
-    /*input  logic [INV_INFLY_NUM-1:0]                  */  .inv_req_valid_i                            (inv_ptwackfilter_req_valid                 ),
-    /*input  INVALID_REQ_TYPE [INV_INFLY_NUM-1:0]       */  .inv_req_i                                  (inv_ptwackfilter_req                       ),
-    /*output logic                                      */  .ptw_ack_valid_o                            (ptw_ack_valid_o                            ),
-    /*output PTW_ACK_TYPE                               */  .ptw_ack_o                                  (ptw_ack_o                                  ),
-    /*input  logic                                      */  .csr_fctl_gxl_i                             (iommu_fctl_gxl_o                           ),
-    /*input  logic                                      */  .spare_in                                   (1'b0                                       ) 
+    .clk                                        (clk                                        ),
+    .rstn                                       (rstn                                       ),
+    .ptw_ack_valid_i                            (ptw_ptw_ack_valid_o                        ),
+    .ptw_ack_i                                  (ptw_ptw_ack_o                              ),
+    .ptw_req_i                                  (ptw_ptw_req_o                              ),
+    .inv_req_valid_i                            (inv_ptwackfilter_req_valid                 ),
+    .inv_req_i                                  (inv_ptwackfilter_req                       ),
+    .ptw_ack_valid_o                            (ptw_ack_valid_o                            ),
+    .ptw_ack_o                                  (ptw_ack_o                                  ),
+    .csr_fctl_gxl_i                             (iommu_fctl_gxl_o                           ),
+    .spare_in                                   (1'b0                                       ) 
     );
 
-//}}}
-
-//=== INTERRUPT {{{
+//=== INTERRUPT
     iommu_acd_int#(
-    /*parameter  */ .SPARE_PARAM                (1'b0                                       ) // = 0
+    .SPARE_PARAM                                (1'b0                                       ) // = 0
     ) U_interrupt(
-    /*input  logic                                      */  .clk                                        (clk                                        ),
-    /*input  logic                                      */  .rstn                                       (rstn                                       ),
-    /*input  logic [31:1]                               */  .iocountovf_pos_i                           (iocountovf_pos                             ),
-    /*input  logic [1:0]                                */  .ecc_err_pos_i                              (cfg_ecc_err_o                              ),
-    /*output logic                                      */  .msg_nvalid_o                               (msg_nvalid_o                               ),
-    /*input  logic                                      */  .msg_nready_i                               (msg_nready_i                               ),
-    /*output MSG_INT_TYPE                               */  .msg_ndata_o                                (msg_ndata_o                                ),
-    /*output logic                                      */  .msg_nlast_o                                (msg_nlast_o                                ),
-    /*input  logic                                      */  .spare_in                                   (1'b0                                       )
+    .clk                                        (clk                                        ),
+    .rstn                                       (rstn                                       ),
+    .iocountovf_pos_i                           (iocountovf_pos                             ),
+    .ecc_err_pos_i                              (cfg_ecc_err_o                              ),
+    .msg_nvalid_o                               (msg_nvalid_o                               ),
+    .msg_nready_i                               (msg_nready_i                               ),
+    .msg_ndata_o                                (msg_ndata_o                                ),
+    .msg_nlast_o                                (msg_nlast_o                                ),
+    .spare_in                                   (1'b0                                       )
     );
-//}}}
 
 endmodule

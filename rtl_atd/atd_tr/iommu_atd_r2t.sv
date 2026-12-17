@@ -144,14 +144,12 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         atd_r2t_tok_trans_req <= atd_r2t_tok_trans_req;
 end
 
-
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         r2t_cs <= IDLE;
     else
         r2t_cs <= r2t_ns;
 end
-
 
 always@(*) begin
     case (r2t_cs)

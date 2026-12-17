@@ -21,7 +21,7 @@
 //     if(valid_i[2:0] == 3'b111 && valid_i[3] == 1'b0) update_o = 1;
 //     else                                             update_o = 0;
 ////////////////////////////////////////////////////////////////////////////
-module iommu_acd_bus_handler_queue_entry_update #( //{{{
+module iommu_acd_bus_handler_queue_entry_update #(
     parameter IDX_WIDTH             = 3,
     parameter DEPTH                 = 2**IDX_WIDTH
 )(
@@ -44,4 +44,4 @@ module iommu_acd_bus_handler_queue_entry_update #( //{{{
     assign update_o = (&tmp_vec) & (~valid_i[tag_i]) & update_i;
 
 endmodule
-//}}}
+

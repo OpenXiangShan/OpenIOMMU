@@ -24,7 +24,7 @@ module iommu_acd_micro_tlb_plru #(
 
     output logic [WIDTH-1:0]            replace_en
 );
-//=== Declare {{{
+//=== Declare
     localparam REQ_NUM                  = WIDTH;
     localparam LEVEL_NUM                = $clog2(REQ_NUM);
 
@@ -36,9 +36,8 @@ module iommu_acd_micro_tlb_plru #(
     logic [REQ_NUM-2:0]                 point_in;
     logic [1:0]                         point_out[REQ_NUM-2:0];
     logic                               clk, rstn;
-//}}}
 
-//=== MainCode {{{
+//=== MainCode
     assign clk = clk_i;
     assign rstn = rst_ni;
 
@@ -86,7 +85,6 @@ endgenerate
             end
         end
     end
-//}}}
 
 
 endmodule

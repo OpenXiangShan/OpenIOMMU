@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_multi_bit_1_check #( //{{{
+module iommu_multi_bit_1_check #(
     parameter WIDTH = 8
 )(
     input  logic [WIDTH-1:0]    din,
@@ -31,7 +31,6 @@ endgenerate
 
     assign ok = |check;
 endmodule
-//}}}
 
 
 

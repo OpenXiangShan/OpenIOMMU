@@ -20,46 +20,6 @@ module sram_acd_2p32x333 #(
 );
 
 
-`ifdef RTL_RAM_SIM
-reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
-reg [DWIDTH-1:0]	memreg;
-
-assign RW0_rdata = memreg;
-
-always@(posedge RW0_clk) begin
-	if (RW0_wen) begin
-        mem[RW0_addra] <= RW0_wdata;
-	end
-end
-
-always@(posedge RW0_clk) begin
-	if (RW0_ren) begin
-        memreg <= mem[RW0_addrb];
-	end
-end
-`endif
-
-
-`ifdef FPGA_RAM_SIM
-reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
-reg [DWIDTH-1:0]	memreg;
-
-assign RW0_rdata = memreg;
-
-always@(posedge RW0_clk) begin
-	if (RW0_wen) begin
-        mem[RW0_addra] <= RW0_wdata;
-	end
-end
-
-always@(posedge RW0_clk) begin
-	if (RW0_ren) begin
-        memreg <= mem[RW0_addrb];
-	end
-end
-`endif
-
-
 `ifdef ASIC_RAM_SIM
 wire WEB;
 assign WEB = ~RW0_wen;
@@ -93,6 +53,44 @@ TS6N12FFCLLULVTB32X168M1 u1_mem(
  .WTSEL(2'b01),
  .MTSEL(2'b01)
  );
+
+`elsif FPGA_RAM_SIM
+reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
+reg [DWIDTH-1:0]	memreg;
+
+assign RW0_rdata = memreg;
+
+always@(posedge RW0_clk) begin
+	if (RW0_wen) begin
+        mem[RW0_addra] <= RW0_wdata;
+	end
+end
+
+always@(posedge RW0_clk) begin
+	if (RW0_ren) begin
+        memreg <= mem[RW0_addrb];
+	end
+end
+
+`else
+
+reg [DWIDTH-1:0]	mem[(1<<AWIDTH)-1:0];
+reg [DWIDTH-1:0]	memreg;
+
+assign RW0_rdata = memreg;
+
+always@(posedge RW0_clk) begin
+	if (RW0_wen) begin
+        mem[RW0_addra] <= RW0_wdata;
+	end
+end
+
+always@(posedge RW0_clk) begin
+	if (RW0_ren) begin
+        memreg <= mem[RW0_addrb];
+	end
+end
+
 `endif
 
 

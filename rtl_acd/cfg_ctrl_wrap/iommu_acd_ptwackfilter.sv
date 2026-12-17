@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_acd_ptwackfilter #(//{{{
+module iommu_acd_ptwackfilter #(
     parameter type          PTW_REQ_TYPE                = iommu_acd_pkg::PTW_REQ_TYPE,
     parameter type          PTW_ACK_TYPE                = iommu_acd_pkg::PTW_ACK_TYPE,
     parameter   INV_IDX_WIDTH               = iommu_acd_pkg::INV_IDX_WIDTH,
@@ -34,20 +34,18 @@ module iommu_acd_ptwackfilter #(//{{{
     // PTW ACK OUT
     output logic                                        ptw_ack_valid_o,
     output PTW_ACK_TYPE                                 ptw_ack_o,
-    //
+
     input  logic                                        csr_fctl_gxl_i,
-    //
+
     input  logic                                        spare_in
-//}}}
 );
-//=== Declare {{{
+//=== Declare
     logic [INV_INFLY_NUM-1:0]                           inv_hit;
     logic                                               translate_fail, translate_deny, translate_succ, translate_ncah;
-//}}}
 
 
 
-//=== MainCode {{{
+//=== MainCode
     assign translate_fail = (ptw_ack_i.opcode==2'b10);
     assign translate_deny = (ptw_ack_i.opcode==2'b01);
     assign translate_succ = (ptw_ack_i.opcode==2'b00);
@@ -111,39 +109,36 @@ module iommu_acd_ptwackfilter #(//{{{
             end
         end
     end
-//}}}
 
 
 
-//=== hit inst {{{
+//=== hit inst
 genvar ih;
 generate
     for(ih=0; ih<INV_INFLY_NUM; ih++) begin : inv_hit_gen
         iommu_paf_tag_hit #(
-        /*parameter type         */ .PTW_REQ_TYPE               (PTW_REQ_TYPE               ), // = iommu_acd_pkg::PTW_REQ_TYPE,
-        /*parameter type         */ .PTW_ACK_TYPE               (PTW_ACK_TYPE               ), // = iommu_acd_pkg::PTW_ACK_TYPE,
-        /*parameter type         */ .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
-        /*parameter  */ .SPARE_PARAM                (1'b0                       )  // = 1'b0
+        .PTW_REQ_TYPE               (PTW_REQ_TYPE               ), // = iommu_acd_pkg::PTW_REQ_TYPE,
+        .PTW_ACK_TYPE               (PTW_ACK_TYPE               ), // = iommu_acd_pkg::PTW_ACK_TYPE,
+        .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
+        .SPARE_PARAM                (1'b0                       )  // = 1'b0
         ) U_hit(
-        /*input  PTW_REQ_TYPE                               */  .ptw_req_i                  (ptw_req_i              ),
-        /*input  PTW_ACK_TYPE                               */  .ptw_ack_i                  (ptw_ack_i              ),
-        /*input  logic                                      */  .inv_req_valid_i            (inv_req_valid_i    [ih]),
-        /*input  INVALID_REQ_TYPE                           */  .inv_req_i                  (inv_req_i          [ih]),
-        /*input  logic                                      */  .csr_fctl_gxl_i             (csr_fctl_gxl_i         ),
-        /*output logic                                      */  .inv_hit_o                  (inv_hit            [ih]),
-        /*input  logic                                      */  .spare_in                   (1'b0)
+        .ptw_req_i                  (ptw_req_i              ),
+        .ptw_ack_i                  (ptw_ack_i              ),
+        .inv_req_valid_i            (inv_req_valid_i    [ih]),
+        .inv_req_i                  (inv_req_i          [ih]),
+        .csr_fctl_gxl_i             (csr_fctl_gxl_i         ),
+        .inv_hit_o                  (inv_hit            [ih]),
+        .spare_in                   (1'b0)
         );
     end
 endgenerate
 
-//}}}
 endmodule
-//}}}
 
 
 
 
-module iommu_paf_tag_hit #(//{{{
+module iommu_paf_tag_hit #(
     parameter type          PTW_REQ_TYPE                = iommu_acd_pkg::PTW_REQ_TYPE,
     parameter type          PTW_ACK_TYPE                = iommu_acd_pkg::PTW_ACK_TYPE,
     parameter type          INVALID_REQ_TYPE            = iommu_acd_pkg::INVALID_REQ_TYPE,
@@ -157,9 +152,8 @@ module iommu_paf_tag_hit #(//{{{
     input  logic                                        csr_fctl_gxl_i,
     output logic                                        inv_hit_o,
     input  logic                                        spare_in
-//}}}
 );
-//=== Declare {{{
+//=== Declare
     logic [23:0]                                        hit_tag_device_id;
     logic                                               hit_tag_process_id_valid;
     logic [19:0]                                        hit_tag_process_id;
@@ -241,17 +235,15 @@ module iommu_paf_tag_hit #(//{{{
     logic                                               gscid_inv_hit     ;
     logic                                               pscid_inv_hit     ;
 
-//}}}
 
-//=== MainCode {{{
-//=== TAG {{{
+//=== MainCode
+//=== TAG
     assign hit_tag_device_id        = ptw_req_i.device_id;
     assign hit_tag_process_id_valid = ptw_req_i.process_id_valid;
     assign hit_tag_process_id       = ptw_req_i.process_id;
     assign hit_tag_is_translated    = ptw_req_i.is_translated;
     assign hit_tag_va               = ptw_req_i.va;
-//}}}
-//=== bare {{{
+//=== bare
     assign s1_bare                  = ptw_ack_i.S1MODE=='d0;
     assign s1_sv32                  = ptw_ack_i.SXL      ? ptw_ack_i.S1MODE=='d8 : 1'b0;
     assign s1_sv39                  = ptw_ack_i.SXL      ? 1'b0              : ptw_ack_i.S1MODE=='d8;
@@ -262,8 +254,7 @@ module iommu_paf_tag_hit #(//{{{
     assign s2_sv39x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d0;
     assign s2_sv48x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d0;
     assign s2_sv57x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d0;
-//}}}                               
-//=== size {{{                      
+//=== size
     assign s1_2m                    = ptw_ack_i.S1SIZE == 'b01;
     assign s2_2m                    = ptw_ack_i.S2SIZE == 'b01;
     assign is_2m                    = (~s1_bare & ~s2_bare) ? ((s2_2m & (s1_2m | s1_1g | s1_512g)) | (s1_2m & (s2_2m | s2_1g | s2_512g))) :
@@ -276,8 +267,7 @@ module iommu_paf_tag_hit #(//{{{
     assign s2_512g                  = ptw_ack_i.S2SIZE == 'b11;
     assign is_512g                  = (~s1_bare & ~s2_bare) ? (s2_512g & s1_512g) :
                                                  ((s2_512g & ~s2_bare) | (s1_512g & ~s1_bare));
-//}}}
-//=== inv hit {{{
+//=== inv hit
     assign inv_tag_GSCID            = ptw_ack_i.GSCID;
     assign inv_tag_PSCID            = ptw_ack_i.PSCID;
     assign inv_tag_GPPN             = ptw_ack_i.GPPN;
@@ -381,11 +371,8 @@ module iommu_paf_tag_hit #(//{{{
                             | (inval_pdt_i & device_id_inv_hit & process_id_inv_hit                         )
                           );  // if INVALD_PDT, invalid leaf PDT for the specified  PID & DID, but there's only leaf PDT in ACD
 
-//}}}
 
-//}}}
 
     assign inv_hit_o = inv_hit;
 
 endmodule
-//}}}

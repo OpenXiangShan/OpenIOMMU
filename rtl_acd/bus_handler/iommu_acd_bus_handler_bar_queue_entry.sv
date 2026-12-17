@@ -13,14 +13,14 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_acd_bus_handler_bar_queue_entry #( //{{{
+module iommu_acd_bus_handler_bar_queue_entry #(
     parameter   IDX_WIDTH               = 8             ,
     parameter   BUS_ADDR_WIDTH          = 64            ,
     parameter   BUS_ID_WIDTH            = 8             ,
     parameter   BUS_INFLY_TOKEN_WIDTH   = 6             ,
     parameter type          TQE_INFO_TYPE           = iommu_acd_pkg::tqe_info_t,
     parameter   IDX_VECTOR_WIDTH        = 2**IDX_WIDTH  
-)(//{{{ IO
+)(
     input  logic                                    clk,
     input  logic                                    rstn,
 
@@ -38,9 +38,8 @@ module iommu_acd_bus_handler_bar_queue_entry #( //{{{
     output logic [BUS_INFLY_TOKEN_WIDTH-1:0]        output_pair_token_o,
 
     input  logic                                    spare_in        
-    //}}}
 );
-//=== Declare ==={{{
+//=== Declare ===
     localparam S_IDLE   = 3'b000;
     localparam S_OUT    = 3'b100;
     localparam S_DEPEND = 3'b010;
@@ -51,9 +50,8 @@ module iommu_acd_bus_handler_bar_queue_entry #( //{{{
     TQE_INFO_TYPE                                   transaction_info_stored;
     logic [BUS_INFLY_TOKEN_WIDTH-1:0]               pair_token_stored;
     logic [IDX_VECTOR_WIDTH-1:0]                    depend_status;
-//}}}
 
-//=== Main Code ==={{{
+//=== Main Code ===
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             transaction_info_stored <= 'd0;
@@ -148,8 +146,8 @@ module iommu_acd_bus_handler_bar_queue_entry #( //{{{
     end
 
     assign valid_o = (cs!=S_IDLE);
-//}}}
-endmodule//}}}
+
+endmodule
 
 
 

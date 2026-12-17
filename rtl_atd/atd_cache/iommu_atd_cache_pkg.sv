@@ -12,7 +12,7 @@ localparam INVTYPE_GVMA                                     = 2'b11;
 //////////////////////////////////////////////////////////////////////////////
 // parametersized define default setting
 //////////////////////////////////////////////////////////////////////////////
-// iommu_atd_ddtc_wrap {{{
+// iommu_atd_ddtc_wrap
     parameter  INV_IDX_WIDTH               = 4;                    // should not bigger than 4
     parameter  INV_INFLY_NUM               = 2**INV_IDX_WIDTH;
     
@@ -299,9 +299,8 @@ localparam INVTYPE_GVMA                                     = 2'b11;
         ddtc_bank_upd_req_t                             upd;
         ddtc_bank_inv_req_t                             inv;
     } ddtc_bank_req_t;
-//}}}
 
-// iommu_atd_s2ptc_wrap {{{
+// iommu_atd_s2ptc_wrap
 //    parameter  INV_IDX_WIDTH               = 4;                    // should not bigger than 4
 //    parameter  INV_INFLY_NUM               = 2**INV_IDX_WIDTH;
 //    
@@ -574,7 +573,6 @@ localparam INVTYPE_GVMA                                     = 2'b11;
         s2ptc_bank_upd_req_t                            upd;
         s2ptc_bank_inv_req_t                            inv;
     } s2ptc_bank_req_t;
-//}}}
 
 
 

@@ -38,7 +38,6 @@ module iommu_atd_s1ptc_wrap #(
     parameter  BANK_L4_WAY_IDX_WIDTH       = iommu_atd_cache_pkg::S2PTC_BANK_L4_WAY_IDX_WIDTH,
     parameter  ECC_ENABLE                  = 1,
     parameter  SPARE_PARAM                 = 0 
-//}}}
 )(
 //{{{ IO
     input  logic                                        clk,
@@ -86,15 +85,14 @@ module iommu_atd_s1ptc_wrap #(
     input  logic                                        update_req_sxl_i,
     output logic                                        update_ack_valid_o,
     output logic [TLB_QIDX_WIDTH-1:0]                   update_ack_idx_o,
-    //  
+
     input  logic                                        multi_hit_check_i,
     output logic                                        multi_hit_fault_o,
     output logic [1:0]                                  ecc_err_o,
-    //
+
     input  logic                                        spare_in
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
     localparam WORK_L4_IDX_WIDTH = BANK_L4_IDX_WIDTH=='d0 ? 'd1 : BANK_L4_IDX_WIDTH;
 
     localparam MAX_BANK_IDX_WIDTH_0 = (BANK_L0_IDX_WIDTH > BANK_L1_IDX_WIDTH) ? BANK_L0_IDX_WIDTH : BANK_L1_IDX_WIDTH;
@@ -248,7 +246,6 @@ module iommu_atd_s1ptc_wrap #(
         logic                                           V;
     } microtlb_content_t;                               
 
-//}}}
 
     logic                                               tc_lookup_req_valid_i ;
     logic                                               tc_lookup_req_ready_o ;
@@ -272,10 +269,9 @@ module iommu_atd_s1ptc_wrap #(
     logic [63:0]                                        update_pte;
     logic                                               update_pte_is_svnapot;
     logic [3:0]                                         update_pte_position;
-//}}}
     
-//=== Main Code === {{{
-//=== LOOKUP {{{
+//=== Main Code ===
+//=== LOOKUP
     assign tc_lookup_req_valid_i        = tc_ram_initial_done_o & lookup_req_valid_i;
     assign lookup_req_ready_o           = tc_ram_initial_done_o & tc_lookup_req_ready_o;
     assign tc_lookup_req_i.idx          = lookup_req_idx_i;
@@ -329,16 +325,15 @@ endgenerate
                                                                                             {16{tc_lookup_ack_o.D}},
                                                                                             {16{tc_lookup_ack_o.A}}
                                                                                             } : 'd0;
-//}}}
 
-//=== UPDATE {{{
+//=== UPDATE
 // gpf 20260214, add mutli update logic
 //        assign update_pte_position = (update_req_lvl_i=='d4) ? {1'b0, update_req_va_i[50:48]} :
 //                                     (update_req_lvl_i=='d3) ? {1'b0, update_req_va_i[41:39]} :
 //                                     (update_req_lvl_i=='d2) ? {1'b0, update_req_va_i[32:30]} :
 //                                     (update_req_lvl_i=='d1) ? (update_req_sxl_i==1'b1 ? {1'b0, update_req_va_i[24:22]} : {1'b0, update_req_va_i[23:21]}) :
 //                                     (update_req_lvl_i=='d0) ? {1'b0, update_req_va_i[14:12]} : 4'b0;
-//    
+
 //        always@(*) begin
 //                case(update_pte_position)
 //                4'b0000: update_pte = update_req_i[63 :  0];
@@ -353,7 +348,7 @@ endgenerate
 //                endcase
 //        end
 //        assign update_pte_is_svnapot        = update_pte[63];
-//    
+
 //        assign tc_update_req_valid_i        = tc_ram_initial_done_o & update_req_valid_i;
 //        assign update_req_ready_o           = tc_ram_initial_done_o & tc_update_req_ready_o;
 //        assign tc_update_req_i.idx          = {1'b0, update_req_idx_i};
@@ -373,45 +368,44 @@ endgenerate
 //        assign tc_update_req_i.PPN          = update_pte[53:10];
 //        assign tc_update_req_i.PERM         = update_pte[5:1];
 //        assign tc_update_req_i.V            = update_pte[0];
-//    
+
 //        assign update_ack_valid_o           = tc_update_ack_valid_o & ~tc_update_ack_o.idx[TLB_QIDX_WIDTH]; // bit[TLB_QIDX_WIDTH] indicates if the update ack is for refill update_req
 //        assign update_ack_idx_o             = tc_update_ack_o.idx[TLB_QIDX_WIDTH-1:0];
     iommu_atd_ptc_multiupdate #(
-    /*parameter */              .CACHE_TYPE                 (1'b1                       ), // = 0, // 0:S2TC, 1:S1PTC
-    /*parameter */              .TLB_QIDX_WIDTH             (TLB_QIDX_WIDTH             ), // = iommu_atd_cache_pkg::S2PTC_TLB_QIDX_WIDTH,
-    /*parameter */              .CABIN_UPD_IDX_WIDTH        (CABIN_UPD_IDX_WIDTH        ), // = iommu_atd_cache_pkg::S2PTC_CABIN_UPD_IDX_WIDTH,
-    /*parameter type         */ .UPDATE_REQ_TYPE            (update_req_t               ), // = iommu_atd_cache_pkg::s2ptc_update_req_t,
-    /*parameter */              .SPARE_PARAM                (0                          )  // = 0
+    .CACHE_TYPE                 (1'b1                       ), // = 0, // 0:S2TC, 1:S1PTC
+    .TLB_QIDX_WIDTH             (TLB_QIDX_WIDTH             ), // = iommu_atd_cache_pkg::S2PTC_TLB_QIDX_WIDTH,
+    .CABIN_UPD_IDX_WIDTH        (CABIN_UPD_IDX_WIDTH        ), // = iommu_atd_cache_pkg::S2PTC_CABIN_UPD_IDX_WIDTH,
+    .UPDATE_REQ_TYPE            (update_req_t               ), // = iommu_atd_cache_pkg::s2ptc_update_req_t,
+    .SPARE_PARAM                (0                          )  // = 0
     ) U_multi_update(
-    /*input  logic                                      */  .clk                        (clk                        ),
-    /*input  logic                                      */  .rstn                       (rstn                       ),
-    /*input  logic                                      */  .update_req_valid_i         (update_req_valid_i         ),
-    /*output logic                                      */  .update_req_ready_o         (update_req_ready_o         ),
-    /*input  logic [TLB_QIDX_WIDTH-1:0]                 */  .update_req_idx_i           (update_req_idx_i           ),
-    /*input  logic [2:0]                                */  .update_req_lvl_i           (update_req_lvl_i           ),
-    /*input  logic                                      */  .update_req_prefetched_i    (update_req_prefetched_i    ),
-    /*input  logic [511:0]                              */  .update_req_i               (update_req_i               ),
-    /*input  logic [63:0]                               */  .update_req_svnapot_i       (update_req_svnapot_i       ),
-    /*input  logic [19:0]                               */  .update_req_pscid_i         (update_req_pscid_i         ),
-    /*input  logic                                      */  .update_req_gv_i            (update_req_gv_i            ),
-    /*input  logic [15:0]                               */  .update_req_gscid_i         (update_req_gscid_i         ),
-    /*input  logic [63:12]                              */  .update_req_va_i            (update_req_va_i            ),
-    /*input  logic                                      */  .update_req_sxl_i           (update_req_sxl_i           ),
-    /*output logic                                      */  .update_ack_valid_o         (update_ack_valid_o         ),
-    /*output logic [TLB_QIDX_WIDTH-1:0]                 */  .update_ack_idx_o           (update_ack_idx_o           ),
-    /*output logic                                      */  .tc_update_req_valid_o      (tc_update_req_valid_i      ),
-    /*input  logic                                      */  .tc_update_req_ready_i      (tc_update_req_ready_o      ),
-    /*output UPDATE_REQ_TYPE                            */  .tc_update_req_o            (tc_update_req_i            ),
-    /*input  logic                                      */  .tc_update_ack_valid_i      (tc_update_ack_valid_o      ),
-    /*input  UPDATE_REQ_TYPE                            */  .tc_update_ack_i            (tc_update_ack_o            ),
-    /*input  logic                                      */  .tc_ram_initial_done_i      (tc_ram_initial_done_o      ),
-    /*input  logic                                      */  .csr_fctl_gxl_i             (1'b0                       ),
-    /*input  logic                                      */  .spare_in                   (1'b0                       )
+    .clk                        (clk                        ),
+    .rstn                       (rstn                       ),
+    .update_req_valid_i         (update_req_valid_i         ),
+    .update_req_ready_o         (update_req_ready_o         ),
+    .update_req_idx_i           (update_req_idx_i           ),
+    .update_req_lvl_i           (update_req_lvl_i           ),
+    .update_req_prefetched_i    (update_req_prefetched_i    ),
+    .update_req_i               (update_req_i               ),
+    .update_req_svnapot_i       (update_req_svnapot_i       ),
+    .update_req_pscid_i         (update_req_pscid_i         ),
+    .update_req_gv_i            (update_req_gv_i            ),
+    .update_req_gscid_i         (update_req_gscid_i         ),
+    .update_req_va_i            (update_req_va_i            ),
+    .update_req_sxl_i           (update_req_sxl_i           ),
+    .update_ack_valid_o         (update_ack_valid_o         ),
+    .update_ack_idx_o           (update_ack_idx_o           ),
+    .tc_update_req_valid_o      (tc_update_req_valid_i      ),
+    .tc_update_req_ready_i      (tc_update_req_ready_o      ),
+    .tc_update_req_o            (tc_update_req_i            ),
+    .tc_update_ack_valid_i      (tc_update_ack_valid_o      ),
+    .tc_update_ack_i            (tc_update_ack_o            ),
+    .tc_ram_initial_done_i      (tc_ram_initial_done_o      ),
+    .csr_fctl_gxl_i             (1'b0                       ),
+    .spare_in                   (1'b0                       )
     );
 
-//}}}
 
-//=== INVALID {{{
+//=== INVALID
     assign tc_invalid_req_valid_i       = tc_ram_initial_done_o & invalid_req_valid_i;
     assign invalid_req_ready_o          = tc_ram_initial_done_o & tc_invalid_req_ready_o;
     assign tc_invalid_req_i.idx         = invalid_req_idx_i;
@@ -424,77 +418,74 @@ endgenerate
     assign tc_invalid_req_i.addr        = invalid_req_addr_i;
     assign invalid_ack_valid_o          = tc_invalid_ack_valid_o;
     assign invalid_ack_idx_o            = tc_invalid_ack_o.idx;
-//}}}
 
-//}}}
 
-//=== Inst === {{{
+//=== Inst ===
 
     iommu_atd_ptc_top #(
-    /*parameter */              .CACHE_TYPE                 (1'b1                       ), // = 0, // 0:S2TC, 1:S1PTC
-    /*parameter */              .TLB_QIDX_WIDTH             (TLB_QIDX_WIDTH+'d3         ), // = iommu_atd_cache_pkg::S2PTC_TLB_QIDX_WIDTH,
-    /*parameter type         */ .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_atd_cache_pkg::INVALID_REQ_TYPE,
-    /*parameter type         */ .LOOKUP_REQ_TYPE            (lookup_req_t               ), // = iommu_atd_cache_pkg::s2ptc_lookup_req_t,
-    /*parameter type         */ .LOOKUP_ACK_TYPE            (lookup_ack_t               ), // = iommu_atd_cache_pkg::s2ptc_lookup_ack_t,
-    /*parameter type         */ .UPDATE_REQ_TYPE            (update_req_t               ), // = iommu_atd_cache_pkg::s2ptc_update_req_t,
-    /*parameter type         */ .MTLB_TAG_TYPE              (mtlb_tag_t                 ), // = iommu_atd_cache_pkg::s2ptc_mtlb_tag_t,
-    /*parameter type         */ .MTLB_ITAG_TYPE             (mtlb_itag_t                ), // = iommu_atd_cache_pkg::s2ptc_mtlb_itag_t,
-    /*parameter type         */ .MTLB_UTAG_TYPE             (mtlb_utag_t                ), // = iommu_atd_cache_pkg::s2ptc_mtlb_utag_t,
-    /*parameter type         */ .MTLB_DAT_TYPE_NL           (mtlb_dat_t_nl              ), // = iommu_atd_cache_pkg::s2ptc_mtlb_dat_t_nl,
-    /*parameter type         */ .MTLB_DAT_TYPE_L            (mtlb_dat_t_l               ), // = iommu_atd_cache_pkg::s2ptc_mtlb_dat_t_l,
-    /*parameter type         */ .MICROTLB_TAG_TYPE          (microtlb_tag_t             ), // = iommu_atd_cache_pkg::s2ptc_microtlb_tag_t,
-    /*parameter type         */ .MICROTLB_INV_TAG_TYPE      (microtlb_inv_tag_t         ), // = iommu_atd_cache_pkg::s2ptc_microtlb_inv_tag_t,
-    /*parameter type         */ .MICROTLB_CONTENT_TYPE      (microtlb_content_t         ), // = iommu_atd_cache_pkg::s2ptc_microtlb_content_t,
-    /*parameter */              .MICRO_TLB_IDX_WIDTH        (MICRO_TLB_IDX_WIDTH        ), // = iommu_atd_cache_pkg::S2PTC_MICRO_TLB_IDX_WIDTH,
-    /*parameter */              .CABIN_LKP_IDX_WIDTH        (CABIN_LKP_IDX_WIDTH        ), // = iommu_atd_cache_pkg::S2PTC_CABIN_LKP_IDX_WIDTH,
-    /*parameter */              .CABIN_UPD_IDX_WIDTH        (CABIN_UPD_IDX_WIDTH        ), // = iommu_atd_cache_pkg::S2PTC_CABIN_UPD_IDX_WIDTH,
-    /*parameter */              .CABIN_INV_IDX_WIDTH        (CABIN_INV_IDX_WIDTH        ), // = iommu_atd_cache_pkg::S2PTC_CABIN_INV_IDX_WIDTH,
-    /*parameter */              .BANK_L0_IDX_WIDTH          (BANK_L0_IDX_WIDTH          ), // = iommu_atd_cache_pkg::S2PTC_BANK_L0_IDX_WIDTH,
-    /*parameter */              .BANK_L1_IDX_WIDTH          (BANK_L1_IDX_WIDTH          ), // = iommu_atd_cache_pkg::S2PTC_BANK_L1_IDX_WIDTH,
-    /*parameter */              .BANK_L2_IDX_WIDTH          (BANK_L2_IDX_WIDTH          ), // = iommu_atd_cache_pkg::S2PTC_BANK_L2_IDX_WIDTH,
-    /*parameter */              .BANK_L3_IDX_WIDTH          (BANK_L3_IDX_WIDTH          ), // = iommu_atd_cache_pkg::S2PTC_BANK_L3_IDX_WIDTH,
-    /*parameter */              .BANK_L4_IDX_WIDTH          (WORK_L4_IDX_WIDTH          ), // = iommu_atd_cache_pkg::S2PTC_BANK_L4_IDX_WIDTH,
-    /*parameter */              .BANK_L0_SET_IDX_WIDTH      (BANK_L0_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L0_SET_IDX_WIDTH,
-    /*parameter */              .BANK_L1_SET_IDX_WIDTH      (BANK_L1_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L1_SET_IDX_WIDTH,
-    /*parameter */              .BANK_L2_SET_IDX_WIDTH      (BANK_L2_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L2_SET_IDX_WIDTH,
-    /*parameter */              .BANK_L3_SET_IDX_WIDTH      (BANK_L3_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L3_SET_IDX_WIDTH,
-    /*parameter */              .BANK_L4_SET_IDX_WIDTH      (BANK_L4_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L4_SET_IDX_WIDTH,
-    /*parameter */              .BANK_L0_WAY_IDX_WIDTH      (BANK_L0_WAY_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L0_WAY_IDX_WIDTH,
-    /*parameter */              .BANK_L1_WAY_IDX_WIDTH      (BANK_L1_WAY_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L1_WAY_IDX_WIDTH,
-    /*parameter */              .BANK_L2_WAY_IDX_WIDTH      (BANK_L2_WAY_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L2_WAY_IDX_WIDTH,
-    /*parameter */              .BANK_L3_WAY_IDX_WIDTH      (BANK_L3_WAY_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L3_WAY_IDX_WIDTH,
-    /*parameter */              .BANK_L4_WAY_IDX_WIDTH      (BANK_L4_WAY_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L4_WAY_IDX_WIDTH,
-    /*parameter */              .TECC_WIDTH                 (TECC_WIDTH                 ), //= 7,
-    /*parameter */              .LDECC_WIDTH                (LDECC_WIDTH                ), //= 6,
-    /*parameter */              .NLDECC_WIDTH               (NLDECC_WIDTH               ), //= 6,
-    /*parameter */              .BANK_L4_EMPTY              (BANK_L4_IDX_WIDTH==0 ? 1'b1 : 1'b0), // = 0,
-    /*parameter */              .SPARE_PARAM                (1'b0                       )  // = 0
+    .CACHE_TYPE                 (1'b1                       ), // = 0, // 0:S2TC, 1:S1PTC
+    .TLB_QIDX_WIDTH             (TLB_QIDX_WIDTH+'d3         ), // = iommu_atd_cache_pkg::S2PTC_TLB_QIDX_WIDTH,
+    .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_atd_cache_pkg::INVALID_REQ_TYPE,
+    .LOOKUP_REQ_TYPE            (lookup_req_t               ), // = iommu_atd_cache_pkg::s2ptc_lookup_req_t,
+    .LOOKUP_ACK_TYPE            (lookup_ack_t               ), // = iommu_atd_cache_pkg::s2ptc_lookup_ack_t,
+    .UPDATE_REQ_TYPE            (update_req_t               ), // = iommu_atd_cache_pkg::s2ptc_update_req_t,
+    .MTLB_TAG_TYPE              (mtlb_tag_t                 ), // = iommu_atd_cache_pkg::s2ptc_mtlb_tag_t,
+    .MTLB_ITAG_TYPE             (mtlb_itag_t                ), // = iommu_atd_cache_pkg::s2ptc_mtlb_itag_t,
+    .MTLB_UTAG_TYPE             (mtlb_utag_t                ), // = iommu_atd_cache_pkg::s2ptc_mtlb_utag_t,
+    .MTLB_DAT_TYPE_NL           (mtlb_dat_t_nl              ), // = iommu_atd_cache_pkg::s2ptc_mtlb_dat_t_nl,
+    .MTLB_DAT_TYPE_L            (mtlb_dat_t_l               ), // = iommu_atd_cache_pkg::s2ptc_mtlb_dat_t_l,
+    .MICROTLB_TAG_TYPE          (microtlb_tag_t             ), // = iommu_atd_cache_pkg::s2ptc_microtlb_tag_t,
+    .MICROTLB_INV_TAG_TYPE      (microtlb_inv_tag_t         ), // = iommu_atd_cache_pkg::s2ptc_microtlb_inv_tag_t,
+    .MICROTLB_CONTENT_TYPE      (microtlb_content_t         ), // = iommu_atd_cache_pkg::s2ptc_microtlb_content_t,
+    .MICRO_TLB_IDX_WIDTH        (MICRO_TLB_IDX_WIDTH        ), // = iommu_atd_cache_pkg::S2PTC_MICRO_TLB_IDX_WIDTH,
+    .CABIN_LKP_IDX_WIDTH        (CABIN_LKP_IDX_WIDTH        ), // = iommu_atd_cache_pkg::S2PTC_CABIN_LKP_IDX_WIDTH,
+    .CABIN_UPD_IDX_WIDTH        (CABIN_UPD_IDX_WIDTH        ), // = iommu_atd_cache_pkg::S2PTC_CABIN_UPD_IDX_WIDTH,
+    .CABIN_INV_IDX_WIDTH        (CABIN_INV_IDX_WIDTH        ), // = iommu_atd_cache_pkg::S2PTC_CABIN_INV_IDX_WIDTH,
+    .BANK_L0_IDX_WIDTH          (BANK_L0_IDX_WIDTH          ), // = iommu_atd_cache_pkg::S2PTC_BANK_L0_IDX_WIDTH,
+    .BANK_L1_IDX_WIDTH          (BANK_L1_IDX_WIDTH          ), // = iommu_atd_cache_pkg::S2PTC_BANK_L1_IDX_WIDTH,
+    .BANK_L2_IDX_WIDTH          (BANK_L2_IDX_WIDTH          ), // = iommu_atd_cache_pkg::S2PTC_BANK_L2_IDX_WIDTH,
+    .BANK_L3_IDX_WIDTH          (BANK_L3_IDX_WIDTH          ), // = iommu_atd_cache_pkg::S2PTC_BANK_L3_IDX_WIDTH,
+    .BANK_L4_IDX_WIDTH          (WORK_L4_IDX_WIDTH          ), // = iommu_atd_cache_pkg::S2PTC_BANK_L4_IDX_WIDTH,
+    .BANK_L0_SET_IDX_WIDTH      (BANK_L0_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L0_SET_IDX_WIDTH,
+    .BANK_L1_SET_IDX_WIDTH      (BANK_L1_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L1_SET_IDX_WIDTH,
+    .BANK_L2_SET_IDX_WIDTH      (BANK_L2_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L2_SET_IDX_WIDTH,
+    .BANK_L3_SET_IDX_WIDTH      (BANK_L3_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L3_SET_IDX_WIDTH,
+    .BANK_L4_SET_IDX_WIDTH      (BANK_L4_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L4_SET_IDX_WIDTH,
+    .BANK_L0_WAY_IDX_WIDTH      (BANK_L0_WAY_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L0_WAY_IDX_WIDTH,
+    .BANK_L1_WAY_IDX_WIDTH      (BANK_L1_WAY_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L1_WAY_IDX_WIDTH,
+    .BANK_L2_WAY_IDX_WIDTH      (BANK_L2_WAY_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L2_WAY_IDX_WIDTH,
+    .BANK_L3_WAY_IDX_WIDTH      (BANK_L3_WAY_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L3_WAY_IDX_WIDTH,
+    .BANK_L4_WAY_IDX_WIDTH      (BANK_L4_WAY_IDX_WIDTH      ), // = iommu_atd_cache_pkg::S2PTC_BANK_L4_WAY_IDX_WIDTH,
+    .TECC_WIDTH                 (TECC_WIDTH                 ), //= 7,
+    .LDECC_WIDTH                (LDECC_WIDTH                ), //= 6,
+    .NLDECC_WIDTH               (NLDECC_WIDTH               ), //= 6,
+    .BANK_L4_EMPTY              (BANK_L4_IDX_WIDTH==0 ? 1'b1 : 1'b0), // = 0,
+    .SPARE_PARAM                (1'b0                       )  // = 0
     ) U_ptc_top(
-    /*input  logic                                      */  .clk                        (clk                        ),
-    /*input  logic                                      */  .rstn                       (rstn                       ),
-    /*input  logic                                      */  .lookup_req_valid_i         (tc_lookup_req_valid_i      ),
-    /*output logic                                      */  .lookup_req_ready_o         (tc_lookup_req_ready_o      ),
-    /*input  LOOKUP_REQ_TYPE                            */  .lookup_req_i               (tc_lookup_req_i            ),
-    /*output logic                                      */  .lookup_ack_valid_o         (tc_lookup_ack_valid_o      ),
-    /*output LOOKUP_ACK_TYPE                            */  .lookup_ack_o               (tc_lookup_ack_o            ),
-    /*input  logic                                      */  .update_req_valid_i         (tc_update_req_valid_i      ),
-    /*output logic                                      */  .update_req_ready_o         (tc_update_req_ready_o      ),
-    /*input  UPDATE_REQ_TYPE                            */  .update_req_i               (tc_update_req_i            ),
-    /*output logic                                      */  .update_ack_valid_o         (tc_update_ack_valid_o      ),
-    /*output UPDATE_REQ_TYPE                            */  .update_ack_o               (tc_update_ack_o            ),
-    /*input  logic                                      */  .invalid_req_valid_i        (tc_invalid_req_valid_i     ),
-    /*output logic                                      */  .invalid_req_ready_o        (tc_invalid_req_ready_o     ),
-    /*input  INVALID_REQ_TYPE                           */  .invalid_req_i              (tc_invalid_req_i           ),
-    /*output logic                                      */  .invalid_ack_valid_o        (tc_invalid_ack_valid_o     ),
-    /*output INVALID_REQ_TYPE                           */  .invalid_ack_o              (tc_invalid_ack_o           ),
-    /*output logic                                      */  .ram_initial_done_o         (tc_ram_initial_done_o      ),
-    /*input  logic                                      */  .csr_fctl_gxl_i             (1'b0                       ),
-    /*input  logic                                      */  .multi_hit_check_i          (multi_hit_check_i          ),
-    /*output logic                                      */  .multi_hit_fault_o          (multi_hit_fault_o          ),
-    /*output logic [1:0]                                */  .ecc_err_o                  (ecc_err_o                  ),
-    /*input  logic                                      */  .spare_in                   (1'b0                       ) 
+    .clk                        (clk                        ),
+    .rstn                       (rstn                       ),
+    .lookup_req_valid_i         (tc_lookup_req_valid_i      ),
+    .lookup_req_ready_o         (tc_lookup_req_ready_o      ),
+    .lookup_req_i               (tc_lookup_req_i            ),
+    .lookup_ack_valid_o         (tc_lookup_ack_valid_o      ),
+    .lookup_ack_o               (tc_lookup_ack_o            ),
+    .update_req_valid_i         (tc_update_req_valid_i      ),
+    .update_req_ready_o         (tc_update_req_ready_o      ),
+    .update_req_i               (tc_update_req_i            ),
+    .update_ack_valid_o         (tc_update_ack_valid_o      ),
+    .update_ack_o               (tc_update_ack_o            ),
+    .invalid_req_valid_i        (tc_invalid_req_valid_i     ),
+    .invalid_req_ready_o        (tc_invalid_req_ready_o     ),
+    .invalid_req_i              (tc_invalid_req_i           ),
+    .invalid_ack_valid_o        (tc_invalid_ack_valid_o     ),
+    .invalid_ack_o              (tc_invalid_ack_o           ),
+    .ram_initial_done_o         (tc_ram_initial_done_o      ),
+    .csr_fctl_gxl_i             (1'b0                       ),
+    .multi_hit_check_i          (multi_hit_check_i          ),
+    .multi_hit_fault_o          (multi_hit_fault_o          ),
+    .ecc_err_o                  (ecc_err_o                  ),
+    .spare_in                   (1'b0                       ) 
     );
 
-//}}}
 
 endmodule

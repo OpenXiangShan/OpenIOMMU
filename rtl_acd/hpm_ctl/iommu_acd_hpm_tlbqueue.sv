@@ -19,7 +19,7 @@ module iommu_acd_hpm_tlbqueue #(
     parameter type          PTW_ACK_TYPE                = iommu_acd_pkg::PTW_ACK_TYPE,
     parameter   SPARE_PARAM                 = 0
 )(
-//{{{ IO
+
     input  logic                                        clk,
     input  logic                                        rstn,
     
@@ -32,13 +32,10 @@ module iommu_acd_hpm_tlbqueue #(
     output iommu_acd_pkg::RISCV_HPMEVT_TYPE             riscv_hpmevt_intf_o,
     
     input  logic                                        spare_in
-//}}}
 );
-//{{{ Declare
-    iommu_acd_pkg::RISCV_HPMEVT_TYPE                    evt;
-//}}}
 
-//{{{ Main Code
+    iommu_acd_pkg::RISCV_HPMEVT_TYPE                    evt;
+
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             evt.valid   <= 1'b0;
@@ -77,5 +74,5 @@ module iommu_acd_hpm_tlbqueue #(
     assign riscv_hpmevt_intf_o.pscv    = evt.pscv   ;
     assign riscv_hpmevt_intf_o.pscid   = evt.pscid  ;
     assign riscv_hpmevt_intf_o.eventid = evt.eventid;
-//}}}
+
 endmodule

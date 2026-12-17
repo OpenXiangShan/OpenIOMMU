@@ -30,7 +30,7 @@ module iommu_atd_ptc_mtlb_tag_hit #(
     input  logic                            csr_fctl_gxl,
     input  logic                            spare_in
 );
-//=== Declare {{{
+//=== Declare
     logic                                   req_is_lkp, req_is_upd, req_is_inv;
     logic                                   gv_i;
     logic [15:0]                            gscid_i;
@@ -47,14 +47,13 @@ module iommu_atd_ptc_mtlb_tag_hit #(
     logic                                   hit_tag_leaf;
     logic                                   tag_hit;
 
-//}}}
 
-//=== MainCode {{{
+//=== MainCode
     assign req_is_lkp       = req_i.typ==3'b001;
     assign req_is_upd       = req_i.typ==3'b010;
     assign req_is_inv       = req_i.typ==3'b100;
 
-//=== VPN {{{
+//=== VPN
 generate
     if(CACHE_TYPE==0) begin : s2ptc_did_pid_got
         assign gv_i         = 'd1;
@@ -75,8 +74,7 @@ generate
                               req_is_upd ? req_i.upd.req.addr       : 'd0;
     end
 endgenerate
-//}}}
-//=== TAG {{{
+//=== TAG
     assign valid_i          = tag_i.valid;
 
 generate
@@ -93,9 +91,8 @@ endgenerate
     assign hit_tag_g        = tag_i.g;
     assign hit_tag_n        = tag_i.n;
     assign hit_tag_leaf     = tag_i.leaf;
-//}}}
 
-//=== tag hit {{{
+//=== tag hit
 generate
     if(CACHE_TYPE==0) begin : s2ptc_tag_hit_gen
         assign hit_tag_pscid= 'd0;
@@ -110,48 +107,45 @@ endgenerate
     iommu_atd_ptc_micro_tlb_tag_hit #(
     .CACHE_TYPE(CACHE_TYPE)
     ) U_tag_hit(
-    /*input  logic                                  */  .gv_i                   (gv_i                   ),
-    /*input  logic [15:0]                           */  .gscid_i                (gscid_i                ),
-    /*input  logic [19:0]                           */  .pscid_i                (pscid_i                ),
-    /*input  logic [63:12]                          */  .addr_i                 (addr_i                 ),
-    /*input  logic                                  */  .valid_i                (valid_i                ),
-    /*input  logic                                  */  .hit_tag_gv             (hit_tag_gv             ),
-    /*input  logic [15:0]                           */  .hit_tag_gscid          (hit_tag_gscid          ),
-    /*input  logic [19:0]                           */  .hit_tag_pscid          (hit_tag_pscid          ),
-    /*input  logic [63:12]                          */  .hit_tag_addr           (hit_tag_addr           ),
-    /*input  logic                                  */  .hit_tag_sxl            (hit_tag_sxl            ),
-    /*input  logic                                  */  .csr_gxl                (csr_fctl_gxl           ),
-    /*input  logic [2:0]                            */  .content_lvl            (3'(BANK_TYPE)          ),
-    /*input  logic                                  */  .content_n              (hit_tag_n              ),
-    /*output logic                                  */  .tag_hit                (tag_hit                ) 
+    .gv_i                   (gv_i                   ),
+    .gscid_i                (gscid_i                ),
+    .pscid_i                (pscid_i                ),
+    .addr_i                 (addr_i                 ),
+    .valid_i                (valid_i                ),
+    .hit_tag_gv             (hit_tag_gv             ),
+    .hit_tag_gscid          (hit_tag_gscid          ),
+    .hit_tag_pscid          (hit_tag_pscid          ),
+    .hit_tag_addr           (hit_tag_addr           ),
+    .hit_tag_sxl            (hit_tag_sxl            ),
+    .csr_gxl                (csr_fctl_gxl           ),
+    .content_lvl            (3'(BANK_TYPE)          ),
+    .content_n              (hit_tag_n              ),
+    .tag_hit                (tag_hit                )
     );
 
-//}}}
 
-//=== inv hit {{{
+//=== inv hit
     iommu_atd_ptc_micro_tlb_inv_hit #(
     .CACHE_TYPE(CACHE_TYPE),
-    /*parameter type         */ .INVALID_REQ_TYPE       (INVALID_REQ_TYPE       ), // = logic,
-    /*parameter  */ .SPARE_PARAM            (0                      )  // = 0
+    .INVALID_REQ_TYPE       (INVALID_REQ_TYPE       ), // = logic,
+    .SPARE_PARAM            (0                      )  // = 0
     ) U_inv_hit(
-    /*input  logic                                  */  .inv_req_valid_i        (1'b1                   ),
-    /*input  INVALID_REQ_TYPE                       */  .inv_req_i              (req_i.inv.req          ),
-    /*input  logic                                  */  .hit_tag_gv             (hit_tag_gv             ),
-    /*input  logic [15:0]                           */  .hit_tag_gscid          (hit_tag_gscid          ),
-    /*input  logic [19:0]                           */  .hit_tag_pscid          (hit_tag_pscid          ),
-    /*input  logic [63:12]                          */  .hit_tag_addr           (hit_tag_addr           ),
-    /*input  logic                                  */  .hit_tag_sxl            (hit_tag_sxl            ),
-    /*input  logic                                  */  .csr_gxl                (csr_fctl_gxl           ),
-    /*input  logic [2:0]                            */  .content_lvl            (3'(BANK_TYPE)          ),
-    /*input  logic                                  */  .content_g              (hit_tag_g              ),
-    /*input  logic                                  */  .content_n              (hit_tag_n              ),
-    /*input  logic                                  */  .content_leaf           (hit_tag_leaf           ),
-    /*output logic                                  */  .inv_hit                (inv_hit                ),
-    /*input  logic                                  */  .spare_in               (1'b0                   ) 
+    .inv_req_valid_i        (1'b1                   ),
+    .inv_req_i              (req_i.inv.req          ),
+    .hit_tag_gv             (hit_tag_gv             ),
+    .hit_tag_gscid          (hit_tag_gscid          ),
+    .hit_tag_pscid          (hit_tag_pscid          ),
+    .hit_tag_addr           (hit_tag_addr           ),
+    .hit_tag_sxl            (hit_tag_sxl            ),
+    .csr_gxl                (csr_fctl_gxl           ),
+    .content_lvl            (3'(BANK_TYPE)          ),
+    .content_g              (hit_tag_g              ),
+    .content_n              (hit_tag_n              ),
+    .content_leaf           (hit_tag_leaf           ),
+    .inv_hit                (inv_hit                ),
+    .spare_in               (1'b0                   )
     );
-//}}}
 
-//}}}
 
     assign tag_hit_o = tag_hit & (req_is_lkp | req_is_upd);
     assign inv_hit_o = inv_hit & req_is_inv;

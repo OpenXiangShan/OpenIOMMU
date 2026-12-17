@@ -30,7 +30,6 @@ module iommu_acd_bus_handler_w_buf import iommu_acd_pkg::*; #(
     parameter type         BUS_CH_B_TYPE        = iommu_acd_pkg::ch_b_t,
     parameter  SPARE_PARAM          = 0
 )(
-//{{{ IO
     input  logic                                clk             ,
     input  logic                                rstn            ,
     // AW Intf
@@ -61,14 +60,11 @@ module iommu_acd_bus_handler_w_buf import iommu_acd_pkg::*; #(
     output BUS_CH_W_TYPE                        w2m_wpayld_o    ,
     output logic [BUS_INFLY_TOKEN_WIDTH-1:0]    w2m_token_o     ,
     output logic                                w2m_fault_o     ,
-    output logic                                w2m_mrif_o      ,
-    //
+    output logic                                w2m_mrif_o      ,  
     output logic                                wbuf_dequeue_fifo_empty_o,
-    //
     input  logic                                spare_in             
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
     typedef struct packed {
         logic [BUS_INFLY_TOKEN_WIDTH-1:0]       token   ;
     } enqueue_data_t;
@@ -78,9 +74,12 @@ module iommu_acd_bus_handler_w_buf import iommu_acd_pkg::*; #(
         BUS_CH_AX_TYPE                          axpayld ;
         logic [BUS_INFLY_TOKEN_WIDTH-1:0]       token   ;
     } dequeue_data_t;
-    localparam ENQUEUE_FIFO_DATA_WIDTH          = $bits(enqueue_data_t);//BUS_INFLY_TOKEN_WIDTH;
-    localparam DEQUEUE_FIFO_DATA_WIDTH          = $bits(dequeue_data_t);//BUS_INFLY_TOKEN_WIDTH + 1 + BUS_ADDR_WIDTH + BUS_ID_WIDTH + 8 + BUS_SIZE_WIDTH + 2 + 1 + 4 + 3 + 4 + BUS_USER_WIDTH + 4;
-    localparam WFIFO_DATA_WIDTH                 = $bits(BUS_CH_W_TYPE);//BUS_DATA_WIDTH + BUS_STRB_WIDTH + 1 + BUS_USER_WIDTH;
+    //BUS_INFLY_TOKEN_WIDTH;
+    localparam ENQUEUE_FIFO_DATA_WIDTH          = $bits(enqueue_data_t);
+    //BUS_INFLY_TOKEN_WIDTH + 1 + BUS_ADDR_WIDTH + BUS_ID_WIDTH + 8 + BUS_SIZE_WIDTH + 2 + 1 + 4 + 3 + 4 + BUS_USER_WIDTH + 4;
+    localparam DEQUEUE_FIFO_DATA_WIDTH          = $bits(dequeue_data_t);
+    //BUS_DATA_WIDTH + BUS_STRB_WIDTH + 1 + BUS_USER_WIDTH;
+    localparam WFIFO_DATA_WIDTH                 = $bits(BUS_CH_W_TYPE);
 
     enqueue_data_t                              enqueue_token_fifo_wdata, enqueue_token_fifo_rdata;
     logic                                       enqueue_token_fifo_empty, enqueue_token_fifo_full;
@@ -98,33 +97,32 @@ module iommu_acd_bus_handler_w_buf import iommu_acd_pkg::*; #(
     logic w2m_awvalid_mask;
 
     logic                                       new_w_got, w_trans_ongoing;
-//}}}
 
-// === Main Code === {{{
-//=== wready {{{
-    assign s2w_wready_o = (~enqueue_token_fifo_empty) & (~wfifo_full);                         // wdata always waiting for enqueue_token_fifo push
-//}}}
+// === Main Code ===
+//=== wready
+// wdata always waiting for enqueue_token_fifo push
+    assign s2w_wready_o = (~enqueue_token_fifo_empty) & (~wfifo_full);
 
-//=== enqueue_token_fifo {{{
+//=== enqueue_token_fifo
     assign enqueue_token_fifo_wdata  = s2q_token_i;
     assign enqueue_token_fifo_push   = s2q_valid_i & s2q_ready_i & s2q_wr_i & (~s2q_bar_i[0]);
     assign enqueue_token_fifo_pop    = s2w_wvalid_i & s2w_wready_o & s2w_wpayld_i.wlast;
 
     iommu_acd_bus_handler_sync_fifo #(
-    /*parameter */ .WIDTH (ENQUEUE_FIFO_DATA_WIDTH  ), //            = 128,
-    /*parameter */ .DEPTH (BUS_INFLY_TOKEN_NUM        )  //            = 32,
+    .WIDTH (ENQUEUE_FIFO_DATA_WIDTH  ), //            = 128,
+    .DEPTH (BUS_INFLY_TOKEN_NUM        )  //            = 32,
     ) U_enqueue_token_fifo(
-    /*input  logic                            */ .clk       (clk                            ),
-    /*input  logic                            */ .rstn      (rstn                           ),
-    /*input  logic                            */ .push_i    (enqueue_token_fifo_push        ),
-    /*output logic                            */ .full_o    (enqueue_token_fifo_full        ),
-    /*output logic                            */ .afull_o   (                               ), // almost full
-    /*input  logic [WIDTH-1:0]                */ .wdata_i   (enqueue_token_fifo_wdata       ),
-    /*input  logic                            */ .pop_i     (enqueue_token_fifo_pop         ),
-    /*output logic                            */ .empty_o   (enqueue_token_fifo_empty       ),
-    /*output logic                            */ .aempty_o  (                               ),
-    /*output logic [WIDTH-1:0]                */ .rdata_o   (enqueue_token_fifo_rdata       ),
-    /*input  logic                            */ .spare_in  (1'b0                           ) 
+    .clk       (clk                            ),
+    .rstn      (rstn                           ),
+    .push_i    (enqueue_token_fifo_push        ),
+    .full_o    (enqueue_token_fifo_full        ),
+    .afull_o   (                               ), // almost full
+    .wdata_i   (enqueue_token_fifo_wdata       ),
+    .pop_i     (enqueue_token_fifo_pop         ),
+    .empty_o   (enqueue_token_fifo_empty       ),
+    .aempty_o  (                               ),
+    .rdata_o   (enqueue_token_fifo_rdata       ),
+    .spare_in  (1'b0                           ) 
     );
 
     always@(posedge clk or negedge rstn) begin
@@ -151,9 +149,8 @@ module iommu_acd_bus_handler_w_buf import iommu_acd_pkg::*; #(
                 wdata_ready_o[dequeue_token_fifo_rdata.token] <= 1'b0;
         end
     end
-//}}}
 
-//=== wfifo {{{
+//=== wfifo
     assign wfifo_wdata  = s2w_wpayld_i;
     assign wfifo_push   = s2w_wvalid_i & s2w_wready_o;
 
@@ -163,35 +160,33 @@ generate
                               (w2m_awvalid_o & w2m_awready_i)   ? (w2m_wready_i & w2m_wvalid_o) : 1'b0;
     end
     else begin : ram_type_wfifo_pop_gen
-//        assign wfifo_pop    = w2m_awvalid_mask                  ? (w2m_wready_i & w2m_wvalid_o & ~wfifo_rdata_last) :
-//                              (w2m_awvalid_o & w2m_awready_i)   ? 1'b1                                              : 1'b0;
         assign wfifo_pop    = w2m_awvalid_mask                  ? (w2m_wvalid_o ? (w2m_wready_i & ~wfifo_rdata_last) : 1'b1) :
                               (w2m_awvalid_o & w2m_awready_i)   ? 1'b1                                              : 1'b0;
     end
 endgenerate
 
     iommu_acd_bus_handler_idx_fifo #(
-    /*parameter  */ .FIFOTYPE           (1'b1                       ),
-    /*parameter  */ .DEPTH              (WFIFO_DEPTH                ), //= 32,
-    /*parameter  */ .WIDTH              (WFIFO_DATA_WIDTH           ), //= 64,
-    /*parameter  */ .IDX_WIDTH          (BUS_INFLY_TOKEN_WIDTH      ), //= 3,
-    /*parameter  */ .SPARE_PARA         (1'b0                       )  //= 0
+    .FIFOTYPE           (1'b1                       ),
+    .DEPTH              (WFIFO_DEPTH                ), //= 32,
+    .WIDTH              (WFIFO_DATA_WIDTH           ), //= 64,
+    .IDX_WIDTH          (BUS_INFLY_TOKEN_WIDTH      ), //= 3,
+    .SPARE_PARA         (1'b0                       )  //= 0
     ) U_wfifo(
-    /*input  logic                              */  .clk                        (clk                            ),
-    /*input  logic                              */  .rstn                       (rstn                           ),
-    /*input  logic                              */  .push_i                     (wfifo_push                     ),
-    /*output logic                              */  .full_o                     (wfifo_full                     ),
-    /*output logic                              */  .afull_o                    (                               ),
-    /*input  logic [DATA_WIDTH-1:0]             */  .wdata_i                    (wfifo_wdata                    ),
-    /*input  logic [IDX_WIDTH-1:0]              */  .widx_i                     (enqueue_token_fifo_rdata.token ),
-    /*input  logic                              */  .wlast_i                    (s2w_wpayld_i.wlast             ),
-    /*input  logic                              */  .pop_i                      (wfifo_pop                      ),
-    /*output logic                              */  .empty_o                    (wfifo_empty                    ),
-    /*output logic                              */  .aempty_o                   (                               ),
-    /*output logic [DATA_WIDTH-1:0]             */  .rdata_o                    (wfifo_rdata                    ),
-    /*input  logic [IDX_WIDTH-1:0]              */  .ridx_i                     (dequeue_token_fifo_rdata.token ),
-    /*output logic [IDX_NUM-1:0]                */  .data_ready_o               (wfifo_data_ready               ),
-    /*input  logic                              */  .spare_in                   (1'b0                           ) 
+    .clk                        (clk                            ),
+    .rstn                       (rstn                           ),
+    .push_i                     (wfifo_push                     ),
+    .full_o                     (wfifo_full                     ),
+    .afull_o                    (                               ),
+    .wdata_i                    (wfifo_wdata                    ),
+    .widx_i                     (enqueue_token_fifo_rdata.token ),
+    .wlast_i                    (s2w_wpayld_i.wlast             ),
+    .pop_i                      (wfifo_pop                      ),
+    .empty_o                    (wfifo_empty                    ),
+    .aempty_o                   (                               ),
+    .rdata_o                    (wfifo_rdata                    ),
+    .ridx_i                     (dequeue_token_fifo_rdata.token ),
+    .data_ready_o               (wfifo_data_ready               ),
+    .spare_in                   (1'b0                           ) 
     );
 
 generate
@@ -220,9 +215,8 @@ generate
         assign wfifo_rdata_last = (wfifo_rdata.wlast == 1'b1);
     end
 endgenerate
-//}}}
 
-//=== dequeue_token_fifo {{{
+//=== dequeue_token_fifo
     assign dequeue_token_fifo_wdata.mrif    = qout_mrif_i   ;
     assign dequeue_token_fifo_wdata.fault   = qout_fault_i  ;
     assign dequeue_token_fifo_wdata.axpayld = qout_axpayld_i;
@@ -237,21 +231,20 @@ generate
     end
 endgenerate
     iommu_acd_bus_handler_sync_fifo #(
-    /*parameter */  .WIDTH  (DEQUEUE_FIFO_DATA_WIDTH    ), //            = 128,
-//   /*parameter */  .DEPTH  (BUS_INFLY_TOKEN_NUM        )  //            = 32,
-    /*parameter */  .DEPTH  (DEQUEUE_FIFO_DEPTH         )  //            = 32,
+    .WIDTH  (DEQUEUE_FIFO_DATA_WIDTH    ), //            = 128,
+    .DEPTH  (DEQUEUE_FIFO_DEPTH         )  //            = 32,
     ) U_dequeue_token_fifo(
-    /*input  logic                   */ .clk        (clk                        ),
-    /*input  logic                   */ .rstn       (rstn                       ),
-    /*input  logic                   */ .push_i     (dequeue_token_fifo_push    ),
-    /*output logic                   */ .full_o     (dequeue_token_fifo_full    ),
-    /*output logic                   */ .afull_o    (                           ), // almost full
-    /*input  logic [WIDTH-1:0]       */ .wdata_i    (dequeue_token_fifo_wdata   ),
-    /*input  logic                   */ .pop_i      (dequeue_token_fifo_pop     ),
-    /*output logic                   */ .empty_o    (dequeue_token_fifo_empty   ),
-    /*output logic                   */ .aempty_o   (                           ),
-    /*output logic [WIDTH-1:0]       */ .rdata_o    (dequeue_token_fifo_rdata   ),
-    /*input  logic                   */ .spare_in   (1'b0                       ) 
+    .clk        (clk                        ),
+    .rstn       (rstn                       ),
+    .push_i     (dequeue_token_fifo_push    ),
+    .full_o     (dequeue_token_fifo_full    ),
+    .afull_o    (                           ), // almost full
+    .wdata_i    (dequeue_token_fifo_wdata   ),
+    .pop_i      (dequeue_token_fifo_pop     ),
+    .empty_o    (dequeue_token_fifo_empty   ),
+    .aempty_o   (                           ),
+    .rdata_o    (dequeue_token_fifo_rdata   ),
+    .spare_in   (1'b0                       ) 
     );
     
     always@(posedge clk or negedge rstn) begin
@@ -275,9 +268,6 @@ endgenerate
     assign w2m_mrif_o       = dequeue_token_fifo_rdata.mrif;
 
     assign wbuf_dequeue_fifo_empty_o = dequeue_token_fifo_empty;
-//}}}
-
-//}}}
 
 endmodule
 

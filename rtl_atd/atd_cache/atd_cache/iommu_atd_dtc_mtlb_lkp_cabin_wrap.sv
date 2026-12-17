@@ -57,11 +57,10 @@ module iommu_atd_dtc_mtlb_lkp_cabin_wrap #(
     input  BANK_LKP_ACK_TYPE [2:0] [CABIN_NUM-1:0]      bank2lkp_ack_i,
     // BANK STATUS INPUT
     input  logic [2:0]                                  bank_valid_i,
-    //
+
     input  logic                                        spare_in
-//}}}
 );
-//=== Declare {{{
+//=== Declare
     typedef struct packed {
         logic [2:0]                                     valid;
         logic [2:0]                                     ready;
@@ -92,12 +91,11 @@ module iommu_atd_dtc_mtlb_lkp_cabin_wrap #(
     lkp_ack_out_t                                       lkp_ack_out_muxed;
     UPDATE_REQ_TYPE                                     lkp_ack_out_ack;
     logic                                               lkp_ack_out_hit;
-//}}}
 
-//=== Main Code {{{
+//=== Main Code
     assign lookup_req_ready_o = ~(&cabin_valid_o);      // ready low if all cabin occupied
 
-//=== lkp2bank req dmux {{{
+//=== lkp2bank req dmux
 genvar k;
 generate
     for(k=0; k<CABIN_NUM; k++) begin : lkp2bank_req_connect_gen
@@ -115,9 +113,8 @@ generate
         assign lkp2bank_req_o[2][k]             = cabin_lkp2bank_req[k].valid[2] ? cabin_lkp2bank_req[k].req[2] : 'd0;
     end
 endgenerate
-//}}}
 
-//=== bank ack dmux {{{
+//=== bank ack dmux
 genvar kk;
 generate
     for(kk=0; kk<CABIN_NUM; kk++) begin : bank2lkp_ack_connect_gen
@@ -132,9 +129,8 @@ generate
         assign cabin_bank2lkp_ack[kk].ack[2]       = bank2lkp_ack_i[2][kk];
     end
 endgenerate
-//}}}
 
-//=== lookup ack arbiter {{{
+//=== lookup ack arbiter
 genvar lko;
 generate
     for(lko=0; lko<CABIN_NUM; lko++) begin : lkp_ack_out_mux_gen
@@ -144,66 +140,65 @@ generate
 endgenerate
 
     iommu_acd_bus_handler_trans_arb #(
-    /*parameter    */               .ARB_TYPE            (0                      ),   //= 0,
-    /*parameter    */               .REQ_NUM             (CABIN_NUM              ),   //= 2,
-    /*parameter type            */ .DATA_TYPE           (lkp_ack_out_t          ),   //= logic,
-    /*parameter    */               .AXIVLDRDY           (1                      )    //= 1
+    .ARB_TYPE            (0                      ),   //= 0,
+    .REQ_NUM             (CABIN_NUM              ),   //= 2,
+    .DATA_TYPE           (lkp_ack_out_t          ),   //= logic,
+    .AXIVLDRDY           (1                      )    //= 1
     ) U_translate_ack_arb(
-    /*input  logic                                  */  .clk                    (clk                        ),
-    /*input  logic                                  */  .rstn                   (rstn                       ),
-    /*input  logic [REQ_NUM-1:0]                    */  .req_i                  (cabin_lkp_ack_valid_o      ),
-    /*input  logic [REQ_NUM-1:0]                    */  .req_prior_i            ({CABIN_NUM{1'b0}}          ),
-    /*input  DATA_TYPE [REQ_NUM-1:0]                */  .data_i                 (cabin_lkp_ack_out_mux      ),
-    /*output logic [REQ_NUM-1:0]                    */  .gnt_o                  (cabin_lkp_ack_ready_i      ),
-    /*output logic                                  */  .req_o                  (lookup_ack_valid_o         ),
-    /*output DATA_TYPE                              */  .data_o                 (lkp_ack_out_muxed          ),
-    /*input  logic                                  */  .gnt_i                  (lookup_ack_ready_i         ) 
+    .clk                    (clk                        ),
+    .rstn                   (rstn                       ),
+    .req_i                  (cabin_lkp_ack_valid_o      ),
+    .req_prior_i            ({CABIN_NUM{1'b0}}          ),
+    .data_i                 (cabin_lkp_ack_out_mux      ),
+    .gnt_o                  (cabin_lkp_ack_ready_i      ),
+    .req_o                  (lookup_ack_valid_o         ),
+    .data_o                 (lkp_ack_out_muxed          ),
+    .gnt_i                  (lookup_ack_ready_i         ) 
     );
 
 //    assign lookup_ack_hit_o = |(cabin_lkp_ack_hit_o & cabin_lkp_ack_ready_i);
     assign lookup_ack_o     = lkp_ack_out_muxed.ack;
     assign lookup_ack_hit_o = lkp_ack_out_muxed.hit;
 
-//}}}
 
-//=== cabin inst {{{
+//=== cabin inst
 genvar i;
 generate
     for(i=0; i<CABIN_NUM; i++) begin : cabin_inst_gen
         assign cabin_lkp_req_i[i] = lookup_req_i;
         iommu_atd_dtc_mtlb_lkp_cabin #(
-        /*parameter */              .CACHE_TYPE                 (CACHE_TYPE                 ), // = 0, // 0:DDTC, 1:PDTC
-        /*parameter type         */ .LOOKUP_REQ_TYPE            (LOOKUP_REQ_TYPE            ), // = iommu_atd_cache_pkg::ddtc_lookup_req_t  ,
-        /*parameter type         */ .LOOKUP_ACK_TYPE            (LOOKUP_ACK_TYPE            ), // = iommu_atd_cache_pkg::ddtc_lookup_ack_t  ,
-        /*parameter type         */ .UPDATE_REQ_TYPE            (UPDATE_REQ_TYPE            ), // = iommu_atd_cache_pkg::ddtc_update_req_t,
-        /*parameter type         */ .BANK_LKP_REQ_TYPE          (BANK_LKP_REQ_TYPE          ), // = iommu_atd_cache_pkg::ddtc_bank_lkp_req_t,
-        /*parameter type         */ .BANK_LKP_ACK_TYPE          (BANK_LKP_ACK_TYPE          ), // = iommu_atd_cache_pkg::ddtc_bank_lkp_ack_t,
-        /*parameter */              .CABIN_IDX_WIDTH            (CABIN_IDX_WIDTH            ), // = iommu_atd_cache_pkg::DDTC_CABIN_LKP_IDX_WIDTH,
-        /*parameter */              .BANK_L0_IDX_WIDTH          (BANK_L0_IDX_WIDTH          ), // = iommu_atd_cache_pkg::DDTC_BANK_L0_IDX_WIDTH,
-        /*parameter */              .BANK_L1_IDX_WIDTH          (BANK_L1_IDX_WIDTH          ), // = iommu_atd_cache_pkg::DDTC_BANK_L1_IDX_WIDTH,
-        /*parameter */              .BANK_L2_IDX_WIDTH          (BANK_L2_IDX_WIDTH          ), // = iommu_atd_cache_pkg::DDTC_BANK_L2_IDX_WIDTH,
-        /*parameter */              .BANK_L0_SET_IDX_WIDTH      (BANK_L0_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::DDTC_BANK_L0_SET_IDX_WIDTH,
-        /*parameter */              .BANK_L1_SET_IDX_WIDTH      (BANK_L1_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::DDTC_BANK_L1_SET_IDX_WIDTH,
-        /*parameter */              .BANK_L2_SET_IDX_WIDTH      (BANK_L2_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::DDTC_BANK_L2_SET_IDX_WIDTH,
-        /*parameter */              .SPARE_PARAM                (1'b0                       )  // = 0
+        .CACHE_TYPE                 (CACHE_TYPE                 ), // = 0, // 0:DDTC, 1:PDTC
+        .LOOKUP_REQ_TYPE            (LOOKUP_REQ_TYPE            ), // = iommu_atd_cache_pkg::ddtc_lookup_req_t  ,
+        .LOOKUP_ACK_TYPE            (LOOKUP_ACK_TYPE            ), // = iommu_atd_cache_pkg::ddtc_lookup_ack_t  ,
+        .UPDATE_REQ_TYPE            (UPDATE_REQ_TYPE            ), // = iommu_atd_cache_pkg::ddtc_update_req_t,
+        .BANK_LKP_REQ_TYPE          (BANK_LKP_REQ_TYPE          ), // = iommu_atd_cache_pkg::ddtc_bank_lkp_req_t,
+        .BANK_LKP_ACK_TYPE          (BANK_LKP_ACK_TYPE          ), // = iommu_atd_cache_pkg::ddtc_bank_lkp_ack_t,
+        .CABIN_IDX_WIDTH            (CABIN_IDX_WIDTH            ), // = iommu_atd_cache_pkg::DDTC_CABIN_LKP_IDX_WIDTH,
+        .BANK_L0_IDX_WIDTH          (BANK_L0_IDX_WIDTH          ), // = iommu_atd_cache_pkg::DDTC_BANK_L0_IDX_WIDTH,
+        .BANK_L1_IDX_WIDTH          (BANK_L1_IDX_WIDTH          ), // = iommu_atd_cache_pkg::DDTC_BANK_L1_IDX_WIDTH,
+        .BANK_L2_IDX_WIDTH          (BANK_L2_IDX_WIDTH          ), // = iommu_atd_cache_pkg::DDTC_BANK_L2_IDX_WIDTH,
+        .BANK_L0_SET_IDX_WIDTH      (BANK_L0_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::DDTC_BANK_L0_SET_IDX_WIDTH,
+        .BANK_L1_SET_IDX_WIDTH      (BANK_L1_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::DDTC_BANK_L1_SET_IDX_WIDTH,
+        .BANK_L2_SET_IDX_WIDTH      (BANK_L2_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::DDTC_BANK_L2_SET_IDX_WIDTH,
+        .SPARE_PARAM                (1'b0                       )  // = 0
         ) U_cabin(
-        /*input  logic                                      */  .clk                        (clk                            ),
-        /*input  logic                                      */  .rstn                       (rstn                           ),
-        /*input  logic [CABIN_IDX_WIDTH-1:0]                */  .cabin_idx                  (CABIN_IDX_WIDTH'(i)            ),
-        /*input  logic                                      */  .lkp_req_valid_i            (cabin_lkp_req_valid_i       [i]),
-        /*input  LOOKUP_REQ_TYPE                            */  .lkp_req_i                  (cabin_lkp_req_i             [i]),
-        /*output logic                                      */  .lkp_ack_valid_o            (cabin_lkp_ack_valid_o       [i]),
-        /*input  logic                                      */  .lkp_ack_ready_i            (cabin_lkp_ack_ready_i       [i]),
-        /*output UPDATE_REQ_TYPE                            */  .lkp_ack_o                  (cabin_lkp_ack_o             [i]),
-        /*output logic                                      */  .lkp_ack_hit_o              (cabin_lkp_ack_hit_o         [i]),
-        /*output logic [2:0]                                */  .lkp2bank_req_valid_o       (cabin_lkp2bank_req[i].valid    ),   // [0]: BANK_L0, [1]: BANK_L1, [2]:BANK_L2
-        /*input  logic [2:0]                                */  .lkp2bank_req_ready_i       (cabin_lkp2bank_req[i].ready    ),
-        /*output BANK_LKP_REQ_TYPE [2:0]                    */  .lkp2bank_req_o             (cabin_lkp2bank_req[i].req      ),
-        /*input  logic [2:0]                                */  .bank2lkp_ack_valid_i       (cabin_bank2lkp_ack[i].valid    ),
-        /*input  BANK_LKP_ACK_TYPE [2:0]                    */  .bank2lkp_ack_i             (cabin_bank2lkp_ack[i].ack      ),
-        /*output logic                                      */  .valid_o                    (cabin_valid_o               [i]),
-        /*input  logic [3:0]                                */  .bank_valid_i               (bank_valid_i                   ),
-        /*input  logic                                      */  .spare_in                   (1'b0                           ) 
+        .clk                        (clk                            ),
+        .rstn                       (rstn                           ),
+        .cabin_idx                  (CABIN_IDX_WIDTH'(i)            ),
+        .lkp_req_valid_i            (cabin_lkp_req_valid_i       [i]),
+        .lkp_req_i                  (cabin_lkp_req_i             [i]),
+        .lkp_ack_valid_o            (cabin_lkp_ack_valid_o       [i]),
+        .lkp_ack_ready_i            (cabin_lkp_ack_ready_i       [i]),
+        .lkp_ack_o                  (cabin_lkp_ack_o             [i]),
+        .lkp_ack_hit_o              (cabin_lkp_ack_hit_o         [i]),
+        .lkp2bank_req_valid_o       (cabin_lkp2bank_req[i].valid    ),   // [0]: BANK_L0, [1]: BANK_L1, [2]:BANK_L2
+        .lkp2bank_req_ready_i       (cabin_lkp2bank_req[i].ready    ),
+        .lkp2bank_req_o             (cabin_lkp2bank_req[i].req      ),
+        .bank2lkp_ack_valid_i       (cabin_bank2lkp_ack[i].valid    ),
+        .bank2lkp_ack_i             (cabin_bank2lkp_ack[i].ack      ),
+        .valid_o                    (cabin_valid_o               [i]),
+        .bank_valid_i               (bank_valid_i                   ),
+        .spare_in                   (1'b0                           ) 
         );
 
         iommu_acd_bus_handler_queue_entry_update #(.IDX_WIDTH(CABIN_IDX_WIDTH)) U_entry_valid_check(
@@ -215,9 +210,7 @@ generate
     end
 endgenerate
 
-//}}}
 
-//}}}
 
 endmodule
 
@@ -269,11 +262,10 @@ module iommu_atd_dtc_mtlb_lkp_cabin #(
     output logic                                        valid_o,
     // BANK STATUS INPUT
     input  logic [2:0]                                  bank_valid_i,
-    //
+
     input  logic                                        spare_in
-//}}}
 );
-//=== Declare {{{
+//=== Declare
     localparam MAX_BANK_IDX_WIDTH_0 = (BANK_L0_IDX_WIDTH > BANK_L1_IDX_WIDTH) ? BANK_L0_IDX_WIDTH : BANK_L1_IDX_WIDTH;
     localparam MAX_BANK_IDX_WIDTH_1 = BANK_L2_IDX_WIDTH;
     localparam MAX_BANK_IDX_WIDTH   = (MAX_BANK_IDX_WIDTH_0 > MAX_BANK_IDX_WIDTH_1) ? MAX_BANK_IDX_WIDTH_0 : MAX_BANK_IDX_WIDTH_1;
@@ -311,19 +303,17 @@ module iommu_atd_dtc_mtlb_lkp_cabin #(
     logic [2:0]                                         lkp_all_ack_got, lkp_fast_ack_got;
 
 
-//}}}
 
-//=== MainCode {{{
-//=== FSM Stage 1 {{{
+//=== MainCode
+//=== FSM Stage 1
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             cs <= S_IDLE;
         else
             cs <= ns;
     end
-//}}}
 
-//=== FSM Stage 2 {{{
+//=== FSM Stage 2
     always@(*) begin
         ns = cs;
         case(cs)
@@ -411,10 +401,9 @@ module iommu_atd_dtc_mtlb_lkp_cabin #(
         default : ns = S_IDLE;
         endcase
     end
-//}}}
 
-//=== FSM Stage 3{{{
-//=== valid_o {{{
+//=== FSM Stage 3
+//=== valid_o
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             valid_o <= 1'b0;
@@ -429,9 +418,8 @@ module iommu_atd_dtc_mtlb_lkp_cabin #(
             end
         end
     end
-//}}}
 
-//=== BANK_REQ {{{
+//=== BANK_REQ
 //=== BANK_L0_
 genvar i;
 generate
@@ -512,9 +500,8 @@ endgenerate
     assign lkp2bank_req_o[2]       = lkp2bank_req[2];
 
 
-//}}}
 
-//=== LKP ACK {{{
+//=== LKP ACK
 genvar j;
 generate
     for(j=0; j<3; j++) begin : lkp_ack_got_gen
@@ -696,11 +683,9 @@ generate
         end
     end
 endgenerate
-//}}}
 
-//}}}
 
-//=== IDX inst {{{
+//=== IDX inst
 genvar k;
 generate
     if(CACHE_TYPE==0) begin : ddtc_idx_gen
@@ -715,13 +700,13 @@ generate
         for(k=0; k<3; k++) begin : idx_gen
             assign idx_lvl[k] = 2'(k);
             iommu_atd_dtc_mtlb_idx #(
-            /*parameter */ .CACHE_TYPE     (CACHE_TYPE                                 ), // 0:DDTC, 1:PDTC
-            /*parameter */ .IDX_WIDTH      (MAX_BANK_IDX_WIDTH+MAX_BANK_SET_IDX_WIDTH  ) // = 7
+            .CACHE_TYPE     (CACHE_TYPE                                 ), // 0:DDTC, 1:PDTC
+            .IDX_WIDTH      (MAX_BANK_IDX_WIDTH+MAX_BANK_SET_IDX_WIDTH  ) // = 7
             ) U_idx_gen(
-            /*input  logic [23:0]                   */  .device_id          (idx_device_id          ),
-            /*input  logic [19:0]                   */  .process_id         (idx_process_id         ),
-            /*input  logic [1:0]                    */  .lvl                (idx_lvl[k]             ),
-            /*output logic [IDX_WIDTH-1:0]          */  .idx                (idx[k]                 ) 
+            .device_id          (idx_device_id          ),
+            .process_id         (idx_process_id         ),
+            .lvl                (idx_lvl[k]             ),
+            .idx                (idx[k]                 ) 
             );
         end
     end
@@ -737,19 +722,17 @@ generate
         for(k=0; k<3; k++) begin : idx_gen
             assign idx_lvl[k] = 2'(k);
             iommu_atd_dtc_mtlb_idx #(
-            /*parameter */ .CACHE_TYPE     (CACHE_TYPE                                 ), // 0:DDTC, 1:PDTC
-            /*parameter */ .IDX_WIDTH      (MAX_BANK_IDX_WIDTH+MAX_BANK_SET_IDX_WIDTH  ) // = 7
+            .CACHE_TYPE     (CACHE_TYPE                                 ), // 0:DDTC, 1:PDTC
+            .IDX_WIDTH      (MAX_BANK_IDX_WIDTH+MAX_BANK_SET_IDX_WIDTH  ) // = 7
             ) U_idx_gen(
-            /*input  logic [23:0]                   */  .device_id          (idx_device_id          ),
-            /*input  logic [19:0]                   */  .process_id         (idx_process_id         ),
-            /*input  logic [1:0]                    */  .lvl                (idx_lvl[k]             ),
-            /*output logic [IDX_WIDTH-1:0]          */  .idx                (idx[k]                 ) 
+            .device_id          (idx_device_id          ),
+            .process_id         (idx_process_id         ),
+            .lvl                (idx_lvl[k]             ),
+            .idx                (idx[k]                 ) 
             );
         end
     end
 endgenerate
-//}}}
 
-//}}}
 
 endmodule

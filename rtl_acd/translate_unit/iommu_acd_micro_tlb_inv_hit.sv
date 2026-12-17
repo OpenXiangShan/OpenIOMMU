@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_acd_micro_tlb_inv_hit import iommu_acd_pkg::*; #( //{{{
+module iommu_acd_micro_tlb_inv_hit import iommu_acd_pkg::*; #(
     parameter type          INVALID_REQ_TYPE            = logic,
     parameter   SPARE_PARAM  = 0
 )(
@@ -149,8 +149,6 @@ module iommu_acd_micro_tlb_inv_hit import iommu_acd_pkg::*; #( //{{{
     assign inv_gscid_i        = inv_req_i.did_gscid[15:0];
     assign inv_gv_i           = inv_req_i.dv_gv;
 // GSICD hit should concern S2MODE is BARE or not, PSCID hit should concern S1MODE is Bare or not when VMA.PSCV==1, 20251110
-//    assign gscid_inv_hit      =  ~inv_gv_i                      // if VMA and GV==0, no GSCID matching required; if GVMA and GV==0, no GSCID matching required
-//                               | (inv_gscid_i == inv_tag_GSCID);// if VMA and GV==1, GSCID match required; if GVMA and GV==1, GSCID matching required
     assign gscid_inv_hit      =  (vma_i & (   (~inv_gv_i &  s2_bare)                                    // if VMA and GV==0, no GSCID matching required;    (Only flush S1Only translation, 20251110)
                                             | ( inv_gv_i & ~s2_bare & (inv_gscid_i == inv_tag_GSCID))   // if VMA and GV==1, GSCID match required;          (Not  flush S1Only translation, 20251110)
                                           )
@@ -169,23 +167,6 @@ module iommu_acd_micro_tlb_inv_hit import iommu_acd_pkg::*; #( //{{{
         inv_tag_gpa = (~s2_bare & s1_bare)  ? hit_tag_va            :       // S2_Only translation, GPN is stored in hit_tag_va
                       (~s2_bare & ~s1_bare) ? {2'b0, inv_tag_GPPN}  :       // S1S2_nested translation, GPN is stored in ing_tag_GPN
                                               'd0;
-//        if(~s1_bare) begin          // S1 not Bare, so inv_tag.GPPN is valid GPA
-//                                    // S2 may also Bare, then no inv_vpn*_hit need and inv_tag_gpa will be ignore
-//            if(is_2m) begin         // 2M or SV32-4M, no match GPN[0] for inv_hit
-//                if(s1_sv32) inv_tag_gpa[21:12] = inv_vpn0_sv32[21:12];
-//                else        inv_tag_gpa[20:12] = inv_vpn0_sv39[20:12];
-//            end
-//            else if(is_1g) begin    // 1G , no match GPN[1] for inv_hit
-//                if(s1_sv32) inv_tag_gpa[31:12] = inv_vpn0_;
-//                else        inv_tag_gpa[29:12] = {inv_vpn1_sv39[29:21], inv_vpn0_sv39[20:12]};
-//            end
-//            else if(is_512g) begin  // 512G, gpa[2:0] from iova
-//                inv_tag_gpa[38:12]  = hit_tag_va[38:12];
-//            end
-//        end
-//        else                        // S1 is Bare, inv_tag.GPPN is not valid GPA, the GPA is IOVA and stored in hit_tag
-//                                    // if S2 is also Bare, nomater use hit_tag_va, as inv_vpn?_hit will not asserted and the inv_tag_gpa is useless when s2_bare active
-//            inv_tag_gpa = hit_tag_va;
 
         if(s2_2m) begin         // S2 is 2M/4M pagesize, no GPN[0] matching for inv_hit
             if(s2_sv32x4) inv_tag_gpa[21:12] = inv_vpn0_sv32x4;
@@ -257,10 +238,6 @@ module iommu_acd_micro_tlb_inv_hit import iommu_acd_pkg::*; #( //{{{
                           );  
 
 
-
 endmodule
-//}}}
-
-
 
 

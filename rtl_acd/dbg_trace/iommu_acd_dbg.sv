@@ -13,14 +13,13 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_acd_dbg_top #(//{{{
+module iommu_acd_dbg_top #(
 //{{{ PARAM
     parameter   TRANS_QIDX_WIDTH                = iommu_acd_pkg::TRANS_QIDX_WIDTH,
     parameter   TLB_QIDX_WIDTH                  = iommu_acd_pkg::TLB_QIDX_WIDTH,
     parameter type          TRANSLATE_REQ_TYPE              = iommu_acd_pkg::TRANSLATE_REQ_TYPE,
     parameter type          TRANSLATE_ACK_TYPE              = iommu_acd_pkg::TRANSLATE_ACK_TYPE,
     parameter   SPARE_PARAM                     = 0
-//}}}
 )(
 //{{{ IO
     input  logic                                            clk,
@@ -64,25 +63,22 @@ module iommu_acd_dbg_top #(//{{{
     input  iommu_acd_pkg::IDBG_TYPE_S                       idbg_intf_s_i[3:0],
 `endif
     input  logic                                            spare_in
-//}}}
 );
-//=== Declare === {{{
-//}}}
+//=== Declare ===
 
-//=== MainCode === {{{
+//=== MainCode ===
 
-//}}}
 
-//=== RISCV_DEBUG_CTRL INST === {{{
+//=== RISCV_DEBUG_CTRL INST ===
     iommu_acd_riscv_translation_dbg_ctl #(
-    /*parameter  */ .TRANS_QIDX_WIDTH                   (TRANS_QIDX_WIDTH                   ), // = iommu_acd_pkg::TRANS_QIDX_WIDTH,
-    /*parameter  */ .TLB_QIDX_WIDTH                     (TLB_QIDX_WIDTH                     ), // = iommu_acd_pkg::TLB_QIDX_WIDTH,
-    /*parameter type         */ .TRANSLATE_REQ_TYPE                 (TRANSLATE_REQ_TYPE                 ), // = iommu_acd_pkg::TRANSLATE_REQ_TYPE,
-    /*parameter type         */ .TRANSLATE_ACK_TYPE                 (TRANSLATE_ACK_TYPE                 ), // = iommu_acd_pkg::TRANSLATE_ACK_TYPE,
-    /*parameter  */ .SPARE_PARAM                        (1'b0                               )  // = 0
+    .TRANS_QIDX_WIDTH                   (TRANS_QIDX_WIDTH                   ), // = iommu_acd_pkg::TRANS_QIDX_WIDTH,
+    .TLB_QIDX_WIDTH                     (TLB_QIDX_WIDTH                     ), // = iommu_acd_pkg::TLB_QIDX_WIDTH,
+    .TRANSLATE_REQ_TYPE                 (TRANSLATE_REQ_TYPE                 ), // = iommu_acd_pkg::TRANSLATE_REQ_TYPE,
+    .TRANSLATE_ACK_TYPE                 (TRANSLATE_ACK_TYPE                 ), // = iommu_acd_pkg::TRANSLATE_ACK_TYPE,
+    .SPARE_PARAM                        (1'b0                               )  // = 0
     ) U_riscv_translation_dbg_ctl(
-    /*input  logic                                              */  .clk                                (clk                                ),
-    /*input  logic                                              */  .rstn                               (rstn                               ),
+    .clk                                (clk                                ),
+    .rstn                               (rstn                               ),
 //    /*input  logic [63:12]                                      */  .tr_req_iova_vpn_i                  (tr_req_iova_vpn_i                  ),
 //    /*input  logic [23:0]                                       */  .tr_req_ctl_did_i                   (tr_req_ctl_did_i                   ),
 //    /*input  logic                                              */  .tr_req_ctl_pv_i                    (tr_req_ctl_pv_i                    ),
@@ -93,57 +89,54 @@ module iommu_acd_dbg_top #(//{{{
 //    /*input  logic                                              */  .tr_req_ctl_go_i                    (tr_req_ctl_go_i                    ),
 //    /*output logic                                              */  .tr_req_finish_o                    (tr_req_finish_o                    ),
 //    /*output logic [63:0]                                       */  .tr_req_resp_o                      (tr_req_resp_o                      ),
-    /*input  logic                                              */  .msg_valid_i                        (msg_valid_i                        ),
-    /*output logic                                              */  .msg_ready_o                        (msg_ready_o                        ),
-    /*input  logic [63:0]                                       */  .msg_wdata_i                        (msg_wdata_i                        ),
-    /*output logic                                              */  .msg_valid_o                        (msg_valid_o                        ),
-    /*input  logic                                              */  .msg_ready_i                        (msg_ready_i                        ),
-    /*output iommu_acd_pkg::MSG_DBG_ACK_TYPE                    */  .msg_data_o                         (msg_data_o                         ),
-    /*output logic                                              */  .msg_last_o                         (msg_last_o                         ),
-    /*output logic                                              */  .dbg_translate_req_valid_o          (dbg_translate_req_valid_o          ),
-    /*input  logic                                              */  .dbg_translate_req_ready_i          (dbg_translate_req_ready_i          ),
-    /*output TRANSLATE_REQ_TYPE                                 */  .dbg_translate_req_o                (dbg_translate_req_o                ),
-    /*input  logic                                              */  .dbg_translate_ack_valid_i          (dbg_translate_ack_valid_i          ),
-    /*input  TRANSLATE_ACK_TYPE                                 */  .dbg_translate_ack_i                (dbg_translate_ack_i                ),
-    /*input  logic                                              */  .spare_in                           (1'b0                               )
+    .msg_valid_i                        (msg_valid_i                        ),
+    .msg_ready_o                        (msg_ready_o                        ),
+    .msg_wdata_i                        (msg_wdata_i                        ),
+    .msg_valid_o                        (msg_valid_o                        ),
+    .msg_ready_i                        (msg_ready_i                        ),
+    .msg_data_o                         (msg_data_o                         ),
+    .msg_last_o                         (msg_last_o                         ),
+    .dbg_translate_req_valid_o          (dbg_translate_req_valid_o          ),
+    .dbg_translate_req_ready_i          (dbg_translate_req_ready_i          ),
+    .dbg_translate_req_o                (dbg_translate_req_o                ),
+    .dbg_translate_ack_valid_i          (dbg_translate_ack_valid_i          ),
+    .dbg_translate_ack_i                (dbg_translate_ack_i                ),
+    .spare_in                           (1'b0                               )
     );
 
-//}}}
 
-//=== IDBG === {{{
+//=== IDBG ===
 `ifdef IOMMU_IDBG
     iommu_acd_idbg_top U_idbg_top(
-    /*input  logic                                          */  .clk                (clk                ),
-    /*input  logic                                          */  .rstn               (rstn               ),
-    /*input  logic                                          */  .idbg_psel_i        (idbg_psel_i        ),
-    /*input  logic                                          */  .idbg_penable_i     (idbg_penable_i     ),
-    /*output logic                                          */  .idbg_pready_o      (idbg_pready_o      ),
-    /*input  logic                                          */  .idbg_pwrite_i      (idbg_pwrite_i      ),
-    /*input  logic [11:0]                                   */  .idbg_paddr_i       (idbg_paddr_i       ),
-    /*input  logic [31:0]                                   */  .idbg_pwdata_i      (idbg_pwdata_i      ),
-    /*output logic [31:0]                                   */  .idbg_prdata_o      (idbg_prdata_o      ),
-    /*output logic                                          */  .idbg_pslverr_o     (idbg_pslverr_o     ),
-    /*output iommu_acd_pkg::IDBG_TYPE_M                     */  .idbg_intf_m_o      (idbg_intf_m_o      ), //[3:0],
-    /*input  iommu_acd_pkg::IDBG_TYPE_S                     */  .idbg_intf_s_i      (idbg_intf_s_i      ), //[3:0],
-    /*input  logic                                          */  .spare_in           (1'b0               )
+    .clk                (clk                ),
+    .rstn               (rstn               ),
+    .idbg_psel_i        (idbg_psel_i        ),
+    .idbg_penable_i     (idbg_penable_i     ),
+    .idbg_pready_o      (idbg_pready_o      ),
+    .idbg_pwrite_i      (idbg_pwrite_i      ),
+    .idbg_paddr_i       (idbg_paddr_i       ),
+    .idbg_pwdata_i      (idbg_pwdata_i      ),
+    .idbg_prdata_o      (idbg_prdata_o      ),
+    .idbg_pslverr_o     (idbg_pslverr_o     ),
+    .idbg_intf_m_o      (idbg_intf_m_o      ), //[3:0],
+    .idbg_intf_s_i      (idbg_intf_s_i      ), //[3:0],
+    .spare_in           (1'b0               )
     );
 `endif
-//}}}
 
-endmodule //}}}
+endmodule
 
 
-///////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////
 // iommu-acd_riscv_translateion_dbg_ctl
-///////////////////////////////////////////////////////////////////////
-module iommu_acd_riscv_translation_dbg_ctl #( //{{{
+/////////////////////////////////////////////////////////////////////
+module iommu_acd_riscv_translation_dbg_ctl #(
 //{{{ PARAM
     parameter   TRANS_QIDX_WIDTH                = iommu_acd_pkg::TRANS_QIDX_WIDTH,
     parameter   TLB_QIDX_WIDTH                  = iommu_acd_pkg::TLB_QIDX_WIDTH,
     parameter type          TRANSLATE_REQ_TYPE              = iommu_acd_pkg::TRANSLATE_REQ_TYPE,
     parameter type          TRANSLATE_ACK_TYPE              = iommu_acd_pkg::TRANSLATE_ACK_TYPE,
     parameter   SPARE_PARAM                     = 0
-//}}}
 )(
 //{{{ IO
     input  logic                                            clk,
@@ -174,7 +167,6 @@ module iommu_acd_riscv_translation_dbg_ctl #( //{{{
     input  TRANSLATE_ACK_TYPE                               dbg_translate_ack_i,
 
     input  logic                                            spare_in
-//}}}
 );
 //{{{ Declare
     localparam  S_IDLE  = 4'b0000;
@@ -199,10 +191,9 @@ module iommu_acd_riscv_translation_dbg_ctl #( //{{{
 
     logic [63:0]                                        tr_req_resp_o, tr_req_resp;
 
-//}}}
 
 //{{{ Main Code
-//=== incnt {{{
+//=== incnt
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             incnt <= 'd0;
@@ -216,9 +207,8 @@ module iommu_acd_riscv_translation_dbg_ctl #( //{{{
 
     assign msg_ready_o = 1'b1;
     assign tr_req_got = msg_valid_i & msg_ready_o & (incnt=='d2);
-//}}}
 
-//=== tr req {{{
+//=== tr req
     assign tr_req_iova_vpn_i= msg_wdata_i[63:12];
     assign tr_req_ctl_did_i = msg_wdata_i[63:40];
     assign tr_req_ctl_pv_i  = msg_wdata_i[32];
@@ -268,9 +258,8 @@ module iommu_acd_riscv_translation_dbg_ctl #( //{{{
             end
         end
     end
-//}}}
 
-//=== FSM {{{
+//=== FSM
 // FSM-Stage1
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
@@ -339,9 +328,8 @@ module iommu_acd_riscv_translation_dbg_ctl #( //{{{
             end
         end
     end
-//}}}
 
-//=== translate_ack {{{
+//=== translate_ack
     assign work_ppn = (dbg_translate_ack_i.trange==3'b000) ?  dbg_translate_ack_i.pa                                                : // 4K
                       (dbg_translate_ack_i.trange==3'b100) ? {dbg_translate_ack_i.pa[63:16],                               4'b0111} : // 64K
                       (dbg_translate_ack_i.trange==3'b001) ? {dbg_translate_ack_i.pa[63:21],                        9'b0_1111_1111} : // 2M
@@ -396,18 +384,16 @@ module iommu_acd_riscv_translation_dbg_ctl #( //{{{
         end
     end
 
-//}}}
 
-//}}}
 
-endmodule //}}}
+endmodule
 
 
 
-///////////////////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////////////
 // iommu_acd_idbg_top
-///////////////////////////////////////////////////////////////////////
-module iommu_acd_idbg_top ( //{{{
+/////////////////////////////////////////////////////////////////////
+module iommu_acd_idbg_top (
 //{{{ IO
     input  logic                                            clk,
     input  logic                                            rstn,
@@ -422,9 +408,8 @@ module iommu_acd_idbg_top ( //{{{
     output iommu_acd_pkg::IDBG_TYPE_M                       idbg_intf_m_o[3:0],
     input  iommu_acd_pkg::IDBG_TYPE_S                       idbg_intf_s_i[3:0],
     input  logic                                            spare_in
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
     localparam  IDBG_INTF_SEL       = 12'h000;
     localparam  IDBG_WDATA          = 12'h008;
     localparam  IDBG_RDATA          = 12'h100;
@@ -440,9 +425,8 @@ module iommu_acd_idbg_top ( //{{{
     logic                           rdatv;
 
     logic [4:0]                     rdat_slice_idx;
-//}}}
 
-//=== MainCode === {{{
+//=== MainCode ===
 genvar i;
 generate
     for(i=0; i<4; i++) begin : gen_idbg_intf_out_con
@@ -492,7 +476,7 @@ endgenerate
     assign reg_wr = idbg_psel_i & idbg_penable_i & idbg_pwrite_i;
     assign reg_rd = idbg_psel_i & ~idbg_pwrite_i;
 
-// IDBG_INTF_SEL {{{
+// IDBG_INTF_SEL
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             intf_sel<= 'd0;
@@ -508,9 +492,8 @@ endgenerate
             end
         end
     end
-//}}}
 
-// IDBG_WDATA {{{
+// IDBG_WDATA
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             wdat <= 'd0;
@@ -521,9 +504,8 @@ endgenerate
             end
         end
     end
-//}}}
 
-// IDBG_RDATA {{{
+// IDBG_RDATA
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             rdat_clr <= 'd0;
@@ -548,10 +530,9 @@ endgenerate
                 rdat <= {rdat[991:0], rdat_t};
         end
     end
-//}}}
 
 
-// READ {{{
+// READ
     assign rdat_slice_idx = idbg_paddr_i[6:2];
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
@@ -605,11 +586,9 @@ endgenerate
             end
         end
     end
-//}}}
-
-//}}}
 
 
-endmodule //}}}
+
+endmodule
 
 

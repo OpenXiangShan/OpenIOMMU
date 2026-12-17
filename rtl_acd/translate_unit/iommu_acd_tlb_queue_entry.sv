@@ -13,8 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_acd_tlb_queue_entry #( //{{{
-//{{{ PARAM
+module iommu_acd_tlb_queue_entry #(
     parameter               TLB_QUEUE_DBG               = 1'b0,
     parameter               TRANS_QIDX_WIDTH            = iommu_acd_pkg::TRANS_QIDX_WIDTH,
     parameter               TLB_QIDX_WIDTH              = iommu_acd_pkg::TLB_QIDX_WIDTH,
@@ -29,204 +28,195 @@ module iommu_acd_tlb_queue_entry #( //{{{
     parameter type          UPDATE_REQ_TYPE             = iommu_acd_pkg::update_req_t,
     parameter               INTERNAL_INV_IDX_WIDTH      = iommu_acd_pkg::INTERNAL_INV_IDX_WIDTH,
     parameter type          INVALID_REQ_TYPE            = iommu_acd_pkg::INVALID_REQ_TYPE,
-    parameter               SPARE_PARAM                 = 0
-//}}}                                                   
-)(                                                      
-//{{{ IO                                                
-    input  logic                                        clk,
-    input  logic                                        rstn,
-    input  logic [TLB_QIDX_WIDTH  :0]                   idx,
-    // BUS_HANDLER                                      
-    input  logic                                        update_i,
-    input  logic                                        translate_req_valid_i,
-    input  TRANSLATE_REQ_TYPE                           translate_req_i,
-    output logic                                        translate_ack_valid_o,
-    input  logic                                        translate_ack_ready_i,
-    output TRANSLATE_ACK_TYPE                           translate_ack_o,
-    // PTW                                              
-    output logic                                        ptw_req_valid_o,
-    input  logic                                        ptw_req_ready_i,
-    output PTW_REQ_TYPE                                 ptw_req_o,
-    input  logic                                        ptw_ack_valid_i,
-    input  PTW_ACK_TYPE                                 ptw_ack_i,
-    // LOOKUP                                           
-    output logic                                        lookup_req_valid_o,
-    input  logic                                        lookup_req_ready_i,
-    output LOOKUP_REQ_TYPE                              lookup_req_o,
-    input  logic                                        lookup_ack_valid_i,
-    input  LOOKUP_ACK_TYPE                              lookup_ack_i,
-    // UPDATE                                           
-    output logic                                        update_req_valid_o,
-    input  logic                                        update_req_ready_i,
-    output UPDATE_REQ_TYPE                              update_req_o,
-    input  logic                                        update_ack_valid_i,
-    input  UPDATE_REQ_TYPE                              update_ack_i,
-    // FAULT                                            
-    output logic                                        fault_rpt_valid_o,
-    input  logic                                        fault_rpt_ready_i,
-    output FAULT_RPT_TYPE                               fault_rpt_o,
-    //                                                  
-    output logic                                        valid_o,
-    output logic                                        ptw_ongoing_o,
-    output logic                                        wr_o,
-    input  logic [TLB_QUEUE_DEPTH-1:0]                  valid_i,
-    input  logic [TLB_QUEUE_DEPTH-1:0]                  depend_bits_i,
-    output logic                                        depend_bit_o,
-    input  logic                                        relook_hint_i,
-    // CFG                                              
-    input  logic                                        csr_fctl_gxl_i,
-    input  logic [3:0]                                  csr_ddtp_iommu_mode_i,
+    parameter               SPARE_PARAM                 = 0                                                
+)(                                                                                                    
+    input  logic                        clk,
+    input  logic                        rstn,
+    input  logic [TLB_QIDX_WIDTH  :0]   idx,
+    // BUS_HANDLER                      
+    input  logic                        update_i,
+    input  logic                        translate_req_valid_i,
+    input  TRANSLATE_REQ_TYPE           translate_req_i,
+    output logic                        translate_ack_valid_o,
+    input  logic                        translate_ack_ready_i,
+    output TRANSLATE_ACK_TYPE           translate_ack_o,
+    // PTW                              
+    output logic                        ptw_req_valid_o,
+    input  logic                        ptw_req_ready_i,
+    output PTW_REQ_TYPE                 ptw_req_o,
+    input  logic                        ptw_ack_valid_i,
+    input  PTW_ACK_TYPE                 ptw_ack_i,
+    // LOOKUP                           
+    output logic                        lookup_req_valid_o,
+    input  logic                        lookup_req_ready_i,
+    output LOOKUP_REQ_TYPE              lookup_req_o,
+    input  logic                        lookup_ack_valid_i,
+    input  LOOKUP_ACK_TYPE              lookup_ack_i,
+    // UPDATE                           
+    output logic                        update_req_valid_o,
+    input  logic                        update_req_ready_i,
+    output UPDATE_REQ_TYPE              update_req_o,
+    input  logic                        update_ack_valid_i,
+    input  UPDATE_REQ_TYPE              update_ack_i,
+    // FAULT                            
+    output logic                        fault_rpt_valid_o,
+    input  logic                        fault_rpt_ready_i,
+    output FAULT_RPT_TYPE               fault_rpt_o,
+    //                                  
+    output logic                        valid_o,
+    output logic                        ptw_ongoing_o,
+    output logic                        wr_o,
+    input  logic [TLB_QUEUE_DEPTH-1:0]  valid_i,
+    input  logic [TLB_QUEUE_DEPTH-1:0]  depend_bits_i,
+    output logic                        depend_bit_o,
+    input  logic                        relook_hint_i,
+    // CFG                              
+    input  logic                        csr_fctl_gxl_i,
+    input  logic [3:0]                  csr_ddtp_iommu_mode_i,
     // INFO OUT
-    output logic [3:0]                                  info_fsm_o,
-    output logic [TRANS_QIDX_WIDTH  :0]                 info_tidx_o,
-    output logic                                        info_priv_o,
-    output logic                                        info_ext_o,
-    output logic                                        info_wr_o,
-    output logic                                        info_is_translated_o,
-    output logic                                        info_process_id_valid_o,
-    output logic [19:0]                                 info_process_id_o,
-    output logic [23:0]                                 info_device_id_o,
-    output logic [63:12]                                info_va_o,
+    output logic [3:0]                  info_fsm_o,
+    output logic [TRANS_QIDX_WIDTH:0]   info_tidx_o,
+    output logic                        info_priv_o,
+    output logic                        info_ext_o,
+    output logic                        info_wr_o,
+    output logic                        info_is_translated_o,
+    output logic                        info_process_id_valid_o,
+    output logic [19:0]                 info_process_id_o,
+    output logic [23:0]                 info_device_id_o,
+    output logic [63:12]                info_va_o,
     // INV
-    output logic                                        invalid_req_valid_o,
-    input  logic                                        invalid_req_ready_i,
-    output INVALID_REQ_TYPE                             invalid_req_o,
-    input  logic                                        invalid_ack_valid_i,
-    input  INVALID_REQ_TYPE                             invalid_ack_i,
+    output logic                        invalid_req_valid_o,
+    input  logic                        invalid_req_ready_i,
+    output INVALID_REQ_TYPE             invalid_req_o,
+    input  logic                        invalid_ack_valid_i,
+    input  INVALID_REQ_TYPE             invalid_ack_i,
     // MRIF CREDIT
-    output logic                                        mrif_credit_req_o,
-    input  logic                                        mrif_credit_ack_i,
-    //                                                  
-    input  logic                                        spare_in
-//}}}                                                   
+    output logic                        mrif_credit_req_o,
+    input  logic                        mrif_credit_ack_i,
+    //                                  
+    input  logic                        spare_in                                                   
 );                                                      
-//=== Declare === {{{                                   
-    localparam S_IDLE                                   = 4'b0000;
-    localparam S_WAIT_DEPEND                            = 4'b0001;
-    localparam S_LOOKUP                                 = 4'b0010;
-    localparam S_TRANSLATE                              = 4'b0011;
-    localparam S_UPDATE                                 = 4'b0100;
-    localparam S_UPACK                                  = 4'b1100;
-    localparam S_OUTPUT                                 = 4'b0101;              // check permission in this STATE
-    localparam S_RELOOK                                 = 4'b0111;
-    localparam S_FAULT_RPT                              = 4'b1111;              // rpt fault
-    localparam S_MRIF                                   = 4'b1101;              // MRIF
-                                                        
-    logic [3:0]                                         cs, ns;
-    logic [TLB_QUEUE_DEPTH-1:0]                         depend_bits, depend_status; // timely dependency status
-    logic                                               hit, hit_ff;            // lookup hit and stored hit info
-    logic                                               translate_fail;         // translate fail, and the fail is not permission fail
-    logic                                               translate_deny;         // translate got valid pte, but permission fail
-    logic                                               translate_no_cache;     // translate do not be cache hint
-                                                        
-    logic                                               ptw_ack_valid_ff;       // valid ptw_ack store flag
-    PTW_ACK_TYPE                                        ptw_ack_ff;             // ptw_ack stored
-                                                        
-    logic                                               ptw_ack_valid;
-                                                        
-    logic [8:0]                                         ddi2_i;                 // input device_id's DDI2
-    logic [8:0]                                         ddi1_i;                 //                   DDI1
-    logic [5:0]                                         ddi0_i;                 //                   DDI0
-                                                        
-                                                        
-    logic [TRANS_QIDX_WIDTH  :0]                        tidx;                   // stored trans_queue idx
-    logic                                               priv;                   // stored privilege
-    logic                                               ext ;                   // stored execute
-    logic                                               wr  ;                   // stored 1 write 0 read
-    logic                                               is_translated;          // stored is_tranalted
-    logic                                               process_id_valid;       // stored pv
-    logic [19:0]                                        process_id;             // stored process_id
-    logic [23:0]                                        device_id;              // stored device_id
-    logic [63:12]                                       va;                     // stored IOVA
-                                                        
-    //LOOKUP_REQ_TYPE                                     lookup_req_content;
-                                                        
-    logic                                               mode_bare, mode_off, mode_2lvl, mode_1lvl;
-    logic                                               fault_detect;           // disallow transaction got or lookup hit but permission check fail
-    logic [11:0]                                        fault_cause;
-    logic                                               fault_dtf;
-//    logic                                               process_id_width_err;   // process_id width mismatch with PDTMODE
-    logic [2:0]                                         pdi2;                   // process_id's PDI2
-    logic [8:0]                                         pdi1;                   //              PDI1
-    logic [7:0]                                         pdi0;                   //              PDI0
-                                                        
-    logic                                               work_ens, work_sum, work_pid_valid, work_priv;
-    logic [19:0]                                        work_process_id;
-                                                        
-    logic [63:12]                                       work_ppn;               // the valid ppn for translate_ack 
-    logic [1:0]                                         work_resp;              // the valid resp for translate_ack
-    logic                                               svnapot_en;             // pte.N got
+//=== Declare ===                                  
+    localparam S_IDLE                   = 4'b0000;
+    localparam S_WAIT_DEPEND            = 4'b0001;
+    localparam S_LOOKUP                 = 4'b0010;
+    localparam S_TRANSLATE              = 4'b0011;
+    localparam S_UPDATE                 = 4'b0100;
+    localparam S_UPACK                  = 4'b1100;
+    localparam S_OUTPUT                 = 4'b0101;              // check permission in this STATE
+    localparam S_RELOOK                 = 4'b0111;
+    localparam S_FAULT_RPT              = 4'b1111;              // rpt fault
+    localparam S_MRIF                   = 4'b1101;              // MRIF
+                                        
+    logic [3:0]                         cs, ns;
+    logic [TLB_QUEUE_DEPTH-1:0]         depend_bits, depend_status; // timely dependency status
+    logic                               hit, hit_ff;            // lookup hit and stored hit info
+    logic                               translate_fail;         // translate fail, and the fail is not permission fail
+    logic                               translate_deny;         // translate got valid pte, but permission fail
+    logic                               translate_no_cache;     // translate do not be cache hint
+                                        
+    logic                               ptw_ack_valid_ff;       // valid ptw_ack store flag
+    PTW_ACK_TYPE                        ptw_ack_ff;             // ptw_ack stored
+                                        
+    logic                               ptw_ack_valid;
+                                        
+    logic [8:0]                         ddi2_i;                 // input device_id's DDI2
+    logic [8:0]                         ddi1_i;                 //                   DDI1
+    logic [5:0]                         ddi0_i;                 //                   DDI0
+                                        
+                                        
+    logic [TRANS_QIDX_WIDTH  :0]        tidx;                   // stored trans_queue idx
+    logic                               priv;                   // stored privilege
+    logic                               ext ;                   // stored execute
+    logic                               wr  ;                   // stored 1 write 0 read
+    logic                               is_translated;          // stored is_tranalted
+    logic                               process_id_valid;       // stored pv
+    logic [19:0]                        process_id;             // stored process_id
+    logic [23:0]                        device_id;              // stored device_id
+    logic [63:12]                       va;                     // stored IOVA
+                                                                             
+    logic                               mode_bare, mode_off, mode_2lvl, mode_1lvl;
+    logic                               fault_detect;           // disallow transaction got or lookup hit but permission check fail
+    logic [11:0]                        fault_cause;
+    logic                               fault_dtf;
+    logic [2:0]                         pdi2;                   // process_id's PDI2
+    logic [8:0]                         pdi1;                   //              PDI1
+    logic [7:0]                         pdi0;                   //              PDI0
+                                        
+    logic                               work_ens, work_sum, work_pid_valid, work_priv;
+    logic [19:0]                        work_process_id;
+                                        
+    logic [63:12]                       work_ppn;               // the valid ppn for translate_ack 
+    logic [1:0]                         work_resp;              // the valid resp for translate_ack
+    logic                               svnapot_en;             // pte.N got
 
-    logic [63:12]                                       lookup_ack_gppn_ff;
+    logic [63:12]                       lookup_ack_gppn_ff;
 
-    logic                                               lookup_ack_i_s1_bare;
-    logic                                               lookup_ack_i_s1_sv32;
-    logic                                               lookup_ack_i_s1_sv39;
-    logic                                               lookup_ack_i_s1_sv48;
-    logic                                               lookup_ack_i_s1_sv57;
-    logic                                               lookup_ack_i_s2_bare;
-    logic                                               lookup_ack_i_s2_sv32x4;
-    logic                                               lookup_ack_i_s2_sv39x4;
-    logic                                               lookup_ack_i_s2_sv48x4;
-    logic                                               lookup_ack_i_s2_sv57x4;
-    logic                                               lookup_ack_i_s1_2m;
-    logic                                               lookup_ack_i_s1_4m;
-    logic                                               lookup_ack_i_s2_2m;
-    logic                                               lookup_ack_i_s2_4m;
-    logic                                               lookup_ack_i_is_2m;
-    logic                                               lookup_ack_i_is_4m;
-    logic                                               lookup_ack_i_s1_1g;
-    logic                                               lookup_ack_i_s2_1g;
-    logic                                               lookup_ack_i_is_1g;
-    logic                                               lookup_ack_i_s1_512g;
-    logic                                               lookup_ack_i_s2_512g;
-    logic                                               lookup_ack_i_is_512g;
+    logic                               lookup_ack_i_s1_bare;
+    logic                               lookup_ack_i_s1_sv32;
+    logic                               lookup_ack_i_s1_sv39;
+    logic                               lookup_ack_i_s1_sv48;
+    logic                               lookup_ack_i_s1_sv57;
+    logic                               lookup_ack_i_s2_bare;
+    logic                               lookup_ack_i_s2_sv32x4;
+    logic                               lookup_ack_i_s2_sv39x4;
+    logic                               lookup_ack_i_s2_sv48x4;
+    logic                               lookup_ack_i_s2_sv57x4;
+    logic                               lookup_ack_i_s1_2m;
+    logic                               lookup_ack_i_s1_4m;
+    logic                               lookup_ack_i_s2_2m;
+    logic                               lookup_ack_i_s2_4m;
+    logic                               lookup_ack_i_is_2m;
+    logic                               lookup_ack_i_is_4m;
+    logic                               lookup_ack_i_s1_1g;
+    logic                               lookup_ack_i_s2_1g;
+    logic                               lookup_ack_i_is_1g;
+    logic                               lookup_ack_i_s1_512g;
+    logic                               lookup_ack_i_s2_512g;
+    logic                               lookup_ack_i_is_512g;
 
-    logic                                               ptw_ack_ff_s1_bare;
-    logic                                               ptw_ack_ff_s1_sv32;
-    logic                                               ptw_ack_ff_s1_sv39;
-    logic                                               ptw_ack_ff_s1_sv48;
-    logic                                               ptw_ack_ff_s1_sv57;
-    logic                                               ptw_ack_ff_s2_bare;
-    logic                                               ptw_ack_ff_s2_sv32x4;
-    logic                                               ptw_ack_ff_s2_sv39x4;
-    logic                                               ptw_ack_ff_s2_sv48x4;
-    logic                                               ptw_ack_ff_s2_sv57x4;
-    logic                                               ptw_ack_ff_s1_2m;
-    logic                                               ptw_ack_ff_s1_4m;
-    logic                                               ptw_ack_ff_s2_2m;
-    logic                                               ptw_ack_ff_s2_4m;
-    logic                                               ptw_ack_ff_is_2m;
-    logic                                               ptw_ack_ff_is_4m;
-    logic                                               ptw_ack_ff_s1_1g;
-    logic                                               ptw_ack_ff_s2_1g;
-    logic                                               ptw_ack_ff_is_1g;
-    logic                                               ptw_ack_ff_s1_512g;
-    logic                                               ptw_ack_ff_s2_512g;
-    logic                                               ptw_ack_ff_is_512g;
+    logic                               ptw_ack_ff_s1_bare;
+    logic                               ptw_ack_ff_s1_sv32;
+    logic                               ptw_ack_ff_s1_sv39;
+    logic                               ptw_ack_ff_s1_sv48;
+    logic                               ptw_ack_ff_s1_sv57;
+    logic                               ptw_ack_ff_s2_bare;
+    logic                               ptw_ack_ff_s2_sv32x4;
+    logic                               ptw_ack_ff_s2_sv39x4;
+    logic                               ptw_ack_ff_s2_sv48x4;
+    logic                               ptw_ack_ff_s2_sv57x4;
+    logic                               ptw_ack_ff_s1_2m;
+    logic                               ptw_ack_ff_s1_4m;
+    logic                               ptw_ack_ff_s2_2m;
+    logic                               ptw_ack_ff_s2_4m;
+    logic                               ptw_ack_ff_is_2m;
+    logic                               ptw_ack_ff_is_4m;
+    logic                               ptw_ack_ff_s1_1g;
+    logic                               ptw_ack_ff_s2_1g;
+    logic                               ptw_ack_ff_is_1g;
+    logic                               ptw_ack_ff_s1_512g;
+    logic                               ptw_ack_ff_s2_512g;
+    logic                               ptw_ack_ff_is_512g;
 
-//    logic                                               lookup_ack_i_S1_A;
-    logic                                               lookup_ack_i_S1_D;
-//    logic                                               lookup_ack_i_S2_A;
-    logic                                               lookup_ack_i_S2_D;
+    logic                               lookup_ack_i_S1_D;
+    logic                               lookup_ack_i_S2_D;
 
-    logic                                               pc_located;
+    logic                               pc_located;
 
-    logic                                               is_dbg_entry;
-    logic [2:0]                                         work_range, lookup_ack_i_range, ptw_ack_ff_range;
+    logic                               is_dbg_entry;
+    logic [2:0]                         work_range, lookup_ack_i_range, ptw_ack_ff_range;
 
-    logic                                               dirty_check_fail, dirty_check_fail_ff; // D check fail with SADE/GADE active
+    logic                               dirty_check_fail, dirty_check_fail_ff; // D check fail with SADE/GADE active
 
-    logic [1:0]                                         work_pbmt;
+    logic [1:0]                         work_pbmt;
 
-    logic                                               work_mrif;
-    logic [55:12]                                       work_nppn;
-    logic [10:0]                                        work_nid;
+    logic                               work_mrif;
+    logic [55:12]                       work_nppn;
+    logic [10:0]                        work_nid;
 
-    logic                                               ptw_ack_mrif;
-//}}}
+    logic                               ptw_ack_mrif;
 
-//=== Main Code === {{{
+//=== Main Code ===
     assign info_fsm_o               = cs;
     assign info_tidx_o              = tidx             ;
     assign info_priv_o              = priv             ;
@@ -265,16 +255,15 @@ module iommu_acd_tlb_queue_entry #( //{{{
     assign work_process_id  = (lookup_ack_i.PDTV & lookup_ack_i.DPE & ~process_id_valid) ? 'd0  : process_id;
     assign work_priv        = (lookup_ack_i.PDTV & lookup_ack_i.DPE & ~process_id_valid) ? 1'b0 : priv;
 
-//=== FSM stage1 === {{{
+//=== FSM stage1 ===
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             cs <= S_IDLE;
         else
             cs <= ns;
     end
-//}}}
 
-//=== FSM stage2 === {{{
+//=== FSM stage2 ===
     always@(*) begin
         ns = cs;
         case(cs)
@@ -286,8 +275,6 @@ module iommu_acd_tlb_queue_entry #( //{{{
                     | (mode_1lvl & ((ddi2_i != 'd0) | (ddi1_i != 'd0)))
                   )
                     ns = S_OUTPUT;
-                //else if(depend_bits_i == 'b0)
-                //    ns = S_WAIT_DEPEND;
                 else
                     ns = S_LOOKUP;
             end
@@ -370,13 +357,12 @@ module iommu_acd_tlb_queue_entry #( //{{{
         default:    ns = S_IDLE;
         endcase
     end
-//}}}
 
-//=== FSM stage3 === {{{
+//=== FSM stage3 ===
 //=== valid_o ===
     assign valid_o = (cs != S_IDLE);
     assign ptw_ongoing_o = (cs == S_TRANSLATE) | (cs == S_UPDATE);
-//=== info store {{{
+//=== info store
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             tidx            <= 'd0;
@@ -403,9 +389,8 @@ module iommu_acd_tlb_queue_entry #( //{{{
     end
 
     assign wr_o = wr;
-//}}}
 
-//=== depend_bits {{{
+//=== depend_bits
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             depend_bits <= 'b0;
@@ -428,10 +413,8 @@ module iommu_acd_tlb_queue_entry #( //{{{
                           (process_id      == translate_req_i.process_id      ) &
                           (device_id       == translate_req_i.device_id       ) &
                           (va              == translate_req_i.va              ));
-//}}}
 
-//=== lookup {{{
-    //assign hit = lookup_ack_i.hit;
+//=== lookup
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             hit_ff <= 1'b0;
@@ -443,26 +426,9 @@ module iommu_acd_tlb_queue_entry #( //{{{
         end
     end
     assign hit = lookup_ack_valid_i ? lookup_ack_i.hit : hit_ff;
-    //assign lookup_req_content = (cs==S_IDLE) ?  {
-    //                                                idx,
-    //                                                translate_req_i.is_translated,
-    //                                                translate_req_i.process_id_valid,
-    //                                                translate_req_i.process_id,
-    //                                                translate_req_i.device_id
-    //                                                translate_req_i.va
-    //                                            } :
-    //                                            {
-    //                                                idx
-    //                                                is_translated,
-    //                                                process_id_valid,
-    //                                                process_id,
-    //                                                device_id
-    //                                                va
-    //                                            };
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             lookup_req_valid_o  <= 1'b0;
-            //lookup_req_o        <= 'd0;
         end
         else begin
             if(lookup_req_valid_o & ~lookup_req_ready_i)
@@ -474,7 +440,6 @@ module iommu_acd_tlb_queue_entry #( //{{{
                 | ((cs == S_RELOOK) & relook_hint_i     )
                 ) begin
                 lookup_req_valid_o  <= 1'b1;
-                //lookup_req_o        <= lookup_req_content;
             end
         end
     end
@@ -496,13 +461,10 @@ module iommu_acd_tlb_queue_entry #( //{{{
                                             va
                                             };
 
-//}}}
-
-//=== translate {{{
+//=== translate
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             ptw_req_valid_o <= 1'b0;
-            //ptw_req_o       <= 'd0;
         end
         else begin
             if(ptw_req_valid_o & ~ptw_req_ready_i)
@@ -511,19 +473,6 @@ module iommu_acd_tlb_queue_entry #( //{{{
                     ptw_req_valid_o <= 1'b0;
             else if((ns == S_TRANSLATE) & (cs != S_TRANSLATE))
                 ptw_req_valid_o <= 1'b1;
-
-            //if((ns == S_TRANSLATE) & (ns != S_TRANSLATE)) begin
-            //    ptw_req_o.idx               <= idx              ;
-            //    ptw_req_o.priv              <= priv             ;
-            //    ptw_req_o.ext               <= ext              ;
-            //    ptw_req_o.wr                <= wr               ;
-            //    ptw_req_o.is_translated     <= is_translated    ;
-            //    ptw_req_o.process_id_valid  <= process_id_valid ;
-            //    ptw_req_o.process_id        <= process_id       ;
-            //    ptw_req_o.device_id         <= device_id        ;
-            //    ptw_req_o.va                <= va               ;
-
-            //end
         end
     end
 
@@ -559,9 +508,8 @@ module iommu_acd_tlb_queue_entry #( //{{{
     assign translate_no_cache   = ptw_ack_valid_i ? ptw_ack_i.opcode[2] : ptw_ack_ff.opcode[2];
     assign ptw_ack_valid        = ptw_ack_valid_i;
     assign ptw_ack_mrif         = ptw_ack_valid_i ? ptw_ack_i.MRIF : ptw_ack_ff.MRIF;
-//}}}
 
-//=== update {{{
+//=== update
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             update_req_valid_o  <= 1'b0;
@@ -592,11 +540,7 @@ module iommu_acd_tlb_queue_entry #( //{{{
                 update_req_o.SADE               <= (cs==S_TRANSLATE) ? ptw_ack_i.SADE       : ptw_ack_ff.SADE       ;
                 update_req_o.GADE               <= (cs==S_TRANSLATE) ? ptw_ack_i.GADE       : ptw_ack_ff.GADE       ;
                 update_req_o.N                  <= (cs==S_TRANSLATE) ? ptw_ack_i.N          : ptw_ack_ff.N          ;
-//                update_req_o.S1_PERM_D          <= (cs==S_TRANSLATE) ? ptw_ack_i.S1_PERM_D  : ptw_ack_ff.S1_PERM_D;
-//                update_req_o.S1_PERM_A          <= (cs==S_TRANSLATE) ? ptw_ack_i.S1_PERM_A  : ptw_ack_ff.S1_PERM_A;
                 update_req_o.S1_PERM            <= (cs==S_TRANSLATE) ? ptw_ack_i.S1_PERM    : ptw_ack_ff.S1_PERM    ;
-//                update_req_o.S2_PERM_D          <= (cs==S_TRANSLATE) ? ptw_ack_i.S2_PERM_D  : ptw_ack_ff.S2_PERM_D;
-//                update_req_o.S2_PERM_A          <= (cs==S_TRANSLATE) ? ptw_ack_i.S2_PERM_A  : ptw_ack_ff.S2_PERM_A;
                 update_req_o.S2_PERM            <= (cs==S_TRANSLATE) ? ptw_ack_i.S2_PERM    : ptw_ack_ff.S2_PERM    ;
                 update_req_o.S2SIZE             <= (cs==S_TRANSLATE) ? ptw_ack_i.S2SIZE     : ptw_ack_ff.S2SIZE     ;
                 update_req_o.S1SIZE             <= (cs==S_TRANSLATE) ? ptw_ack_i.S1SIZE     : ptw_ack_ff.S1SIZE     ;
@@ -612,17 +556,7 @@ module iommu_acd_tlb_queue_entry #( //{{{
             end
         end
     end
-//}}}
-
-//=== fault rpt {{{
-//    assign process_id_width_err =     ((lookup_ack_i.PDTMODE == iommu_acd_pkg::PDTMODE_PD8)  & (pdi2 != 'd0) & (pdi1 != 'd0)   )
-//                                    | ((lookup_ack_i.PDTMODE == iommu_acd_pkg::PDTMODE_PD17) & (pdi2 != 'd0)                   );
-
-//    assign lookup_ack_i_S1_A       = lookup_ack_i.N ? lookup_ack_i.S1_PERM_A[va[15:12]] : lookup_ack_i.S1_PERM_A[0];
-//    assign lookup_ack_i_S1_D       = lookup_ack_i.N ? lookup_ack_i.S1_PERM_D[va[15:12]] : lookup_ack_i.S1_PERM_D[0];
     assign lookup_ack_i_S1_D        = lookup_ack_i.S1_D;
-//    assign lookup_ack_i_S2_A       = lookup_ack_i.N ? lookup_ack_i.S2_PERM_A[va[15:12]] : lookup_ack_i.S2_PERM_A[0];
-//    assign lookup_ack_i_S2_D       = lookup_ack_i.N ? lookup_ack_i.S2_PERM_D[va[15:12]] : lookup_ack_i.S2_PERM_D[0];
     assign lookup_ack_i_S2_D        = lookup_ack_i.S2_D;
     
     always@(posedge clk or negedge rstn) begin
@@ -688,62 +622,6 @@ module iommu_acd_tlb_queue_entry #( //{{{
                         fault_cause <= iommu_acd_pkg::FCODE_TRANSACTION_TYPE_DISALLOWED;
                         fault_dtf   <= lookup_ack_i.DTF;
                 end
-
-// remove iova/gpa width and upper bits check, 20241126
-// original iova/gpa is packed in PTW_REQ to ATD
-// if iova/gpa width and upper bits error, PTW_ACK from ATD should be opcode fail
-// so no iova/gpa width/upper-bits err translation cached in TLB and invalid iova/gpa can not hit in TLB
-//                // do IOVA width check when input address is IOVA when iosatp.MODE is not Bare
-//                // a. iosatp.MODE is not Bare (the transaction type can not be Translated request), and SXL==1, now is Sv32, upper bits should all be 0
-//                else if(lookup_ack_i.SXL & (                    ~is_translated & lookup_ack_i.S1MODE!='d0 & va[63:32]!='d0)) begin // SXL=1, S1 not Bare, and the input is untranslated VA, bit[63:32] not 0
-//                    fault_detect <= 1'b1;
-//                    fault_cause <=  (ext) ? iommu_acd_pkg::FCODE_INSTRUCTION_PAGE_FAULT :
-//                                    (~wr) ? iommu_acd_pkg::FCODE_READ_PAGE_FAULT        :
-//                                            iommu_acd_pkg::FCODE_WRITE_AMO_PAGE_FAULT   ;
-//                end
-//                // b. iosatp.MODE is not Bare (the transaction type can not be Translated request), and SXL==0, now is Sv39,Sv48 or Sv57, upper bits should be same with the highest valid bit
-//                else if(~lookup_ack_i.SXL & (                   ~is_translated & lookup_ack_i.S1MODE!='d0 &
-//                                                                (
-//                                                                  (lookup_ack_i.S1MODE=='d8  & va[63:39]!={25{va[38]}}) |   // sv39
-//                                                                  (lookup_ack_i.S1MODE=='d9  & va[63:48]!={16{va[47]}}) |   // sv48
-//                                                                  (lookup_ack_i.S1MODE=='d10 & va[63:57]!={ 7{va[56]}})     // sv57
-//                                                                )
-//                                            )
-//                        ) begin
-//                    fault_detect<= 1'b1;
-//                    fault_cause <= (ext) ? iommu_acd_pkg::FCODE_INSTRUCTION_PAGE_FAULT :
-//                                   (~wr) ? iommu_acd_pkg::FCODE_READ_PAGE_FAULT        :
-//                                           iommu_acd_pkg::FCODE_WRITE_AMO_PAGE_FAULT   ;
-//                end
-//                // do GPA width check when input address is GPA and iohgatp.MODE is not Bare (the transaction type must be Translated request with DC.tc.T2GPA==1
-//                // a. iohgatp.MODE is not Bare and SXL==1, S2 must be Sv32x4, upper bits (>=34) must all be 0
-//                else if(lookup_ack_i.SXL & (lookup_ack_i.T2GPA & is_translated & lookup_ack_i.S2MODE!='d0 & va[63:34]!='d0)) begin // SXL=1, S2 not Bare, and the input is translated GPA, bit[62:34] not 0
-//                    fault_detect <= 1'b1;
-//                    fault_cause <=  (ext) ? iommu_acd_pkg::FCODE_GUEST_INSTRUCTION_PAGE_FAULT :
-//                                    (~wr) ? iommu_acd_pkg::FCODE_GUEST_READ_PAGE_FAULT        :
-//                                            iommu_acd_pkg::FCODE_GUEST_WRITE_AMO_PAGE_FAULT   ;
-//                end
-//                // b. iohgatp.MODE is not Bare and SXL==0, S2 may be Sv39x4,Sv48x4 or Sv57x4, upper bits must all be 0
-//                else if(~lookup_ack_i.SXL & (lookup_ack_i.T2GPA & is_translated & lookup_ack_i.S2MODE!='d0 &
-//                                                                (
-//                                                                  (lookup_ack_i.S2MODE=='d8  & va[63:39]!='d0) |   // sv39x4
-//                                                                  (lookup_ack_i.S2MODE=='d9  & va[63:48]!='d0) |   // sv48x4
-//                                                                  (lookup_ack_i.S2MODE=='d10 & va[63:57]!='d0)     // sv57x4
-//                                                                )
-//                                            )
-//                        ) begin
-//                    fault_detect <= 1'b1;
-//                    fault_cause <=  (ext) ? iommu_acd_pkg::FCODE_GUEST_INSTRUCTION_PAGE_FAULT :
-//                                    (~wr) ? iommu_acd_pkg::FCODE_GUEST_READ_PAGE_FAULT        :
-//                                            iommu_acd_pkg::FCODE_GUEST_WRITE_AMO_PAGE_FAULT   ;
-//                end
-
-// permission check should pass when corresponding stage is BARE, 20241115
-//                else if(
-//                          (ext & (~lookup_ack_i.S1_PERM[2] | ~lookup_ack_i.S2_PERM[2])  )                   // X check
-//                        | (wr  & (~lookup_ack_i.S1_PERM[1] | ~lookup_ack_i.S2_PERM[1])  )                   // W check
-//                        | (~wr & (~lookup_ack_i.S1_PERM[0] | ~lookup_ack_i.S2_PERM[0])  )                   // R check
-//                      ) begin
 
                 // do S1 permission check when iosatp.MODE is not Bare
                 // do S2 permission check when iohgatp.MODE is not Bare
@@ -872,36 +750,8 @@ module iommu_acd_tlb_queue_entry #( //{{{
     assign fault_rpt_o.ttyp[1:0]= ext ? 2'b01 :
                                   ~wr ? 2'b10 :
                                    wr ? 2'b11 : 2'b00;
-//}}}
 
-//=== OUTPUT {{{
-    //always@(posedge clk or negedge rstn) begin
-    //    if(~rstn) begin
-    //        translate_ack_valid_o   <= 1'b0;
-    //        translate_ack_o         <= 'd0;
-    //    end
-    //    else begin
-    //        if(translate_ack_valid_o & ~translate_ack_ready_i)
-    //            translate_ack_valid_o <= 1'b1;
-    //        else if(translate_ack_valid_o & translate_ack_ready_i)
-    //            translate_ack_valid_o <= 1'b0;
-    //        else if((ns == S_OUTPUT) & (cs == S_IDLE)) begin
-    //            translate_ack_valid_o <= 1'b1;
-    //            if(mode_off)
-    //                translate_ack_o.resp <= 2'b11;
-    //            else if(mode_bare) begin
-    //                if(translate_req_i.is_translated)
-    //                    translate_ack_o.resp <= 2'b11;
-    //                else
-    //                    translate_ack_o.resp <= 2'b00;
-    //            else if(mode_2lvl & (ddi2_i != 'd0))
-    //                translate_ack_o.resp <= 2'b11;
-    //            else if(mode_1lvl & ((ddi2_i != 'd0) | (ddi1_i != 'd0)))
-    //                translate_ack_o.resp <= 2'b11;
-    //        end
-    //        else if()
-    //    end
-    //end
+//=== OUTPUT
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             translate_ack_valid_o <= 1'b0;
@@ -953,14 +803,6 @@ module iommu_acd_tlb_queue_entry #( //{{{
     assign lookup_ack_i_s2_512g     = lookup_ack_i.S2SIZE == 'b11;
     assign lookup_ack_i_is_512g     = (~lookup_ack_i_s1_bare & ~lookup_ack_i_s2_bare) ? (lookup_ack_i_s2_512g & lookup_ack_i_s1_512g) :
                                                                                         ((lookup_ack_i_s2_512g & ~lookup_ack_i_s2_bare) | (lookup_ack_i_s1_512g & ~lookup_ack_i_s1_bare));
-// why lookup_ack_i_is_2m: s2_not_bare cause 2m->4m? 20251127 gpf
-//    assign lookup_ack_i_range       = lookup_ack_i_is_2m    ? {
-//                                                                ~lookup_ack_i_s2_bare ? 3'b001 : 3'b101
-//                                                               } :
-//                                      lookup_ack_i_is_1g    ? {
-//                                                                ~lookup_ack_i_s2_bare ? 3'b010 : 3'b110
-//                                                               } :
-//                                      lookup_ack_i_is_512g  ? 3'b011 : 3'b000;
 
     assign lookup_ack_i_range       = lookup_ack_i_is_2m    ? 3'b001 :
                                       lookup_ack_i_is_4m    ? 3'b101 :
@@ -994,14 +836,6 @@ module iommu_acd_tlb_queue_entry #( //{{{
     assign ptw_ack_ff_is_512g       = (~ptw_ack_ff_s1_bare & ~ptw_ack_ff_s2_bare) ? (ptw_ack_ff_s2_512g & ptw_ack_ff_s1_512g) :
                                                                                     ((ptw_ack_ff_s2_512g & ~ptw_ack_ff_s2_bare) | (ptw_ack_ff_s1_512g & ~ptw_ack_ff_s1_bare));
 
-// why ptw_ack_ff_is_2m: s2_not_bare cause 2m->4m? 20251127 gpf
-//    assign ptw_ack_ff_range         = ptw_ack_ff_is_2m      ? {
-//                                                                ~ptw_ack_ff_s2_bare ? 3'b001 : 3'b101
-//                                                               } :
-//                                      ptw_ack_ff_is_1g      ? {
-//                                                                ~ptw_ack_ff_s2_bare ? 3'b010 : 3'b110
-//                                                               } :
-//                                      ptw_ack_ff_is_512g    ? 3'b011 : 3'b000;
     assign ptw_ack_ff_range         = ptw_ack_ff_is_2m      ? 3'b001 :
                                       ptw_ack_ff_is_4m      ? 3'b101 :
                                       ptw_ack_ff_is_1g      ? 3'b010 :
@@ -1119,9 +953,8 @@ module iommu_acd_tlb_queue_entry #( //{{{
     assign work_nid = {ptw_ack_ff.GPPN[61:56], ptw_ack_ff.PPN[63:59]};
     assign work_nppn= ptw_ack_ff.GPPN[55:12];
     assign mrif_credit_req_o= (cs == S_MRIF);
-//}}}
 
-//=== invalid {{{
+//=== invalid
     assign dirty_check_fail =   (cs == S_LOOKUP) &
                                 lookup_ack_valid_i &
                                 ((lookup_ack_i.S1MODE!='d0 & ~lookup_ack_i_S1_D & wr & lookup_ack_i.SADE) |
@@ -1158,15 +991,8 @@ module iommu_acd_tlb_queue_entry #( //{{{
                 invalid_req_valid_o <= 1'b0;
         end
     end
-//}}}
-
-//}}}
-
-//}}}
-
 
 endmodule
-//}}}
 
 
 

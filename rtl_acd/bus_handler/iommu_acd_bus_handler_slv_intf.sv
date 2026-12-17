@@ -13,16 +13,16 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-//////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////
 // iommu_acd_bus_handler_slv_intf
 //      1. AXI SLV interface
 //      2. parametered insertion regslice for each channel
 //      3. AW/AR arbter for TRANS_QUEUE input, AR has higher priorit
-//
+
 // use to connect outside AXI MST
-//
-/////////////////////////////////////////////////////////////////////////////
-module iommu_acd_bus_handler_slv_intf import iommu_acd_pkg::*; #( //{{{
+
+///////////////////////////////////////////////////////////////////////////
+module iommu_acd_bus_handler_slv_intf import iommu_acd_pkg::*; #(
 //{{{ PARAMETER
     parameter SLV_AW_REGSLICE                       = 1,
     parameter SLV_W_REGSLICE                        = 1,
@@ -44,7 +44,6 @@ module iommu_acd_bus_handler_slv_intf import iommu_acd_pkg::*; #( //{{{
     parameter type         BUS_CH_B_TYPE            = iommu_acd_pkg::ch_b_t,
     parameter type         BUS_CH_R_TYPE            = iommu_acd_pkg::ch_r_t,
     parameter  SPARE_PARAM              = 0
-//}}}
 )(
 //{{{ IO
     input logic                                     clk                         ,
@@ -97,14 +96,13 @@ module iommu_acd_bus_handler_slv_intf import iommu_acd_pkg::*; #( //{{{
     output BUS_CH_AX_TYPE                           s2q_axpayld_o               ,
     output logic [BUS_INFLY_TOKEN_WIDTH-1:0]        s2q_token_o                 ,   // token output to TRANS_QUEUE, each ongoing transaction has a dedicated token
     input  logic                                    s2q_w_can_enqueue_hint_i    ,   // indicates that AW can output even AR exists, as TRANS_QUEUE may full for R but not for W
-    //
+
     output logic [BUS_INFLY_TOKEN_NUM-1:0]          bh2inv_outstanding_list_o   ,   // indicates the outstanding transaction, each bit correspond to a token
     output logic [BUS_INFLY_TOKEN_NUM-1:0]          bh2inv_outstanding_rw_list_o,   // indicates the outstanding transaction type 0:READ, 1:WRITE
 
     input  logic                                    spare_in                     
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
     logic [BUS_INFLY_TOKEN_WIDTH-1:0]   token, nxt_token;                       // transaction token
     //logic [BUS_INFLY_TOKEN_WIDTH-1:0] token_num;
     logic [BUS_INFLY_TOKEN_NUM-1:0]     token_pool, nxt_token_pool;             // token occpupied flag, each bit map to a token
@@ -142,10 +140,9 @@ module iommu_acd_bus_handler_slv_intf import iommu_acd_pkg::*; #( //{{{
     logic [1:0]                         arb_prior;
     logic [1:0]                         is_bar;
 
-//}}}
 
-//=== Main Code === {{{
-//SLV AW REGSLCIE {{{
+//=== Main Code ===
+//SLV AW REGSLCIE
     ch_ax_t slv_aw_regslice_in, slv_aw_regslice_out;
     logic   slv_aw_regslice_in_valid, slv_aw_regslice_in_ready;
     logic   slv_aw_regslice_out_valid, slv_aw_regslice_out_ready;
@@ -199,9 +196,8 @@ endgenerate
     //assign mst_awvalid    = slv_aw_regslice_out_valid ;
     assign slv_aw_regslice_out_ready = out_arb_gnt[1];//mst_awready_i  ;
 
-//}}}
 
-//SLV W REGSLCIE {{{
+//SLV W REGSLCIE
     ch_w_t slv_w_regslice_in, slv_w_regslice_out;
     logic   slv_w_regslice_in_valid, slv_w_regslice_in_ready;
     logic   slv_w_regslice_out_valid, slv_w_regslice_out_ready;
@@ -236,9 +232,8 @@ endgenerate
     assign s2w_wpayld_o             = slv_w_regslice_out.wpayld;
     assign slv_w_regslice_out_ready = s2w_wready_i  ;
 
-//}}}
 
-//SLV B REGSLCIE {{{
+//SLV B REGSLCIE
     ch_b_t  slv_b_regslice_in, slv_b_regslice_out;
     logic   slv_b_regslice_in_valid, slv_b_regslice_in_ready;
     logic   slv_b_regslice_out_valid, slv_b_regslice_out_ready;
@@ -273,9 +268,8 @@ endgenerate
     assign slv_bvalid_o             = slv_b_regslice_out_valid;
     assign slv_b_regslice_out_ready = slv_bready_i  ;
 
-//}}}
 
-//SLV AR REGSLCIE {{{
+//SLV AR REGSLCIE
     ch_ax_t slv_ar_regslice_in, slv_ar_regslice_out;
     logic   slv_ar_regslice_in_valid, slv_ar_regslice_in_ready;
     logic   slv_ar_regslice_out_valid, slv_ar_regslice_out_ready;
@@ -330,9 +324,8 @@ endgenerate
     //assign mst_arvalid    = slv_ar_regslice_out_valid ;
     assign slv_ar_regslice_out_ready = out_arb_gnt[0];//mst_arready_i  ;
 
-//}}}
 
-//SLV R REGSLCIE {{{
+//SLV R REGSLCIE
     ch_r_t  slv_r_regslice_in,        slv_r_regslice_out;
     logic   slv_r_regslice_in_valid,  slv_r_regslice_in_ready;
     logic   slv_r_regslice_out_valid, slv_r_regslice_out_ready;
@@ -366,9 +359,8 @@ endgenerate
     assign slv_rvalid_o             = slv_r_regslice_out_valid;
     assign slv_r_regslice_out_ready = slv_rready_i;
 
-//}}}
 
-//ARB {{{
+//ARB
     assign out_arb_data_i[0] = {slv_ar_regslice_out, 1'b0};
     assign out_arb_data_i[1] = {slv_aw_regslice_out, 1'b1};
     assign is_bar[0] = BUS_PROPERTY_BAR ? (slv_aw_regslice_out_valid & out_arb_data_i[1].axi_info.axpayld.axbar[0]) : 1'b0;
@@ -384,28 +376,28 @@ endgenerate
         .DATA_TYPE            (arb_t),
         .AXIVLDRDY            (1)
     ) U_output_arb(
-        /*input  logic                    */ .clk         (clk                                                              ),
-        /*input  logic                    */ .rstn        (rstn                                                             ),
-        /*input  logic [REQ_NUM-1:0]      */ .req_i       ({slv_aw_regslice_out_valid, slv_ar_regslice_out_valid}           ),  // R use req[0] channel, meas has hither priority than W
+        .clk         (clk                                                              ),
+        .rstn        (rstn                                                             ),
+        .req_i       ({slv_aw_regslice_out_valid, slv_ar_regslice_out_valid}           ),  // R use req[0] channel, meas has hither priority than W
 //        /*input  logic [REQ_NUM-1:0]      */ .req_prior_i ({s2q_w_can_enqueue_hint_i, 1'b0}                                 ),  // if w_hint (means still empty trans_queue entry for W) and no ar transaction, drive aw prior so that W can be granted
-        /*input  logic [REQ_NUM-1:0]      */ .req_prior_i (arb_prior                                                        ),  // if w_hint (means still empty trans_queue entry for W) and no ar transaction, drive aw prior so that W can be granted
-        /*input  DATA_TYPE [REQ_NUM-1:0]  */ .data_i      ({out_arb_data_i[1], out_arb_data_i[0]}                           ),
-        /*output logic [REQ_NUM-1:0]      */ .gnt_o       (out_arb_gnt                                                      ),
-        /*output logic                    */ .req_o       (s2q_valid_o                                                      ),
-        /*output DATA_TYPE                */ .data_o      (out_arb_data_o                                                   ),
-        /*input  logic                    */ .gnt_i       (s2q_ready_i & (~token_pool_empty)                                )   // if all token is used with ongoing transaction, reverse pressure to input AW&AR
+        .req_prior_i (arb_prior                                                        ),  // if w_hint (means still empty trans_queue entry for W) and no ar transaction, drive aw prior so that W can be granted
+        .data_i      ({out_arb_data_i[1], out_arb_data_i[0]}                           ),
+        .gnt_o       (out_arb_gnt                                                      ),
+        .req_o       (s2q_valid_o                                                      ),
+        .data_o      (out_arb_data_o                                                   ),
+        .gnt_i       (s2q_ready_i & (~token_pool_empty)                                )   // if all token is used with ongoing transaction, reverse pressure to input AW&AR
     );
 
     iommu_acd_bus_handler_4k_boundary_check #(                                                                                  // check if the transaction target address cross 4K boundary, drive fault if so
         .BUS_ADDR_WIDTH        (BUS_ADDR_WIDTH),
         .BUS_SIZE_WIDTH        (BUS_SIZE_WIDTH)
     ) U_bc(
-        /*input  logic                      */  .valid_i    (s2q_valid_o            ),
-        /*input  logic [BUS_ADDR_WIDTH-1:0] */  .addr_i     (s2q_axpayld_o.axaddr   ),
-        /*input  logic [1:0]                */  .burst_i    (s2q_axpayld_o.axburst  ),
-        /*input  logic [7:0]                */  .length_i   (s2q_axpayld_o.axlen    ),
-        /*input  logic [BUS_SIZE_WIDTH-1:0] */  .size_i     (s2q_axpayld_o.axsize   ),
-        /*output logic                      */  .violation_o(s2q_bc_fail_o          )
+        .valid_i    (s2q_valid_o            ),
+        .addr_i     (s2q_axpayld_o.axaddr   ),
+        .burst_i    (s2q_axpayld_o.axburst  ),
+        .length_i   (s2q_axpayld_o.axlen    ),
+        .size_i     (s2q_axpayld_o.axsize   ),
+        .violation_o(s2q_bc_fail_o          )
     ); 
     
     assign out_arb_mask             = out_arb_gnt                               ;
@@ -432,7 +424,7 @@ endgenerate
 //            3'b011 : token_num <= token_num + 'd2;
 //            default: token_num <= token_num;
 //            endcase
-//
+
 //            if(s2q_valid_o & s2q_ready_i) begin                                                                       // token value is always updated circlically, no duplicated token used at the same time, controlled by token_num and xready
 //                token <= token - 'd1;
 //            end
@@ -481,16 +473,12 @@ endgenerate
     end
     assign token_pool_empty         = &(token_pool);
     assign s2q_token_o              = nxt_token;
-//}}}
 
-// FLAG to INV {{{
+// FLAG to INV
     assign bh2inv_outstanding_list_o    = token_pool;
     assign bh2inv_outstanding_rw_list_o = token_rw_pool;
-//}}}
 
-//}}}
 
 endmodule
-//}}}
 
 

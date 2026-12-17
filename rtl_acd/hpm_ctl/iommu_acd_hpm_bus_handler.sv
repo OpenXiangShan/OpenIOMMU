@@ -17,26 +17,24 @@ module iommu_acd_hpm_bus_handler(
 //{{{ IO
     input  logic                    clk,
     input  logic                    rstn,
-    //
+
     input  logic                    slv_awvalid_i,
     input  logic                    slv_awready_i,
     input  logic                    slv_arvalid_i,
     input  logic                    slv_arready_i,
-    //
+
     input  logic                    mst_awvalid_i,
     input  logic                    mst_awready_i,
     input  logic                    mst_arvalid_i,
     input  logic                    mst_arready_i,
-    //
+
     input  logic [3:0]              hpm_cnt_inhibit_i,
     output logic [63:0]             hpm_cnt_o[3:0],
-    //
+
     input  logic                    spare_in
-//}}}
 );
 //{{{ Declare
     logic [63:0]                    slv_aw_cnt, slv_ar_cnt, mst_aw_cnt, mst_ar_cnt;
-//}}}
 
 //{{{ Main Code
 always@(posedge clk or negedge rstn) begin
@@ -80,7 +78,6 @@ end
 assign hpm_cnt_o[3] = mst_ar_cnt;
 
 
-//}}}
 
 
 endmodule
@@ -101,11 +98,9 @@ module iommu_acd_riscv_hpm_bus_handler #(
     output iommu_acd_pkg::RISCV_HPMEVT_TYPE             riscv_hpmevt_intf_o,
     
     input  logic                                        spare_in
-//}}}
 );
 //{{{ Declare
     iommu_acd_pkg::RISCV_HPMEVT_TYPE evt;
-//}}}
 
 //{{{ MainCode
     always@(posedge clk or negedge rstn) begin
@@ -146,5 +141,4 @@ module iommu_acd_riscv_hpm_bus_handler #(
     assign riscv_hpmevt_intf_o.pscv    = evt.pscv   ;
     assign riscv_hpmevt_intf_o.pscid   = evt.pscid  ;
     assign riscv_hpmevt_intf_o.eventid = evt.eventid;
-//}}}
 endmodule

@@ -29,7 +29,7 @@ module iommu_atd_dtc_mtlb_tag_hit #(
     output logic                            inv_hit_o,
     input  logic                            spare_in
 );
-//=== Declare {{{
+//=== Declare
     logic                                   req_is_lkp, req_is_upd, req_is_inv;
     logic [23:0]                            device_id_i;
     logic [19:0]                            process_id_i;
@@ -38,14 +38,13 @@ module iommu_atd_dtc_mtlb_tag_hit #(
     logic [19:0]                            hit_tag_process_id;
     logic                                   tag_hit;
 
-//}}}
 
-//=== MainCode {{{
+//=== MainCode
     assign req_is_lkp       = req_i.typ==3'b001;
     assign req_is_upd       = req_i.typ==3'b010;
     assign req_is_inv       = req_i.typ==3'b100;
 
-//=== VPN {{{
+//=== VPN
 generate
     if(CACHE_TYPE==0) begin : ddtc_did_pid_got
         assign device_id_i      = req_is_lkp ? req_i.lkp.req.device_id        :
@@ -60,13 +59,11 @@ generate
 
     end
 endgenerate
-//}}}
-//=== TAG {{{
+//=== TAG
     assign valid_i                  = tag_i.valid;
     assign hit_tag_device_id        = tag_i.device_id;
-//}}}
 
-//=== tag hit {{{
+//=== tag hit
 generate
     if(CACHE_TYPE==0) begin : ddtc_tag_hit_gen
         assign hit_tag_process_id = 'd0;
@@ -78,34 +75,31 @@ endgenerate
     iommu_atd_dtc_micro_tlb_tag_hit #(
     .CACHE_TYPE(CACHE_TYPE)
     ) U_tag_hit(
-    /*input  logic [23:0]                           */  .device_id_i                (device_id_i                ),
-    /*input  logic [19:0]                           */  .process_id_i               (process_id_i               ),
-    /*input  logic                                  */  .valid_i                    (valid_i                    ),
-    /*input  logic [23:0]                           */  .hit_tag_device_id          (hit_tag_device_id          ),
-    /*input  logic [19:0]                           */  .hit_tag_process_id         (hit_tag_process_id         ),
-    /*input  logic [1:0]                            */  .content_lvl                (2'(BANK_TYPE)              ),
-    /*output logic                                  */  .tag_hit                    (tag_hit                    ) 
+    .device_id_i                (device_id_i                ),
+    .process_id_i               (process_id_i               ),
+    .valid_i                    (valid_i                    ),
+    .hit_tag_device_id          (hit_tag_device_id          ),
+    .hit_tag_process_id         (hit_tag_process_id         ),
+    .content_lvl                (2'(BANK_TYPE)              ),
+    .tag_hit                    (tag_hit                    )
     );
 
-//}}}
 
-//=== inv hit {{{
-    iommu_atd_dtc_micro_tlb_inv_hit #( //{{{
+//=== inv hit
+    iommu_atd_dtc_micro_tlb_inv_hit #(
     .CACHE_TYPE(CACHE_TYPE),
-    /*parameter type         */ .INVALID_REQ_TYPE       (INVALID_REQ_TYPE           ), // = logic,
-    /*parameter */ .SPARE_PARAM            (0                          )  // = 0
+    .INVALID_REQ_TYPE       (INVALID_REQ_TYPE           ), // = logic,
+    .SPARE_PARAM            (0                          )  // = 0
     ) U_inv_hit(
-    /*input  logic                                  */  .inv_req_valid_i            (1'b1                       ),
-    /*input  INVALID_REQ_TYPE                       */  .inv_req_i                  (req_i.inv.req              ),
-    /*input  logic [23:0]                           */  .hit_tag_device_id          (hit_tag_device_id          ),
-    /*input  logic [19:0]                           */  .hit_tag_process_id         (hit_tag_process_id         ),
-    /*input  logic [1:0]                            */  .content_lvl                (2'(BANK_TYPE)              ),
-    /*output logic                                  */  .inv_hit                    (inv_hit                    ),
-    /*input  logic                                  */  .spare_in                   (1'b0                       ) 
+    .inv_req_valid_i            (1'b1                       ),
+    .inv_req_i                  (req_i.inv.req              ),
+    .hit_tag_device_id          (hit_tag_device_id          ),
+    .hit_tag_process_id         (hit_tag_process_id         ),
+    .content_lvl                (2'(BANK_TYPE)              ),
+    .inv_hit                    (inv_hit                    ),
+    .spare_in                   (1'b0                       )
     );
-//}}}
 
-//}}}
 
     assign tag_hit_o = tag_hit & (req_is_lkp | req_is_upd);
     assign inv_hit_o = inv_hit & req_is_inv;

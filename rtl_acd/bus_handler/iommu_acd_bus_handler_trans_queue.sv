@@ -22,7 +22,7 @@
 // use to as sink for slv_intf and master of ptw
 //
 /////////////////////////////////////////////////////////////////////
-module iommu_acd_bus_handler_trans_queue #( //{{{
+module iommu_acd_bus_handler_trans_queue #(
     parameter   BUS_PROPERTY_BAR        = 0,
     parameter   TRANS_QUEUE_IDX_WIDTH   = 3,
     parameter   TRANS_QUEUE_DEPTH       = 2**TRANS_QUEUE_IDX_WIDTH,
@@ -39,7 +39,6 @@ module iommu_acd_bus_handler_trans_queue #( //{{{
     parameter type          TRANSLATE_ACK_TYPE      = iommu_acd_pkg::TRANSLATE_ACK_TYPE,
     parameter   SPARE_PARA              = 0
 )(
-//{{{ IO
     input  logic                                    clk,
     input  logic                                    rstn,
     // TRANSACTION INPUT (AW & W) from SLV_IF
@@ -89,9 +88,8 @@ module iommu_acd_bus_handler_trans_queue #( //{{{
     output logic                                    q2m_fault_o                 ,
     
     input  logic                                    spare_in                     
-//}}}
 );
-//=== Declare === {{{
+//=== Declare ===
     typedef logic [TRANS_QUEUE_IDX_WIDTH-1:0] entry_idx_t;
     localparam WR_ONLY_DEPTH = TRANS_QUEUE_DEPTH / 3;
     localparam RD_ONLY_DEPTH = WR_ONLY_DEPTH;
@@ -169,10 +167,9 @@ module iommu_acd_bus_handler_trans_queue #( //{{{
     logic [BUS_ID_WIDTH-1:0]            mrif_barrier_axid;
     logic [TRANS_QUEUE_DEPTH-1:0]       entry_output_mrif_o;
     logic [BUS_ID_WIDTH-1:0]            entry_axid_o                    [0:TRANS_QUEUE_DEPTH-1];
-//}}}
 
-//=== Main Code === {{{
-//=== QUEUE_ENTRY instantiate {{{
+//=== Main Code ===
+//=== QUEUE_ENTRY instantiate
 genvar i;
 generate
     for(i=0; i<TRANS_QUEUE_DEPTH; i++) begin: queue_entry_gen                                       // queue entry instantiate and connection
@@ -205,53 +202,51 @@ generate
         assign entry_ptw_ack_i               [i] = ptw_ack_i;
 
         iommu_acd_bus_handler_trans_queue_entry #(
-        /*parameter  */ .IDX_WIDTH                  (TRANS_QUEUE_IDX_WIDTH      ), // = 8             ,
-        /*parameter  */ .BUS_INFLY_TOKEN_WIDTH      (BUS_INFLY_TOKEN_WIDTH      ), // = 6             ,
-        /*parameter  */ .BUS_ADDR_WIDTH             (BUS_ADDR_WIDTH             ), // = 64            ,
-        /*parameter  */ .BUS_ID_WIDTH               (BUS_ID_WIDTH               ), // = 8             ,
-        /*parameter type         */ .TQE_INFO_TYPE              (tqe_info_t                 ), // = iommu_acd_pkg::tqe_info_t,
-        /*parameter type         */ .TRANSLATE_REQ_TYPE         (TRANSLATE_REQ_TYPE         ), // = iommu_acd_pkg::TRANSLATE_REQ_TYPE,
-        /*parameter type         */ .TRANSLATE_ACK_TYPE         (TRANSLATE_ACK_TYPE         )  // = iommu_acd_pkg::TRANSLATE_ACK_TYPE 
+        .IDX_WIDTH                  (TRANS_QUEUE_IDX_WIDTH      ), // = 8             ,
+        .BUS_INFLY_TOKEN_WIDTH      (BUS_INFLY_TOKEN_WIDTH      ), // = 6             ,
+        .BUS_ADDR_WIDTH             (BUS_ADDR_WIDTH             ), // = 64            ,
+        .BUS_ID_WIDTH               (BUS_ID_WIDTH               ), // = 8             ,
+        .TQE_INFO_TYPE              (tqe_info_t                 ), // = iommu_acd_pkg::tqe_info_t,
+        .TRANSLATE_REQ_TYPE         (TRANSLATE_REQ_TYPE         ), // = iommu_acd_pkg::TRANSLATE_REQ_TYPE,
+        .TRANSLATE_ACK_TYPE         (TRANSLATE_ACK_TYPE         )  // = iommu_acd_pkg::TRANSLATE_ACK_TYPE 
         ) U_entry(
-        /*input  logic                                      */  .clk                        (clk                                ),
-        /*input  logic                                      */  .rstn                       (rstn                               ),
-        /*input  logic [IDX_WIDTH-1:0]                      */  .idx                        (TRANS_QUEUE_IDX_WIDTH'(i)          ),
-        /*input  logic                                      */  .update_i                   (entry_update_i                  [i]),
-        /*input  logic                                      */  .trans_valid_i              (entry_trans_valid_i             [i]),
-        /*input  logic [23:0]                               */  .trans_device_id_i          (entry_trans_device_id_i         [i]),
-        /*input  logic                                      */  .trans_process_id_valid_i   (entry_trans_process_id_valid_i  [i]),
-        /*input  logic [19:0]]                              */  .trans_process_id_i         (entry_trans_process_id_i        [i]),
-        /*input  logic                                      */  .trans_is_translated_i      (entry_trans_is_translated_i     [i]),
-        /*input  TQE_INFO_TYPE                              */  .trans_info_i               (entry_trans_info_i              [i]),
-        /*input  logic                                      */  .trans_bc_fail_i            (entry_trans_bc_fail_i           [i]),
-        /*input  logic [IDX_VECTOR_WIDTH-1:0]               */  .depend_bits_i              (entry_depend_bits_i             [i]),
-        /*output logic                                      */  .depend_bit_o               (entry_depend_bit_o              [i]),
-        /*input  logic [IDX_VECTOR_WIDTH-1:0]               */  .valid_i                    (entry_valid_i                   [i]),
-        /*input  logic                                      */  .wdata_ready_i              (entry_wdata_ready_i             [i]),
-        /*output logic                                      */  .valid_o                    (entry_valid_o                   [i]),
-        /*output logic [BUS_INFLY_TOKEN_WIDTH-1:0]          */  .token_o                    (entry_token_o                   [i]),
-        /*output logic [BUS_ID_WIDTH-1:0]                   */  .axid_o                     (entry_axid_o                    [i]),
-        /*output logic                                      */  .ptw_valid_o                (entry_ptw_valid_o               [i]),
-        /*input  logic                                      */  .ptw_ready_i                (entry_ptw_ready_i               [i]),
-        /*output TRANSLATE_REQ_TYPE                         */  .ptw_req_o                  (entry_ptw_req_o                 [i]),
-        /*input  logic                                      */  .ptw_ack_valid_i            (entry_ptw_ack_valid_i           [i]),
-        /*input  TRANSLATE_ACK_TYPE                         */  .ptw_ack_i                  (entry_ptw_ack_i                 [i]),
-        /*output logic                                      */  .output_valid_o             (entry_output_valid_o            [i]),
-        /*input  logic                                      */  .output_ready_i             (entry_output_ready_i            [i]),
-        /*output TQE_INFO_TYPE                              */  .output_cont_o              (entry_output_cont_o             [i]),
-        /*output logic                                      */  .output_fault_o             (entry_output_fault_o            [i]),
-        /*output logic                                      */  .output_wr_o                (entry_output_wr_o               [i]),
-        /*output logic                                      */  .output_mrif_o              (entry_output_mrif_o             [i]),
-        /*input  logic                                      */  .mrif_barrier_axid_valid_i  (mrif_barrier_axid_valid            ),
-        /*input  logic [BUS_ID_WIDTH-1:0]                   */  .mrif_barrier_axid_i        (mrif_barrier_axid                  ),
-        /*                                                  */  .spare_in(1'b0)
+        .clk                        (clk                                ),
+        .rstn                       (rstn                               ),
+        .idx                        (TRANS_QUEUE_IDX_WIDTH'(i)          ),
+        .update_i                   (entry_update_i                  [i]),
+        .trans_valid_i              (entry_trans_valid_i             [i]),
+        .trans_device_id_i          (entry_trans_device_id_i         [i]),
+        .trans_process_id_valid_i   (entry_trans_process_id_valid_i  [i]),
+        .trans_process_id_i         (entry_trans_process_id_i        [i]),
+        .trans_is_translated_i      (entry_trans_is_translated_i     [i]),
+        .trans_info_i               (entry_trans_info_i              [i]),
+        .trans_bc_fail_i            (entry_trans_bc_fail_i           [i]),
+        .depend_bits_i              (entry_depend_bits_i             [i]),
+        .depend_bit_o               (entry_depend_bit_o              [i]),
+        .valid_i                    (entry_valid_i                   [i]),
+        .wdata_ready_i              (entry_wdata_ready_i             [i]),
+        .valid_o                    (entry_valid_o                   [i]),
+        .token_o                    (entry_token_o                   [i]),
+        .axid_o                     (entry_axid_o                    [i]),
+        .ptw_valid_o                (entry_ptw_valid_o               [i]),
+        .ptw_ready_i                (entry_ptw_ready_i               [i]),
+        .ptw_req_o                  (entry_ptw_req_o                 [i]),
+        .ptw_ack_valid_i            (entry_ptw_ack_valid_i           [i]),
+        .ptw_ack_i                  (entry_ptw_ack_i                 [i]),
+        .output_valid_o             (entry_output_valid_o            [i]),
+        .output_ready_i             (entry_output_ready_i            [i]),
+        .output_cont_o              (entry_output_cont_o             [i]),
+        .output_fault_o             (entry_output_fault_o            [i]),
+        .output_wr_o                (entry_output_wr_o               [i]),
+        .output_mrif_o              (entry_output_mrif_o             [i]),
+        .mrif_barrier_axid_valid_i  (mrif_barrier_axid_valid            ),
+        .mrif_barrier_axid_i        (mrif_barrier_axid                  ),
+        .spare_in(1'b0)
         );
     end
 endgenerate
 
-//}}}
-
-//=== ENTRY UPDATE DEMUX {{{                                                                                    // enqueue control
+//=== ENTRY UPDATE DEMUX                                                                                 // enqueue control
     //assign s2q_ready_o = wr_only_ready | rd_only_ready | share_ready;
     assign wr_only_ready= ~(&entry_valid_o[(WR_ONLY_DEPTH-1)              :0]);                                 // WR_ONLY entries all occupied check
     assign share_ready  = ~(&entry_valid_o[(WR_ONLY_DEPTH+SHARE_DEPTH-1)  :WR_ONLY_DEPTH]);                     // SHARE entries all occupied check
@@ -309,17 +304,12 @@ endgenerate
                 enqueue_qidx_o = kl;
         end
     end
-//}}}
 
-//=== BUS ACC ARB {{{                                                                                                       // dequeue arbiter
+//=== BUS ACC ARB                               // dequeue arbiter
     tqe_info_t [TRANS_QUEUE_DEPTH-1:0]  acc_arb_data_i;
     tqe_info_t                          acc_arb_data_o;
     always@(*) begin
         for(int unsigned mk=0; mk<TRANS_QUEUE_DEPTH; mk++) begin
-            //acc_arb_data_i[($bits(tqe_info_t)*(mk+1)-1):($bits(tqe_info_t)*mk)] = entry_output_cont_o[mk];
-            //acc_arb_data_i = {acc_arb_data_i[$bits(tqe_info_t)*(TRANS_QUEUE_DEPTH-1)-1:0], entry_output_cont_o[mk]};
-// combine entry's output_fault_o with output_cont_o to arb input, 20241111
-//            acc_arb_data_i[mk] = entry_output_cont_o[mk];
             acc_arb_data_i[mk].mrif     = entry_output_mrif_o[mk];
             acc_arb_data_i[mk].fault    = entry_output_fault_o[mk];
             acc_arb_data_i[mk].wr       = entry_output_cont_o[mk].wr    ;
@@ -332,59 +322,49 @@ endgenerate
     assign qout_valid_o      = (bar_output_wait & (BUS_PROPERTY_BAR!=0)) ? 1'b0 : bus_acc_arb_valid;
 
     iommu_acd_bus_handler_trans_arb #(
-    /*parameter     */ .ARB_TYPE            (0                          ),   //= 0,
-    /*parameter     */ .REQ_NUM             (TRANS_QUEUE_DEPTH          ),   //= 2,
-    /*parameter type            */ .DATA_TYPE           (tqe_info_t                 ),   //= logic,
-    /*parameter     */ .AXIVLDRDY           (1                          )    //= 1
+    .ARB_TYPE            (0                          ),   //= 0,
+    .REQ_NUM             (TRANS_QUEUE_DEPTH          ),   //= 2,
+    .DATA_TYPE           (tqe_info_t                 ),   //= logic,
+    .AXIVLDRDY           (1                          )    //= 1
     ) U_bus_acc_arb(
-    /*input  logic                    */ .clk           (clk                        ),
-    /*input  logic                    */ .rstn          (rstn                       ),
-    /*input  logic [REQ_NUM-1:0]      */ .req_i         (entry_output_valid_o       ),
-    /*input  logic [REQ_NUM-1:0]      */ .req_prior_i   ({TRANS_QUEUE_DEPTH{1'b0}}  ),
-    /*input  DATA_TYPE [REQ_NUM-1:0]  */ .data_i        (acc_arb_data_i             ),
-    /*output logic [REQ_NUM-1:0]      */ .gnt_o         (entry_output_ready_i       ),
-    /*output logic                    */ .req_o         (bus_acc_arb_valid          ),
-    /*output DATA_TYPE                */ .data_o        (acc_arb_data_o             ),
-    /*input  logic                    */ .gnt_i         (bus_acc_arb_ready          ) 
+    .clk           (clk                        ),
+    .rstn          (rstn                       ),
+    .req_i         (entry_output_valid_o       ),
+    .req_prior_i   ({TRANS_QUEUE_DEPTH{1'b0}}  ),
+    .data_i        (acc_arb_data_i             ),
+    .gnt_o         (entry_output_ready_i       ),
+    .req_o         (bus_acc_arb_valid          ),
+    .data_o        (acc_arb_data_o             ),
+    .gnt_i         (bus_acc_arb_ready          ) 
     );
 
 // combine entry's output_fault_o with ouput_cont_o to arb_input ,so qout_fault_o just extracted from arb output, 20241111
 //    assign qout_fault_o = |(entry_output_fault_o & entry_output_ready_i);
     assign qout_fault_o     = acc_arb_data_o.fault ;
-    //always@(*) begin
-    //    qout_wr_o     = 'd0;
-    //    for(int unsigned mn = 0; mn < TRANS_QUEUE_DEPTH; mn++) begin
-    //        if(entry_output_ready_i[mn] == 1'b1) begin
-    //            qout_wr_o     = entry_output_wr_o[mn];
-    //        end
-    //    end
-    //end
     assign qout_wr_o        = acc_arb_data_o.wr     ;
     assign qout_axpayld_o   = acc_arb_data_o.axpayld;
     assign qout_token_o     = acc_arb_data_o.token  ;
     assign qout_mrif_o      = acc_arb_data_o.mrif   ;
-//}}}
 
-//=== PTW OUT ARB {{{                                                                           // PTW req output arbiter
+//=== PTW OUT ARB       // PTW req output arbiter
     iommu_acd_bus_handler_trans_arb #(
-    /*parameter     */ .ARB_TYPE            (0),   //= 0,
-    /*parameter     */ .REQ_NUM             (TRANS_QUEUE_DEPTH),   //= 2,
-    /*parameter type            */ .DATA_TYPE           (TRANSLATE_REQ_TYPE),   //= logic,
-    /*parameter     */ .AXIVLDRDY           (1)    //= 1
+    .ARB_TYPE            (0),   //= 0,
+    .REQ_NUM             (TRANS_QUEUE_DEPTH),   //= 2,
+    .DATA_TYPE           (TRANSLATE_REQ_TYPE),   //= logic,
+    .AXIVLDRDY           (1)    //= 1
     ) U_ptw_req_arb(
-    /*input  logic                    */ .clk           (clk),
-    /*input  logic                    */ .rstn          (rstn),
-    /*input  logic [REQ_NUM-1:0]      */ .req_i         (entry_ptw_valid_o),
-    /*input  logic [REQ_NUM-1:0]      */ .req_prior_i   ({TRANS_QUEUE_DEPTH{1'b0}}),
-    /*input  DATA_TYPE [REQ_NUM-1:0]  */ .data_i        (entry_ptw_req_o),
-    /*output logic [REQ_NUM-1:0]      */ .gnt_o         (entry_ptw_ready_i),
-    /*output logic                    */ .req_o         (ptw_req_valid_o),
-    /*output DATA_TYPE                */ .data_o        (ptw_req_o),
-    /*input  logic                    */ .gnt_i         (ptw_req_ready_i) 
+    .clk           (clk),
+    .rstn          (rstn),
+    .req_i         (entry_ptw_valid_o),
+    .req_prior_i   ({TRANS_QUEUE_DEPTH{1'b0}}),
+    .data_i        (entry_ptw_req_o),
+    .gnt_o         (entry_ptw_ready_i),
+    .req_o         (ptw_req_valid_o),
+    .data_o        (ptw_req_o),
+    .gnt_i         (ptw_req_ready_i) 
     );
-//}}}
 
-//=== BAR_ENTRY UPDATE DEMUX {{{
+//=== BAR_ENTRY UPDATE DEMUX
 genvar bar;
 generate
     if(BUS_PROPERTY_BAR) begin: bar_gen
@@ -420,22 +400,22 @@ generate
         assign bar_pair_token_fifo_pop  = bar_pair_got;
     
         iommu_acd_bus_handler_sync_fifo #(
-        /*parameter  */ .FIFOTYPE       (0                      ), // = 0,    // 0:FF 1:RAM
-        /*parameter  */ .WIDTH          (BUS_INFLY_TOKEN_WIDTH  ), // = 128,
-        /*parameter  */ .DEPTH          (2*TRANS_QUEUE_DEPTH    ), // = 32,
-        /*parameter  */ .SPARE_PARA     (0                      )  // = 0
+        .FIFOTYPE       (0                      ), // = 0,    // 0:FF 1:RAM
+        .WIDTH          (BUS_INFLY_TOKEN_WIDTH  ), // = 128,
+        .DEPTH          (2*TRANS_QUEUE_DEPTH    ), // = 32,
+        .SPARE_PARA     (0                      )  // = 0
         ) U_bar_pair_token_fifo(
-        /*input  logic                          */  .clk                    (clk                        ),
-        /*input  logic                          */  .rstn                   (rstn                       ),
-        /*input  logic                          */  .push_i                 (bar_pair_token_fifo_push   ),
-        /*output logic                          */  .full_o                 (),
-        /*output logic                          */  .afull_o                (), // almost full
-        /*input  logic [WIDTH-1:0]              */  .wdata_i                (bar_pair_token_fifo_in     ),
-        /*input  logic                          */  .pop_i                  (bar_pair_token_fifo_pop    ),
-        /*output logic                          */  .empty_o                (),
-        /*output logic                          */  .aempty_o               (),
-        /*output logic [WIDTH-1:0]              */  .rdata_o                (bar_pair_token_fifo_out    ),
-        /*input  logic                          */  .spare_in               () 
+        .clk                    (clk                        ),
+        .rstn                   (rstn                       ),
+        .push_i                 (bar_pair_token_fifo_push   ),
+        .full_o                 (),
+        .afull_o                (), // almost full
+        .wdata_i                (bar_pair_token_fifo_in     ),
+        .pop_i                  (bar_pair_token_fifo_pop    ),
+        .empty_o                (),
+        .aempty_o               (),
+        .rdata_o                (bar_pair_token_fifo_out    ),
+        .spare_in               () 
         );
     
     
@@ -491,26 +471,26 @@ generate
             assign bar_entry_output_ready_i[bar]= bar_entry_output_ready_int & (bar_entry_rd_ptr==TRANS_QUEUE_IDX_WIDTH'(bar));
         
             iommu_acd_bus_handler_bar_queue_entry #(
-            /*parameter  */ .IDX_WIDTH              (TRANS_QUEUE_IDX_WIDTH      ), // = 8                             ,
-            /*parameter  */ .BUS_ADDR_WIDTH         (BUS_ADDR_WIDTH             ), // = 64                            ,
-            /*parameter  */ .BUS_ID_WIDTH           (BUS_ID_WIDTH               ), // = 8                             ,
-            /*parameter  */ .BUS_INFLY_TOKEN_WIDTH  (BUS_INFLY_TOKEN_WIDTH      ), // = 6                             ,
-            /*parameter type         */ .TQE_INFO_TYPE          (tqe_info_t                 )  // = iommu_acd_pkg::tqe_info_t     ,
+            .IDX_WIDTH              (TRANS_QUEUE_IDX_WIDTH      ), // = 8                             ,
+            .BUS_ADDR_WIDTH         (BUS_ADDR_WIDTH             ), // = 64                            ,
+            .BUS_ID_WIDTH           (BUS_ID_WIDTH               ), // = 8                             ,
+            .BUS_INFLY_TOKEN_WIDTH  (BUS_INFLY_TOKEN_WIDTH      ), // = 6                             ,
+            .TQE_INFO_TYPE          (tqe_info_t                 )  // = iommu_acd_pkg::tqe_info_t     ,
             ) U_bar_entry(
-            /*input  logic                                  */  .clk                        (clk                                    ),
-            /*input  logic                                  */  .rstn                       (rstn                                   ),
-            /*input  logic                                  */  .update_i                   (bar_entry_update_i                     [bar]),
-            /*input  TQE_INFO_TYPE                          */  .trans_info_i               (bar_entry_trans_info_i                 [bar]),
-            /*input  logic [BUS_INFLY_TOKEN_WIDTH-1:0]      */  .pair_token_i               (bar_entry_pair_token_i                 [bar]),
-            /*input  logic [IDX_VECTOR_WIDTH-1:0]           */  .qentry_valid_i             (bar_entry_qentry_valid_i               [bar]),
-            /*input  logic                                  */  .wbuf_dequeue_fifo_empty_i  (bar_entry_wbuf_dequeue_fifo_empty_i    [bar]),
-            /*output logic                                  */  .valid_o                    (bar_entry_valid_o                      [bar]),
-            /*output logic                                  */  .output_valid_o             (bar_entry_output_valid_o               [bar]),
-            /*input  logic                                  */  .output_ready_i             (bar_entry_output_ready_i               [bar]),
-            /*output TQE_INFO_TYPE                          */  .output_cont_o              (bar_entry_output_cont_o                [bar]),
-            /*output logic                                  */  .output_wait_o              (bar_entry_output_wait_o                [bar]),
-            /*output logic [BUS_INFLY_TOKEN_WIDTH-1:0]      */  .output_pair_token_o        (bar_entry_output_pair_token_o          [bar]),
-            /*input  logic                                  */  .spare_in                   (1'b0                                   )
+            .clk                        (clk                                    ),
+            .rstn                       (rstn                                   ),
+            .update_i                   (bar_entry_update_i                     [bar]),
+            .trans_info_i               (bar_entry_trans_info_i                 [bar]),
+            .pair_token_i               (bar_entry_pair_token_i                 [bar]),
+            .qentry_valid_i             (bar_entry_qentry_valid_i               [bar]),
+            .wbuf_dequeue_fifo_empty_i  (bar_entry_wbuf_dequeue_fifo_empty_i    [bar]),
+            .valid_o                    (bar_entry_valid_o                      [bar]),
+            .output_valid_o             (bar_entry_output_valid_o               [bar]),
+            .output_ready_i             (bar_entry_output_ready_i               [bar]),
+            .output_cont_o              (bar_entry_output_cont_o                [bar]),
+            .output_wait_o              (bar_entry_output_wait_o                [bar]),
+            .output_pair_token_o        (bar_entry_output_pair_token_o          [bar]),
+            .spare_in                   (1'b0                                   )
             );
         end
     end
@@ -553,9 +533,8 @@ generate
     end
 
 endgenerate
-//}}}
 
-//=== MRIF {{{
+//=== MRIF
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             mrif_barrier_axid_valid <= 1'b0;
@@ -601,12 +580,8 @@ endgenerate
             end
         end
     end
-//}}}
-
-//}}}
 
 endmodule
-//}}}
 
 
 

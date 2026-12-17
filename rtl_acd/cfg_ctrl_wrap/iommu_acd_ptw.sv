@@ -23,7 +23,7 @@ module iommu_acd_ptw #(
     parameter type          PTW_REQ_GRP_TYPE            = iommu_acd_pkg::ptw_req_grp_t,
     parameter               SPARE_PARAM                 = 0
 )(
-//==={{{ IO
+
     input  logic                                        clk,
     input  logic                                        rstn,
     // TLB_QUEUE                                        
@@ -46,9 +46,8 @@ module iommu_acd_ptw #(
     input  PTW_REQ_GRP_TYPE                             ptwreqinfo2_ptw_i,
     //                                                  
     input  logic                                        spare_in            
-//}}}
 );
-//=== Declare {{{
+//=== Declare
     logic [3:0]                                         ocnt;
     logic                                               fifo_push, fifo_pop;
     logic                                               fifo_full, fifo_empty;
@@ -73,12 +72,6 @@ module iommu_acd_ptw #(
     logic [4:0]                                         ack_s2perm;
     logic                                               ack_n;
     logic [63:12]                                       ack_pa;
-//    logic [15:0]                                        ack_s1avec;
-//    logic [15:0]                                        ack_s1dvec;
-//    logic [15:0]                                        ack_s2avec;
-//    logic [15:0]                                        ack_s2dvec;
-//    logic [31:0]                                        ack_s1pbmtvec;
-//    logic [31:0]                                        ack_s2pbmtvec;
     logic                                               ack_s1_d;
     logic                                               ack_s2_d;
     logic                                               ack_sade;
@@ -90,10 +83,9 @@ module iommu_acd_ptw #(
     logic [10:0]                                        ack_nid;
     //logic [55:9]                                        ack_mrif_addr;
     PTW_ACK_TYPE                                        ptw_ack;
-//}}}
 
-//=== MainCode {{{
-//=== out fifo {{{
+//=== MainCode
+//=== out fifo
     assign fifo_push= ptw_req_valid_i & ~fifo_full;
     assign ptw_req_ready_o = ~fifo_full;
     assign fifo_in  = ptw_req_i;
@@ -101,25 +93,24 @@ module iommu_acd_ptw #(
     assign fifo_pop = (msg_pvalid_o & msg_pready_i & ocnt=='d1);
 
     iommu_acd_bus_handler_sync_fifo #(
-    /*parameter */ .WIDTH          ($bits(PTW_REQ_TYPE)    ), // = 128,
-    /*parameter */ .DEPTH          (1                      ), // = 32,
-    /*parameter */ .SPARE_PARA     (0                      )  // = 0
+    .WIDTH          ($bits(PTW_REQ_TYPE)    ), // = 128,
+    .DEPTH          (1                      ), // = 32,
+    .SPARE_PARA     (0                      )  // = 0
     ) U_fifo(
-    /*input  logic                           */ .clk                    (clk                    ),
-    /*input  logic                           */ .rstn                   (rstn                   ),
-    /*input  logic                           */ .push_i                 (fifo_push              ),
-    /*output logic                           */ .full_o                 (fifo_full              ),
-    /*output logic                           */ .afull_o                (                       ), // almost full
-    /*input  logic [WIDTH-1:0]               */ .wdata_i                (fifo_in                ),
-    /*input  logic                           */ .pop_i                  (fifo_pop               ),
-    /*output logic                           */ .empty_o                (fifo_empty             ),
-    /*output logic                           */ .aempty_o               (                       ),
-    /*output logic [WIDTH-1:0]               */ .rdata_o                (fifo_out               ),
-    /*input  logic                           */ .spare_in               (1'b0                   ) 
+    .clk                    (clk                    ),
+    .rstn                   (rstn                   ),
+    .push_i                 (fifo_push              ),
+    .full_o                 (fifo_full              ),
+    .afull_o                (                       ), // almost full
+    .wdata_i                (fifo_in                ),
+    .pop_i                  (fifo_pop               ),
+    .empty_o                (fifo_empty             ),
+    .aempty_o               (                       ),
+    .rdata_o                (fifo_out               ),
+    .spare_in               (1'b0                   ) 
     );
-//}}}
 
-//=== PTW msg out {{{
+//=== PTW msg out
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             ocnt <= 'd0;
@@ -155,11 +146,6 @@ endgenerate
                                   ( fifo_out.is_translated & ~fifo_out.wr)                ? iommu_acd_pkg::FTTYP_TRANSLATED_READ_TRANSACTION :
                                   ( fifo_out.is_translated &  fifo_out.wr)                ? iommu_acd_pkg::FTTYP_TRANSLATED_WRITE_AMO_TRANSACTION : 
                                                                                             6'd0;
-    //assign msg_ptw_req.attr[0]  = ~fifo_out.wr;
-    //assign msg_ptw_req.attr[1]  =  fifo_out.wr;
-    //assign msg_ptw_req.attr[2]  = fifo_out.ext;
-    //assign msg_ptw_req.attr[3]  = fifo_out.priv;
-    //assign msg_ptw_req.attr[4]  = fifo_out.is_translated;
     assign msg_ptw_req.attr[6]  = fifo_out.priv;
     assign msg_ptw_req.attr[11:7]= 'd0;
 
@@ -169,9 +155,7 @@ endgenerate
 
     assign msg_plast_o  = (ocnt=='d1);
 
-//}}}
-
-//=== incnt {{{
+//=== incnt
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             incnt <= 'd0;
@@ -185,9 +169,8 @@ endgenerate
 
     assign msg_ready_o = 1'b1;
     assign ptw_ack_got = msg_valid_i & msg_ready_o & (incnt=='d4);
-//}}}
 
-//=== ptw_ack to tlb_queue {{{
+//=== ptw_ack to tlb_queue
     assign ack_idx      = msg_wdata_i[11:4];
     assign ack_opcode   = {1'b0, msg_wdata_i[13:12]};
     assign ack_s1size   = msg_wdata_i[15:14];
@@ -203,12 +186,6 @@ endgenerate
     assign ack_s2perm   = msg_wdata_i[10:6];
     assign ack_n        = msg_wdata_i[11];
     assign ack_pa       = msg_wdata_i[63:12];
-//    assign ack_s1avec   = msg_wdata_i[15:0];
-//    assign ack_s1dvec   = msg_wdata_i[31:16];
-//    assign ack_s2avec   = msg_wdata_i[47:32];
-//    assign ack_s2dvec   = msg_wdata_i[63:48];
-//    assign ack_s1pbmtvec= msg_wdata_i[31:0];
-//    assign ack_s2pbmtvec= msg_wdata_i[63:32];
     assign ack_s1_d     = msg_wdata_i[59];
     assign ack_s2_d     = msg_wdata_i[58];
     assign ack_sade     = msg_wdata_i[57];
@@ -269,12 +246,6 @@ endgenerate
                         ptw_ack.GPPN[61:56]<= ack_nid[10:5];
                     end
                 end
-//                else if(incnt=='d3) begin
-//                    ptw_ack.S1_PERM_D <= ack_s1dvec;
-//                    ptw_ack.S1_PERM_A <= ack_s1avec;
-//                    ptw_ack.S2_PERM_D <= ack_s2dvec;
-//                    ptw_ack.S2_PERM_A <= ack_s2avec;
-//                end
             end
         end
     end
@@ -291,9 +262,8 @@ endgenerate
         else
             ptw_ack_valid_o <= 1'b0;
     end
-//}}}
 
-//=== TOKEN CTRL {{{
+//=== TOKEN CTRL
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             token <= PTW_INFLY_NUM;
@@ -307,38 +277,10 @@ endgenerate
             endcase
         end
     end
-//}}}
 
-//=== ptw_req inf store and indexed out {{{
-// use ptwreqinfo from TLB_QUEUE, no local store anymore, 20241218
-//    iommu_acd_bus_handler_idx_fifo #( //{{{
-//    /*parameter */ .DEPTH          (PTW_INFLY_NUM          ), // = 32,
-//    /*parameter */ .WIDTH          ($bits(PTW_REQ_TYPE)    ), // = 64,
-//    /*parameter */ .IDX_WIDTH      (TLB_QIDX_WIDTH         ), // = 3,
-//    /*parameter */ .SPARE_PARA     (1'b0                   )  // = 0
-//    ) U_ptw_req(
-//    /*input  logic                          */  .clk                    (clk                    ),
-//    /*input  logic                          */  .rstn                   (rstn                   ),
-//    /*input  logic                          */  .push_i                 (fifo_pop               ),
-//    /*output logic                          */  .full_o                 (                       ),
-//    /*output logic                          */  .afull_o                (                       ),
-//    /*input  logic [WIDTH-1:0]              */  .wdata_i                (fifo_out               ),
-//    /*input  logic [IDX_WIDTH-1:0]          */  .widx_i                 (fifo_out.idx           ),
-//    /*input  logic                          */  .wlast_i                (1'b1                   ),
-//    /*input  logic                          */  .pop_i                  (ptw_ack_valid_o        ),
-//    /*output logic                          */  .empty_o                (                       ),
-//    /*output logic                          */  .aempty_o               (                       ),
-//    /*output logic [WIDTH-1:0]              */  .rdata_o                (ptw_req_o              ),
-//    /*input  logic [IDX_WIDTH-1:0]          */  .ridx_i                 (ptw_ack.idx            ),
-//    /*output logic [IDX_NUM-1:0]            */  .data_ready_o           (                       ),
-//    /*input  logic                          */  .spare_in               (1'b0                   ) 
-//    );
 always@(*) begin
     ptw_req_o = ptwreqinfo2_ptw_i.ptw_req[ptw_ack.idx[TLB_QIDX_WIDTH-1:0]];
 end
 
-//}}}
-
-//}}}
 
 endmodule

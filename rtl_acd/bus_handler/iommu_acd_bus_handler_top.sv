@@ -521,7 +521,7 @@ module iommu_acd_bus_handler_top #(
 );
 
 // HPM
-    iommu_acd_riscv_hpm_bus_handler #(
+    iommu_acd_hpm_bus_handler #(
     .TRANSLATE_REQ_TYPE         (TRANSLATE_REQ_TYPE         ) // = iommu_acd_pkg::TRANSLATE_REQ_TYPE
     ) U_riscv_hpm(
     .clk                        (clk                        ),

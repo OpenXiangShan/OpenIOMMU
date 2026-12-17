@@ -215,7 +215,7 @@ module iommu_atd_dtc_top #(
     assign ftlb_lookup_ack_ready_i      = mtlb_lookup_ack_valid_o ? 1'b0 : 1'b1;
 
 //    assign ftlb_mtlb_update_req_valid_i = mtlb_lookup_ack_valid_o & mtlb_lookup_ack_hit_o;
-    iommu_acd_mtlb_ready_mux U_mtlb_lookup_ack_demux(
+    acd_mtlb_ready_mux U_mtlb_lookup_ack_demux(
     /*input  logic                  */  .clk        (clk                        ),
     /*input  logic                  */  .rstn       (rstn                       ),
     /*input  logic                  */  .valid_i    (mtlb_lookup_ack_valid_o    ),

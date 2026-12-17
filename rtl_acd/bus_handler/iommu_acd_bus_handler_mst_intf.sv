@@ -193,7 +193,7 @@ generate
         assign mst_aw_regslice_in       = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[1]) ? q2m_axpayld_i :
                                                                                   w2m_awpayld_i;
 
-        iommu_acd_bus_handler_regslice #(
+        acd_reg_slice #(
             .PAYLD_WIDTH                ($bits(BUS_CH_AX_TYPE))
         ) U_mst_aw_regslice(
             .clk                        (clk),    // Clock
@@ -227,7 +227,7 @@ generate
                                                                                   (w2m_wvalid_i & (~w2m_fault_i));
         assign mst_w_regslice_in        = w2m_wpayld_i;
 
-        iommu_acd_bus_handler_regslice #(
+        acd_reg_slice #(
             .PAYLD_WIDTH                ($bits(BUS_CH_W_TYPE))
         ) U_mst_w_regslice(
             .clk                        (clk),    // Clock
@@ -258,7 +258,7 @@ generate
         assign mst_bready_o             = mst_b_regslice_in_ready;
         assign mst_b_regslice_in        = mst_bpayld_i;
 
-        iommu_acd_bus_handler_regslice #(
+        acd_reg_slice #(
             .PAYLD_WIDTH                ($bits(BUS_CH_B_TYPE))
         ) U_mst_b_regslice(
             .clk                        (clk),    // Clock
@@ -297,7 +297,7 @@ endgenerate
     assign aw_token_fifo_id_pop     = aw_token_fifo_out_fault   ? err_bpayld.bid  :  mst_b_regslice_out.bid;        // when current oldest fifo out is fault, AW.ID is given to slv_err, after B finish, slv_err use the this as AW.ID to pop
                                                                                                                     //    otherwise, use the BID input to pop
     assign aw_token_fifo_match_fault= (aw_token_fifo_id_out != aw_token_fifo_id_pop) & (aw_token_fifo_data_pop.fault==1'b1) & mst_b_regslice_out_valid;
-    iommu_acd_bus_handler_id_queue #(
+    acd_fifo_id_queue #(
         .ID_WIDTH                   (BUS_ID_WIDTH),
         .IDX_WIDTH                  (BUS_INFLY_TOKEN_WIDTH), //= 3,
         .DATA_WIDTH                 ($bits(aw_token_fifo_t)), //= 8,
@@ -360,7 +360,7 @@ generate
         assign mst_ar_regslice_in       = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[0]) ? q2m_axpayld_i :
                                                                                   r2m_arpayld_i ;
 
-        iommu_acd_bus_handler_regslice #(
+        acd_reg_slice #(
             .PAYLD_WIDTH     ($bits(BUS_CH_AX_TYPE))
         ) U_mst_ar_regslice(
             .clk         (clk),    // Clock
@@ -394,7 +394,7 @@ generate
         assign mst_rready_o             = mst_r_regslice_in_ready;
         assign mst_r_regslice_in        = mst_rpayld_i;
 
-        iommu_acd_bus_handler_regslice #(
+        acd_reg_slice #(
             .PAYLD_WIDTH                ($bits(BUS_CH_R_TYPE))
         ) U_mst_r_regslice(
             .clk                        (clk),    // Clock
@@ -437,7 +437,7 @@ endgenerate
     assign ar_token_fifo_match_fault= (ar_token_fifo_id_out != ar_token_fifo_id_pop) & (ar_token_fifo_data_pop.fault==1'b1) & mst_r_regslice_out_valid;     //     only POP with RLAST
     assign ar_token_fifo_match_mrif = (ar_token_fifo_id_out != ar_token_fifo_id_pop) & (ar_token_fifo_data_pop.mrif ==1'b1) & mst_r_regslice_out_valid;
 
-    iommu_acd_bus_handler_id_queue #(
+    acd_fifo_id_queue #(
         .ID_WIDTH                   (BUS_ID_WIDTH           ),
         .IDX_WIDTH                  (BUS_INFLY_TOKEN_WIDTH  ), //= 3,
         .DATA_WIDTH                 ($bits(ar_token_fifo_t) ), //= 8,
@@ -554,7 +554,7 @@ endgenerate
 //=== bar ===
 generate
     if(BUS_PROPERTY_BAR) begin: bar_gen
-        iommu_acd_mtlb_ready_mux #(
+        acd_mtlb_ready_mux #(
         .NUM                        (2          ) // = 2
         ) U_bar_dmux(
         .clk                        (clk            ),

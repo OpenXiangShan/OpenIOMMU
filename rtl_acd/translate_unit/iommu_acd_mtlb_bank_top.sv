@@ -284,7 +284,7 @@ generate
         assign inv_req_all_valid[ci] = inv_req_valid_i[ci] & ~inv_req_i[ci].bank_idx_val;
         assign inv_req_ded_valid[ci] = inv_req_valid_i[ci] &  inv_req_i[ci].bank_idx_val;
         assign inv_req_ready_o[ci]   = inv_req_all_valid[ci] ? inv_req_all_ready[ci] : (|bank_inv_req_ready_o_trs[ci]);
-        iommu_acd_mtlb_ready_mux #(
+        acd_mtlb_ready_mux #(
         .NUM    (BANK_NUM   ) // = 2
         ) u_inv_req_mux(
         .clk        (clk                        ),

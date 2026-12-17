@@ -115,7 +115,7 @@ generate
 endgenerate
 
 //=== update ack arbiter
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (0                      ),   //= 0,
     .REQ_NUM             (CABIN_NUM              ),   //= 2,
     .DATA_TYPE           (UPDATE_REQ_TYPE        ),   //= logic,

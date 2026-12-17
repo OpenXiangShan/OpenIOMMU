@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_acd_bus_handler_trans_arb #(
+module acd_trans_arb #(
     parameter   ARB_TYPE        = 0,
     parameter   REQ_NUM         = 2,
     parameter type          DATA_TYPE       = logic,
@@ -31,7 +31,7 @@ module iommu_acd_bus_handler_trans_arb #(
     output DATA_TYPE                        data_o,
     input  logic                            gnt_i
 );
-//=== Declare === {{{
+//=== Declare ===
 localparam LVL_DEPTH = $clog2(REQ_NUM);
 
 DATA_TYPE [REQ_NUM-2:0]                     data_nodes;
@@ -41,15 +41,13 @@ logic     [REQ_NUM-2:0]                     req_prior_nodes;
                                             
 logic     [REQ_NUM-1:0]                     gnt_q;
 logic     [REQ_NUM-1:0]                     rr_prior;
-//}}}
 
-//=== OUT ==={{{
+//=== OUT ===
 assign gnt_nodes[0] = gnt_i;
 assign req_o        = req_nodes[0];
 assign data_o       = data_nodes[0];
-//}}}
 
-//=== LOCK ==={{{
+//=== LOCK ===
 logic  lock_d, lock_q, accept;
 logic [REQ_NUM-1:0] req_q, req_d;
 logic [REQ_NUM-1:0] req_prior_q, req_prior_d;
@@ -77,9 +75,8 @@ always@(posedge clk or negedge rstn) begin
         req_prior_q <= req_prior_d;
     end
 end
-//}}}
 
-//=== RR {{{
+//=== RR
 generate
     if(ARB_TYPE==1) begin : rr_type_gen
         always@(posedge clk or negedge rstn) begin
@@ -99,9 +96,8 @@ generate
 endgenerate
 //assign rr_prior = ~gnt_q & req_q;
 assign rr_prior = ~gnt_q & req_d;
-//}}}
 
-//=== ARB TREE === {{{
+//=== ARB TREE ===
 //                      node[0]                                 level 0
 //                  Idx0=0,Idx1=1
 //    
@@ -169,7 +165,6 @@ generate
         end
     end
 endgenerate
-//}}}
 
     
 endmodule

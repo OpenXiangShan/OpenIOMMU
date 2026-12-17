@@ -189,7 +189,7 @@ assign msg_ready_o = 1'b1;  // no flow_ctrl in LINK-LEVEL, cause PROTOCOL-LEVEL 
     end
 
 //=== inv_req to tlb_cache arb
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE           (0                  ), // = 0,
     .REQ_NUM            (INV_INFLY_NUM      ), // = 2,
     .DATA_TYPE          (INVALID_REQ_TYPE   ), //         = logic,
@@ -227,7 +227,7 @@ assign msg_ready_o = 1'b1;  // no flow_ctrl in LINK-LEVEL, cause PROTOCOL-LEVEL 
             end
         end
 
-        iommu_acd_bus_handler_id_queue #(
+        acd_fifo_id_queue #(
         .ID_WIDTH           (INV_IDX_WIDTH          ),
         .IDX_WIDTH          (INV_IDX_WIDTH          ), //= 3,
         .DATA_WIDTH         (1 ), //= 8,
@@ -252,7 +252,7 @@ assign msg_ready_o = 1'b1;  // no flow_ctrl in LINK-LEVEL, cause PROTOCOL-LEVEL 
     assign inv_tlbcache_req_priority = {{(INV_INFLY_NUM-1){1'b0}}, 1'b1} << enqueue_fifo_id_out;
 
 //=== msg out arb
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE           (0                  ), // = 0,
     .REQ_NUM            (INV_INFLY_NUM      ), // = 2,
     .DATA_TYPE          (iommu_acd_pkg::MSG_INV_ACK_TYPE   ), //         = logic,

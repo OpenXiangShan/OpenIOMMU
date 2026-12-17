@@ -291,7 +291,7 @@ generate
         assign inv_req_all_valid[ci] = inv_req_valid_i[ci] & ~inv_req_i[ci].bank_idx_val;
         assign inv_req_ded_valid[ci] = inv_req_valid_i[ci] &  inv_req_i[ci].bank_idx_val;
         assign inv_req_ready_o[ci]   = inv_req_all_valid[ci] ? inv_req_all_ready[ci] : (|bank_inv_req_ready_o_trs[ci]);
-        iommu_acd_mtlb_ready_mux #(
+        acd_mtlb_ready_mux #(
         .NUM    (BANK_NUM   ) // = 2
         ) u_inv_req_mux(
         .clk        (clk                        ),
@@ -667,7 +667,7 @@ generate
             assign dram_rdata_err  [i] = 'd0;
         end
         else begin
-            iommu_acd_mtlb_ecc_enc #(
+            acd_mtlb_ecc_enc #(
             .DATA_WIDTH         ($bits(tram_wdata_o[0])    ), // = 128,
             .ECC_WIDTH          (TECC_WIDTH              ), // = 8,
             .SPARE_PARAM        (                       )  // = 0
@@ -677,7 +677,7 @@ generate
             .spare_in               (1'b0               )
             );
             
-            //iommu_acd_mtlb_ecc_enc #(
+            //acd_mtlb_ecc_enc #(
             ///*parameter */ .DATA_WIDTH         ($bits(iram_wdata_o[0])    ), // = 128,
             ///*parameter */ .ECC_WIDTH          (TECC_WIDTH              ), // = 8,
             ///*parameter */ .SPARE_PARAM        (                       )  // = 0
@@ -688,7 +688,7 @@ generate
             //);
             assign iram_wdata_ecc_o[i] = 'd0;
             
-            iommu_acd_mtlb_ecc_enc #(
+            acd_mtlb_ecc_enc #(
             .DATA_WIDTH         ($bits(dram_wdata_o[0])    ), // = 128,
             .ECC_WIDTH          (DECC_WIDTH              ), // = 8,
             .SPARE_PARAM        (                       )  // = 0
@@ -698,7 +698,7 @@ generate
             .spare_in               (1'b0               )
             );
             
-            iommu_acd_mtlb_ecc_dec #(
+            acd_mtlb_ecc_dec #(
             .DATA_WIDTH         ($bits(tram_rdata_i[0])    ), // = 128,
             .ECC_WIDTH          (TECC_WIDTH              ), // = 8,
             .SPARE_PARAM        (1'b0                   )  // = 0
@@ -710,7 +710,7 @@ generate
             .spare_in               (1'b0               )
             );
             
-            //iommu_acd_mtlb_ecc_dec #(
+            //acd_mtlb_ecc_dec #(
             ///*parameter */ .DATA_WIDTH         ($bits(iram_rdata_i[0])    ), // = 128,
             ///*parameter */ .ECC_WIDTH          (TECC_WIDTH              ), // = 8,
             ///*parameter */ .SPARE_PARAM        (1'b0                   )  // = 0
@@ -723,7 +723,7 @@ generate
             //);
             assign iram_rdata_err[i] = 'd0;
             
-            iommu_acd_mtlb_ecc_dec #(
+            acd_mtlb_ecc_dec #(
             .DATA_WIDTH         ($bits(dram_rdata_i[0])    ), // = 128,
             .ECC_WIDTH          (DECC_WIDTH              ), // = 8,
             .SPARE_PARAM        (1'b0                   )  // = 0
@@ -769,7 +769,7 @@ endgenerate
 
 //=== ARB inst
 //=== LKP arb
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE       (1                  ), // = 0,
     .REQ_NUM        (CABIN_LKP_NUM      ), // = 2,
     .DATA_TYPE      (BANK_LKP_REQ_TYPE  ), // = logic,
@@ -795,7 +795,7 @@ endgenerate
     assign arb_bank_req_unmux[2].upd    = 'd0;
     assign arb_bank_req_unmux[2].inv    = 'd0;
 //=== UPD arb
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE       (1                  ), // = 0,
     .REQ_NUM        (CABIN_UPD_NUM      ), // = 2,
     .DATA_TYPE      (BANK_UPD_REQ_TYPE  ), // = logic,
@@ -821,7 +821,7 @@ endgenerate
     assign arb_bank_req_unmux[0].upd    = arb_upd_req;
     assign arb_bank_req_unmux[0].inv    = 'd0;
 //=== INV arb
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE       (1                  ), // = 0,
     .REQ_NUM        (CABIN_INV_NUM      ), // = 2,
     .DATA_TYPE      (BANK_INV_REQ_TYPE  ), // = logic,
@@ -850,7 +850,7 @@ endgenerate
     assign arb_bank_req_valid_unmux[3]  = 'd0;
     assign arb_bank_req_unmux[3]        = 'd0;
 
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE       (0                  ), // = 0,
     .REQ_NUM        (4                  ), // = 2,
     .DATA_TYPE      (bank_req_t         ), // = logic,

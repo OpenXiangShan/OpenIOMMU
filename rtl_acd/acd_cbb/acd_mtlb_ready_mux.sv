@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_acd_mtlb_ready_mux #(
+module acd_mtlb_ready_mux #(
     parameter  NUM     = 2
 )(
     input  logic                    clk,

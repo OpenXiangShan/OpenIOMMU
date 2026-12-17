@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_acd_bus_handler_regslice #(
+module acd_reg_slice #(
     parameter   PAYLD_WIDTH     = 8
 )(
     input  logic                            clk,
@@ -27,15 +27,15 @@ module iommu_acd_bus_handler_regslice #(
     input  logic                            ready_dst,
     output logic [PAYLD_WIDTH-1:0]          payload_dst
 );
-//=== Declare {{{
+//=== Declare
     logic                                   store_sel, out_sel;
     logic [1:0]                             valid;
     logic [PAYLD_WIDTH-1:0]                 payload[1:0];
     logic [1:0]                             will_out;
     logic [1:0]                             will_store;
-//}}}
 
-//=== MainCode {{{
+
+//=== MainCode
     always@(posedge clk  or negedge rstn) begin
         if(~rstn)
             store_sel <= 1'b0;
@@ -110,6 +110,5 @@ module iommu_acd_bus_handler_regslice #(
     assign ready_src    = ~(&valid);
     assign valid_dst    = |valid;
     assign payload_dst  = payload[out_sel];
-//}}}
 
 endmodule

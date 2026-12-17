@@ -321,7 +321,7 @@ endgenerate
     assign bus_acc_arb_ready = (bar_output_wait & (BUS_PROPERTY_BAR!=0)) ? 1'b0 : qout_ready_i;
     assign qout_valid_o      = (bar_output_wait & (BUS_PROPERTY_BAR!=0)) ? 1'b0 : bus_acc_arb_valid;
 
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (TRANS_QUEUE_DEPTH          ),   //= 2,
     .DATA_TYPE           (tqe_info_t                 ),   //= logic,
@@ -347,7 +347,7 @@ endgenerate
     assign qout_mrif_o      = acc_arb_data_o.mrif   ;
 
 //=== PTW OUT ARB       // PTW req output arbiter
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (0),   //= 0,
     .REQ_NUM             (TRANS_QUEUE_DEPTH),   //= 2,
     .DATA_TYPE           (TRANSLATE_REQ_TYPE),   //= logic,
@@ -399,7 +399,7 @@ generate
         assign bar_pair_token_fifo_in   = s2q_token_i;
         assign bar_pair_token_fifo_pop  = bar_pair_got;
     
-        iommu_acd_bus_handler_sync_fifo #(
+        acd_sync_fifo #(
         .FIFOTYPE       (0                      ), // = 0,    // 0:FF 1:RAM
         .WIDTH          (BUS_INFLY_TOKEN_WIDTH  ), // = 128,
         .DEPTH          (2*TRANS_QUEUE_DEPTH    ), // = 32,

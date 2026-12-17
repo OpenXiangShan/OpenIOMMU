@@ -405,7 +405,7 @@ endgenerate
     assign refill_req_ready_o           = upd_cabin_in_arb_ready_mux[0];
     assign upd_cabin_in_arb_data_mux[0] = refill_req_i;
 
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE                       (0                          ), // = 0,
     .REQ_NUM                        (2                          ), // = 2,
     .DATA_TYPE                      (UPDATE_REQ_TYPE            ), // = logic,

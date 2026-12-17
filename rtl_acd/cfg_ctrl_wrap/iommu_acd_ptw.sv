@@ -92,7 +92,7 @@ module iommu_acd_ptw #(
 
     assign fifo_pop = (msg_pvalid_o & msg_pready_i & ocnt=='d1);
 
-    iommu_acd_bus_handler_sync_fifo #(
+    acd_sync_fifo #(
     .WIDTH          ($bits(PTW_REQ_TYPE)    ), // = 128,
     .DEPTH          (1                      ), // = 32,
     .SPARE_PARA     (0                      )  // = 0

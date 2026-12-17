@@ -191,7 +191,7 @@ module iommu_acd_tlb_queue #(
 
 //=== MainCode ==
 //=== ptw_req_arb
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (TLB_QUEUE_DEPTH            ),   //= 2,
     .DATA_TYPE           (PTW_REQ_TYPE               ),   //= logic,
@@ -212,7 +212,7 @@ module iommu_acd_tlb_queue #(
     assign dbg_entry_ptw_req_ready_i = dbgmux_ptw_req_ready_i[0];
     assign dbgmux_ptw_req_o[0]       = dbg_entry_ptw_req_o;
 
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (2                          ),   //= 2,
     .DATA_TYPE           (PTW_REQ_TYPE               ),   //= logic,
@@ -230,7 +230,7 @@ module iommu_acd_tlb_queue #(
     );
 
 //=== update_req_arb 
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (TLB_QUEUE_DEPTH            ),   //= 2,
     .DATA_TYPE           (UPDATE_REQ_TYPE            ),   //= logic,
@@ -248,7 +248,7 @@ module iommu_acd_tlb_queue #(
     );
 
 //=== lookup_req_arb 
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (TLB_QUEUE_DEPTH            ),   //= 2,
     .DATA_TYPE           (LOOKUP_REQ_TYPE            ),   //= logic,
@@ -269,7 +269,7 @@ module iommu_acd_tlb_queue #(
     assign dbg_entry_lookup_req_ready_i = dbgmux_lookup_req_ready_i[0];
     assign dbgmux_lookup_req_o[0]       = dbg_entry_lookup_req_o;
 
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (2                          ),   //= 2,
     .DATA_TYPE           (LOOKUP_REQ_TYPE            ),   //= logic,
@@ -287,7 +287,7 @@ module iommu_acd_tlb_queue #(
     );
 
 //=== fault_rpt_arb
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (TLB_QUEUE_DEPTH            ),   //= 2,
     .DATA_TYPE           (FAULT_RPT_TYPE             ),   //= logic,
@@ -305,7 +305,7 @@ module iommu_acd_tlb_queue #(
     );
 
 //=== translate_ack_arb
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (TLB_QUEUE_DEPTH            ),   //= 2,
     .DATA_TYPE           (TRANSLATE_ACK_TYPE         ),   //= logic,
@@ -344,7 +344,7 @@ generate
 endgenerate
 
 //=== invalid_req_arb
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (TLB_QUEUE_DEPTH            ),   //= 2,
     .DATA_TYPE           (INVALID_REQ_TYPE           ),   //= logic,
@@ -373,7 +373,7 @@ endgenerate
         end
     end
 
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (1                          ),   //= 0,
     .REQ_NUM             (TLB_QUEUE_DEPTH            ),   //= 2,
     .AXIVLDRDY           (1                          )    //= 1

@@ -104,7 +104,7 @@ module iommu_atd_inv_top #(
     assign cmd_fifo_empty_o         = ~(|entry_valid_o);
 
 //=== {{{ inv_req_out arb
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (1                              ),   //= 0,
     .REQ_NUM             (FIFO_DEPTH                     ),   //= 2,
     .DATA_TYPE           (INVALID_REQ_TYPE               ),   //= logic,
@@ -122,7 +122,7 @@ module iommu_atd_inv_top #(
     );
 
 //=== {{{ inv_req out 1to4 demux    
-    iommu_acd_mtlb_ready_mux #(
+    acd_mtlb_ready_mux #(
     .NUM    (4              )  // = 2
     ) U_inv_req_out(
     .clk            (clk                            ),

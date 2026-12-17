@@ -141,7 +141,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     assign c2t_tdest_o = c2t_a4s_dest.c2t_tdest_o;
     assign c2t_tuser_o = c2t_a4s_dest.c2t_tuser_o;
     
-    iommu_acd_bus_handler_regslice #(
+    acd_reg_slice #(
     .PAYLD_WIDTH                ($bits(c2t_a4s_dest)        )  // = 8
     ) U_c2t_regslice(
     .clk                        (clk                        ),
@@ -222,7 +222,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     assign t2c_a4s_src.t2c_tdest_i = t2c_tdest_i;
     assign t2c_a4s_src.t2c_tuser_i = t2c_tuser_i;
     
-    iommu_acd_bus_handler_regslice #(
+    acd_reg_slice #(
     .PAYLD_WIDTH                ($bits(t2c_a4s_dest)        )  // = 8
     ) U_t2c_regslice(
     .clk                        (clk                        ),

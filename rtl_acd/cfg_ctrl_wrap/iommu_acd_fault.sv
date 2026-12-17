@@ -59,7 +59,7 @@ module iommu_acd_fault import iommu_acd_pkg::*; #(
 
     assign fifo_pop = (msg_fvalid_o & msg_fready_i & ocnt=='d4);
 
-    iommu_acd_bus_handler_sync_fifo #(
+    acd_sync_fifo #(
     .WIDTH          ($bits(FAULT_RPT_TYPE)  ), // = 128,
     .DEPTH          (FAULT_INFLY_NUM        ), // = 32,
     .SPARE_PARA     (0                      )  // = 0

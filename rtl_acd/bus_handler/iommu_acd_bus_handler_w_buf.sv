@@ -108,7 +108,7 @@ module iommu_acd_bus_handler_w_buf import iommu_acd_pkg::*; #(
     assign enqueue_token_fifo_push   = s2q_valid_i & s2q_ready_i & s2q_wr_i & (~s2q_bar_i[0]);
     assign enqueue_token_fifo_pop    = s2w_wvalid_i & s2w_wready_o & s2w_wpayld_i.wlast;
 
-    iommu_acd_bus_handler_sync_fifo #(
+    acd_sync_fifo #(
     .WIDTH (ENQUEUE_FIFO_DATA_WIDTH  ), //            = 128,
     .DEPTH (BUS_INFLY_TOKEN_NUM        )  //            = 32,
     ) U_enqueue_token_fifo(
@@ -165,7 +165,7 @@ generate
     end
 endgenerate
 
-    iommu_acd_bus_handler_idx_fifo #(
+    acd_idx_fifo #(
     .FIFOTYPE           (1'b1                       ),
     .DEPTH              (WFIFO_DEPTH                ), //= 32,
     .WIDTH              (WFIFO_DATA_WIDTH           ), //= 64,
@@ -230,7 +230,7 @@ generate
         assign dequeue_token_fifo_pop   = w2m_wvalid_o & w2m_wready_i & wfifo_rdata_last;
     end
 endgenerate
-    iommu_acd_bus_handler_sync_fifo #(
+    acd_sync_fifo #(
     .WIDTH  (DEQUEUE_FIFO_DATA_WIDTH    ), //            = 128,
     .DEPTH  (DEQUEUE_FIFO_DEPTH         )  //            = 32,
     ) U_dequeue_token_fifo(

@@ -139,7 +139,7 @@ generate
     end
 endgenerate
 
-    iommu_acd_bus_handler_trans_arb #(
+    acd_trans_arb #(
     .ARB_TYPE            (0                      ),   //= 0,
     .REQ_NUM             (CABIN_NUM              ),   //= 2,
     .DATA_TYPE           (lkp_ack_out_t          ),   //= logic,

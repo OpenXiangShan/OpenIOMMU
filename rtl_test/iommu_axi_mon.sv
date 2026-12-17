@@ -411,7 +411,7 @@ assign slv_aw_ram_din.qos_i                 = slv_awqos_i               ;
 assign slv_aw_ram_din.timer                 = timer                     ;
 assign slv_aw_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d1 & paddr_i[11:0]>='h100;
 logic  [15:0] slv_aw_ram_addrb_raw;
-assign slv_aw_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
+assign slv_aw_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign slv_aw_ram_addrb = slv_aw_ram_addrb_raw[AWRAM_IDX_WIDTH-1:0];
     sram_acd_2p64x206 #(
     .AWIDTH             (AWRAM_IDX_WIDTH        ), // = 6,
@@ -483,7 +483,7 @@ assign mst_aw_ram_din.qos_i                 = mst_awqos_i                       
 assign mst_aw_ram_din.timer                 = timer                             ;
 assign mst_aw_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d11 & paddr_i[11:0]>='h100;
 logic [15:0] mst_aw_ram_addrb_raw;
-assign mst_aw_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
+assign mst_aw_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign mst_aw_ram_addrb = mst_aw_ram_addrb_raw[AWRAM_IDX_WIDTH-1:0];
     sram_acd_2p64x206 #(
     .AWIDTH             (AWRAM_IDX_WIDTH        ), // = 6,
@@ -503,8 +503,8 @@ logic slv_ar_ram_wr;
 logic slv_ar_ram_rd;
 awr_t slv_ar_ram_din;
 awr_t slv_ar_ram_dout;
-logic [AWRAM_IDX_WIDTH  :0] slv_ar_ram_addra;
-logic [AWRAM_IDX_WIDTH-1:0] slv_ar_ram_addrb;
+logic [ARRAM_IDX_WIDTH  :0] slv_ar_ram_addra;
+logic [ARRAM_IDX_WIDTH-1:0] slv_ar_ram_addrb;
 
 logic slv_ar_ram_wr_enable;
 always@(posedge clk or negedge rstn) begin
@@ -522,7 +522,7 @@ always@(posedge clk or negedge rstn) begin
         slv_ar_ram_wr_enable <= 'd1;
 end
 
-assign slv_ar_ram_wr = enable & slv_arvalid_i & slv_arready_i & (slv_ar_ram_addra < 2**AWRAM_IDX_WIDTH) &
+assign slv_ar_ram_wr = enable & slv_arvalid_i & slv_arready_i & (slv_ar_ram_addra < 2**ARRAM_IDX_WIDTH) &
                         (slv_ar_ram_wr_enable | (
                                                     ((mode=='d6) & (slv_arvalid_i & slv_arready_i & slv_araddr_i[31:0]==mode_value1)) |
                                                     ((mode=='d1) & (slv_arvalid_i & slv_arready_i & slv_ar_cnt  ==mode_value1)) |
@@ -555,7 +555,7 @@ assign slv_ar_ram_din.qos_i                 = slv_arqos_i                   ;
 assign slv_ar_ram_din.timer                 = timer                         ;
 assign slv_ar_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d2 & paddr_i[11:0]>=12'h100;
 logic [15:0] slv_ar_ram_addrb_raw;
-assign slv_ar_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
+assign slv_ar_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign slv_ar_ram_addrb = slv_ar_ram_addrb_raw[ARRAM_IDX_WIDTH-1:0];
     sram_acd_2p64x206 #(
     .AWIDTH             (ARRAM_IDX_WIDTH        ), // = 6,
@@ -573,8 +573,8 @@ logic mst_ar_ram_wr;
 logic mst_ar_ram_rd;
 awr_t mst_ar_ram_din;
 awr_t mst_ar_ram_dout;
-logic [AWRAM_IDX_WIDTH  :0] mst_ar_ram_addra;
-logic [AWRAM_IDX_WIDTH-1:0] mst_ar_ram_addrb;
+logic [ARRAM_IDX_WIDTH  :0] mst_ar_ram_addra;
+logic [ARRAM_IDX_WIDTH-1:0] mst_ar_ram_addrb;
 
 logic mst_ar_ram_wr_enable;
 always@(posedge clk or negedge rstn) begin
@@ -592,7 +592,7 @@ always@(posedge clk or negedge rstn) begin
         mst_ar_ram_wr_enable <= 'd1;
 end
 
-assign mst_ar_ram_wr = enable & mst_arvalid_i & mst_arready_i & (mst_ar_ram_addra < 2**AWRAM_IDX_WIDTH) &
+assign mst_ar_ram_wr = enable & mst_arvalid_i & mst_arready_i & (mst_ar_ram_addra < 2**ARRAM_IDX_WIDTH) &
                         (mst_ar_ram_wr_enable | (
                                                     ((mode=='d6) & (slv_arvalid_i & slv_arready_i & slv_araddr_i[31:0]==mode_value1)) |
                                                     ((mode=='d1) & (mst_arvalid_i & mst_arready_i & mst_ar_cnt  ==mode_value1)) |
@@ -625,7 +625,7 @@ assign mst_ar_ram_din.qos_i                 = mst_arqos_i                       
 assign mst_ar_ram_din.timer                 = timer                             ;
 assign mst_ar_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d12 & paddr_i[11:0]>=12'h100;
 logic [15:0] mst_ar_ram_addrb_raw;
-assign mst_ar_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
+assign mst_ar_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign mst_ar_ram_addrb = mst_ar_ram_addrb_raw[ARRAM_IDX_WIDTH-1:0];
     sram_acd_2p64x206 #(
     .AWIDTH             (ARRAM_IDX_WIDTH        ), // = 6,
@@ -687,7 +687,7 @@ assign slv_w_ram_din.wuser_i    = slv_wuser_i;
 assign slv_w_ram_din.timer      = timer     ;
 assign slv_w_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d3 & paddr_i[11:0]>=12'h100;
 logic [15:0] slv_w_ram_addrb_raw;
-assign slv_w_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
+assign slv_w_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign slv_w_ram_addrb = slv_w_ram_addrb_raw[WRAM_IDX_WIDTH-1:0];
     sram_acd_2p256x361 #(
     .AWIDTH             (WRAM_IDX_WIDTH        ), // = 16,
@@ -747,7 +747,7 @@ assign mst_w_ram_din.wuser_i    = mst_wuser_i;
 assign mst_w_ram_din.timer      = timer;
 assign mst_w_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d13 & paddr_i[11:0]>=12'h100;
 logic [15:0] mst_w_ram_addrb_raw;
-assign mst_w_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
+assign mst_w_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign mst_w_ram_addrb = mst_w_ram_addrb_raw[WRAM_IDX_WIDTH-1:0];
     sram_acd_2p256x361 #(
     .AWIDTH             (WRAM_IDX_WIDTH        ), // = 16,
@@ -808,7 +808,7 @@ assign slv_b_ram_din.buser_i    = slv_buser_i    ;
 assign slv_b_ram_din.timer      = timer;
 assign slv_b_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d4 & paddr_i[11:0]>=12'h100;
 logic [15:0] slv_b_ram_addrb_raw;
-assign slv_b_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
+assign slv_b_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign slv_b_ram_addrb = slv_b_ram_addrb_raw[BRAM_IDX_WIDTH-1:0];
     sram_acd_2p64x85 #(
     .AWIDTH             (BRAM_IDX_WIDTH        ), // = 6,
@@ -867,7 +867,7 @@ assign mst_b_ram_din.buser_i    = mst_buser_i    ;
 assign mst_b_ram_din.timer      = timer;
 assign mst_b_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d14 & paddr_i[11:0]>=12'h100;
 logic [15:0] mst_b_ram_addrb_raw;
-assign mst_b_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
+assign mst_b_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign mst_b_ram_addrb = mst_b_ram_addrb_raw[BRAM_IDX_WIDTH-1:0];
     sram_acd_2p64x85 #(
     .AWIDTH                         (BRAM_IDX_WIDTH        ), // = 6,
@@ -930,7 +930,7 @@ assign slv_r_ram_din.ruser_i    = slv_ruser_i    ;
 assign slv_r_ram_din.timer      = timer;
 assign slv_r_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d5 & paddr_i[11:0]>=12'h100;
 logic [15:0] slv_r_ram_addrb_raw;
-assign slv_r_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
+assign slv_r_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign slv_r_ram_addrb = slv_r_ram_addrb_raw[RRAM_IDX_WIDTH-1:0];
     sram_acd_2p256x342 #(
     .AWIDTH                         (RRAM_IDX_WIDTH        ), // = 16,
@@ -991,7 +991,7 @@ assign mst_r_ram_din.ruser_i    = mst_ruser_i    ;
 assign mst_r_ram_din.timer      = timer;
 assign mst_r_ram_rd    = psel_i & ~pwrite_i & rd_sel=='d15 & paddr_i[11:0]>=12'h100;
 logic [15:0] mst_r_ram_addrb_raw;
-assign mst_r_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-'h100} >> 2;
+assign mst_r_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign mst_r_ram_addrb = mst_r_ram_addrb_raw[RRAM_IDX_WIDTH-1:0];
     sram_acd_2p256x342 #(
     .AWIDTH                         (RRAM_IDX_WIDTH        ), // = 16,

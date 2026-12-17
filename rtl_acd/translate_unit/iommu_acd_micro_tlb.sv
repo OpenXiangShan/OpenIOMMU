@@ -158,7 +158,7 @@ module iommu_acd_micro_tlb #(
 genvar ss;
 generate
     for(ss=0; ss<MICRO_TLB_DEPTH; ss++) begin : entry_updte_gen
-        iommu_acd_micro_tlb_entry_update_wrap #(
+        iommu_acd_micro_tlb_entry_update #(
         .UPDATE_REQ_TYPE    (UPDATE_REQ_TYPE    ), // = logic,
         .TAG_TYPE           (microtlb_tag_t     ), // = logic,
         .CONTENT_TYPE       (microtlb_content_t ), // = logic,

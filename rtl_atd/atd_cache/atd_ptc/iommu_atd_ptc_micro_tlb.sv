@@ -238,7 +238,7 @@ assign entry_update_req_hit_o_lvl_masked = entry_update_req_hit_o;
 genvar ss;
 generate
     for(ss=0; ss<MICRO_TLB_DEPTH; ss++) begin : entry_updte_gen
-        iommu_atd_ptc_micro_tlb_entry_update_wrap #(
+        iommu_atd_ptc_micro_tlb_entry_update #(
         .CACHE_TYPE         (CACHE_TYPE             ), // = 0, 0:DDTC, 1:PDTC
         .UPDATE_REQ_TYPE    (UPDATE_REQ_TYPE        ), // = logic,
         .TAG_TYPE           (MICROTLB_TAG_TYPE      ), // = logic,

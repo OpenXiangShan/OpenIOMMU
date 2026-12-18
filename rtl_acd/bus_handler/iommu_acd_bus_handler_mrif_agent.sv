@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
-module iommu_acd_bus_handler_mrif_agent #(
+module iommu_acd_bus_handler_mrif_agent #(//{{{
     parameter   BUS_INFLY_TOKEN_WIDTH   = 6,
     parameter   BUS_INFLY_TOKEN_NUM     = 2**BUS_INFLY_TOKEN_WIDTH,
     parameter   BUS_ID_WIDTH            = 8,
@@ -27,7 +27,7 @@ module iommu_acd_bus_handler_mrif_agent #(
     parameter type          BUS_CH_B_TYPE           = iommu_acd_pkg::ch_b_t,
     parameter   SPARE_PARAM             = 0
 )(
-
+//{{{IO
     input  logic                                    clk             ,
     input  logic                                    rstn            ,
     // TRANS_QUEUE
@@ -85,8 +85,9 @@ module iommu_acd_bus_handler_mrif_agent #(
     output logic                                    m2b_mrif_o      ,
     //
     input  logic                                    spare_in        
+//}}}
 );
-//=== Declare === 
+//=== Declare === {{{
     logic                                   mrif_ar_address_invalid, mrif_ar_container_size_invalid;
     logic [BUS_SIZE_WIDTH+8+1-1:0]          mrif_ar_container_size;
     logic [BUS_SIZE_WIDTH+8+1-1:0]          mrif_ar_burst_length;
@@ -186,8 +187,10 @@ module iommu_acd_bus_handler_mrif_agent #(
     logic [1:0]                             w2m_mux_start_arb;
     logic                                   w2m_mux_mrif_ongoing, w2m_mux_bypp_ongoing, w2m_mux_nmsi_ongoing, w2m_mux_any_ongoing;
 
-//=== Main Code ===
-//R MRIF
+//}}}
+
+//=== Main Code === {{{
+//R MRIF {{{
     assign mrif_ar_address_invalid          = (r2m_arpayld_i.axaddr[1:0]!=2'b00);
     assign mrif_ar_burst_length             = {(BUS_SIZE_WIDTH+1)'(0), r2m_arpayld_i.axlen} + 1'b1;
     assign mrif_ar_container_size           = mrif_ar_burst_length << r2m_arpayld_i.axsize;
@@ -199,9 +202,9 @@ module iommu_acd_bus_handler_mrif_agent #(
     assign r2m_token_o  = r2m_token_i;
     assign r2m_fault_o  = r2m_fault_i | (r2m_mrif_i & (mrif_ar_address_invalid | mrif_ar_container_size_invalid));
     assign r2m_mrif_o   = r2m_fault_o ? 1'b0 : r2m_mrif_i;
+//}}}
 
-
-//W MRIF
+//W MRIF {{{
 //                __    __    __    __    __    __    __    __    __    __    __    __    __    __
 // clk          _|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |__|  |_
 //                                                                                                  
@@ -226,7 +229,7 @@ module iommu_acd_bus_handler_mrif_agent #(
 //
 // AW & W from W_BUF always following waveform above
 
-// AW&W DEMUX
+// AW&W DEMUX {{{
 
     assign bypp_w2m_awvalid_i   = (w2m_fault_i | ~w2m_mrif_i) ? w2m_awvalid_i : 'd0;
     assign bypp_w2m_awready_o   = bypp_w2m_awready_i;
@@ -258,8 +261,9 @@ module iommu_acd_bus_handler_mrif_agent #(
 
     assign w2m_awready_o        = (w2m_fault_i | ~w2m_mrif_i) ? bypp_w2m_awready_o : mrif_w2m_awready_o;
     assign w2m_wready_o         = (w2m_fault_i | ~w2m_mrif_i) ? bypp_w2m_wready_o  : mrif_w2m_wready_o;
+//}}}
 
-// MRIF
+// MRIF {{{
     // store the AW&W info, only 1 outstanding bynow, use FIFO if more unstranding supported
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
@@ -300,7 +304,7 @@ module iommu_acd_bus_handler_mrif_agent #(
     // means all WDATA in sigle one transfer in MRIF_transaction
     assign mrif_aw_container_size_invalid   = (mrif_aw_container_size != (BUS_SIZE_WIDTH+8+1)'(4)) | mrif_awpayld.axlen!='d0 | mrif_awpayld.axsize!='d2;
 
-generate // mrif_interrupt_id
+generate // mrif_interrupt_id {{{
     if(BUS_DATA_WIDTH==32) begin: wdata32_intid_gen
         assign mrif_interrupt_id = mrif_wpayld.wdata;
     end
@@ -404,7 +408,7 @@ generate // mrif_interrupt_id
     else begin: illegal_intid_gen
         assign mrif_interrupt_id = mrif_wpayld.wdata;
     end
-endgenerate
+endgenerate//}}}
 
     assign mrif_interrupt_id_invalid= (mrif_interrupt_id[31:11]!='d0);
     assign mrif_interrupt_id_row_idx= mrif_interrupt_id[10:6];
@@ -439,7 +443,7 @@ endgenerate
         end
     end
 
-generate // mrif_wdata/wstrb
+generate // mrif_wdata/wstrb{{{
     if(BUS_DATA_WIDTH==32) begin: wdata32_mrifout_gen
         assign mrif_wdata_final = mrif_interrupt_id_bits;
         assign mrif_wstrb_final = 4'b1111;
@@ -506,7 +510,7 @@ generate // mrif_wdata/wstrb
         assign mrif_wdata_final = 'd0;
         assign mrif_wstrb_final = 'd0;
     end
-endgenerate
+endgenerate //}}}
 
     assign mrif_w2m_awpayld_o.axid      = mrif_awpayld.axid    ;
     assign mrif_w2m_awpayld_o.axaddr    = {mrif_awpayld.axaddr[BUS_ADDR_WIDTH-1:9], mrif_interrupt_id_row_idx, 1'b0,  mrif_interrupt_id_col_idx[5], 2'b00};//mrif_awpayld.axaddr  ;
@@ -534,8 +538,9 @@ endgenerate
     assign mrif_w2m_token_o             = mrif_token;
     assign mrif_w2m_fault_o             = mrif_aw_container_size_invalid | mrif_interrupt_id_invalid;
     assign mrif_w2m_mrif_o              = mrif_w2m_fault_o ? 1'b0 : 1'b1;
+//}}}
 
-// B DEMUX
+// B DEMUX {{{
     assign bypp_m2b_bvalid_i    = (~m2b_mrif_i | m2b_bpayld_i.bresp!='d0) ? m2b_bvalid_i : 'd0;
     assign bypp_m2b_bready_o    = m2b_bready_i;
     assign bypp_m2b_bpayld_i    = (~m2b_mrif_i | m2b_bpayld_i.bresp!='d0) ? m2b_bpayld_i : 'd0;
@@ -554,8 +559,9 @@ endgenerate
     assign mrif_m2b_bpayld_i    = (m2b_mrif_i  & m2b_bpayld_i.bresp=='d0) ? m2b_bpayld_i : 'd0;
     assign mrif_m2b_token_i     = (m2b_mrif_i  & m2b_bpayld_i.bresp=='d0) ? m2b_token_i  : 'd0;
     assign mrif_m2b_mrif_i      = 1'b1;
+//}}}
 
-// NMSI
+// NMSI {{{
     // store the NMSI info, only 1 outstanding bynow, use FIFO if more unstranding supporte
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
@@ -630,8 +636,9 @@ endgenerate
 
     assign nmsi_w2m_fault_o = 1'b0;
     assign nmsi_w2m_mrif_o  = 1'b0;
+//}}}
 
-// AW&W 3TO1 MUX
+// AW&W 3TO1 MUX {{{
     assign bypp_w2m_awready_i   = (w2m_mux_sel == 2'b01) ? w2m_awready_i : 1'b0;
     assign bypp_w2m_wready_i    = (w2m_mux_sel == 2'b01) ? w2m_wready_i  : 1'b0;
     assign mrif_w2m_awready_i   = (w2m_mux_sel == 2'b10) ? w2m_awready_i : 1'b0;
@@ -702,8 +709,9 @@ endgenerate
                 w2m_mux_nmsi_ongoing <= 1'b1;
         end
     end
+//}}}
 
-// done_o
+// done_o {{{
     always@(posedge clk or negedge rstn) begin
         if(!rstn)
             mrif_done_o <= 1'b0;
@@ -717,10 +725,15 @@ endgenerate
                 mrif_done_o <= 1'b0;
         end 
     end
+//}}}
+
+//}}}
+
+//}}}
 
 `ifdef IOMMU_ACD_SIMULATION_ASSERT
     assert property (@(negedge clk) $onehot({w2m_mux_bypp_ongoing, w2m_mux_mrif_ongoing, w2m_mux_nmsi_ongoing}))
     else $error("Violation: Only one w2m ongoing at a time");
 `endif
 
-endmodule
+endmodule//}}}

@@ -281,9 +281,9 @@ endgenerate
 
 //=== AW token fifo === store AW INFO:{MRIF, LOOP, IDUNQ, TOKEN, FAULT}&ID with the original sequence in the aw_token_fifo, pop with B, the B is seleced with FAULT info
     assign aw_token_fifo_push       = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[1]) ? bar_out_ready[1] :
-                                      w2m_wvalid_i                          ? (w2m_wready_o & w2m_wpayld_i.wlast) : 
-                                                                              1'b0; 
-    // push AW. {MRIF,LOOP,IDUNQ,TOKEN,FAULT} when w2m input handshake 
+                                      w2m_wvalid_i                          ? (w2m_wready_o & w2m_wpayld_i.wlast) :
+                                                                              1'b0;
+    // push AW. {MRIF,LOOP,IDUNQ,TOKEN,FAULT} when w2m input handshake
     assign aw_token_fifo_in         = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[1]) ? {1'b0,        q2m_axpayld_i.axloop,    q2m_axpayld_i.axidunq,  {q2m_wr_i ? q2m_token_i : q2m_pair_token_i}, 1'b0       } :
                                                                               {w2m_mrif_i,  w2m_awpayld_i.axloop,    w2m_awpayld_i.axidunq,  w2m_token_i,                                 w2m_fault_i} ;
     assign aw_token_fifo_id_in      = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[1]) ? q2m_axpayld_i.axid :
@@ -316,7 +316,7 @@ endgenerate
         .rempty                     (aw_token_fifo_empty   ),
         .ido                        (aw_token_fifo_id_out  ),
         .datao                      (aw_token_fifo_out     ),
-        .spare_in                   (1'b0                  ) 
+        .spare_in                   (1'b0                  )
     );
 
     assign err_awvalid          = (aw_token_fifo_out_fault | aw_token_fifo_match_fault) & (~aw_token_fifo_empty);                                                                         // oldest AW is fault, call slv_err
@@ -456,7 +456,7 @@ endgenerate
         .rempty                     (ar_token_fifo_empty   ),
         .ido                        (ar_token_fifo_id_out  ),
         .datao                      (ar_token_fifo_out     ),
-        .spare_in                   (1'b0                  ) 
+        .spare_in                   (1'b0                  )
     );
 
     assign err_arvalid          = (ar_token_fifo_out_fault  | ar_token_fifo_out_mrif | ar_token_fifo_match_fault | ar_token_fifo_match_mrif) & (~ar_token_fifo_empty);     // oldest AR is fault, or mrif, call slv_err
@@ -503,7 +503,7 @@ endgenerate
     .BUS_CH_B_TYPE                  (BUS_CH_B_TYPE          ), // = iommu_acd_pkg::ch_b_t,
     .BUS_CH_R_TYPE                  (BUS_CH_R_TYPE          ), // = iommu_acd_pkg::ch_r_t,
     .SPARE_PARAM                    (0)  // = 0
-    ) U_slv_err(        
+    ) U_slv_err(
     .clk                            (clk                    ),
     .rstn                           (rstn                   ),
     .slv_awvalid_i                  (err_awvalid            ),   // AW valid input, should be align with corresponding W valid, guranteed by outside driver
@@ -530,7 +530,7 @@ endgenerate
     .spare_in                       (1'b0                   )
     );
 
-//=== arb === 
+//=== arb ===
 //=== AW
     assign w2m_awready_o= ((BUS_PROPERTY_BAR!=0) & bar_out_valid[0]) ? 1'b0 :
                           w2m_fault_i                           ? 1'b1 : mst_aw_regslice_in_ready; // if w2m input is fault, just push {USER, TOKEN, FAULT}&ID to aw_token_fifo, no need wait regslice READY

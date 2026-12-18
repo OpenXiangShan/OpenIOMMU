@@ -53,25 +53,25 @@ module iommu_atd_ptc_mtlb_bank_top #(
 // IO
     input  logic                                                                clk,
     input  logic                                                                rstn,
-    // LOOKUP INPUT                                                             
+    // LOOKUP INPUT
     input  logic [CABIN_LKP_NUM-1:0]                                            lkp_req_valid_i,
     output logic [CABIN_LKP_NUM-1:0]                                            lkp_req_ready_o,
     input  BANK_LKP_REQ_TYPE [CABIN_LKP_NUM-1:0]                                lkp_req_i,
-    // UPDATE INPUT                                                             
+    // UPDATE INPUT
     input  logic [CABIN_UPD_NUM-1:0]                                            upd_req_valid_i,
     output logic [CABIN_UPD_NUM-1:0]                                            upd_req_ready_o,
     input  BANK_UPD_REQ_TYPE [CABIN_UPD_NUM-1:0]                                upd_req_i,
-    // INV INPUT                                                                
+    // INV INPUT
     input  logic [CABIN_INV_NUM-1:0]                                            inv_req_valid_i,
     output logic [CABIN_INV_NUM-1:0]                                            inv_req_ready_o,
     input  BANK_INV_REQ_TYPE [CABIN_INV_NUM-1:0]                                inv_req_i,
-    // LOOKUP ACK                                                               
+    // LOOKUP ACK
     output logic [CABIN_LKP_NUM-1:0]                                            lkp_ack_valid_o,
     output BANK_LKP_ACK_TYPE [CABIN_LKP_NUM-1:0]                                lkp_ack_o,
-    // UPDATE ACK                                                               
+    // UPDATE ACK
     output logic [CABIN_UPD_NUM-1:0]                                            upd_ack_valid_o,
     output BANK_UPD_ACK_TYPE [CABIN_UPD_NUM-1:0]                                upd_ack_o,
-    // INVALID ACK                                                              
+    // INVALID ACK
     output logic [CABIN_INV_NUM-1:0]                                            inv_ack_valid_o,
     output BANK_INV_ACK_TYPE [CABIN_INV_NUM-1:0]                                inv_ack_o,
     // RAM
@@ -95,12 +95,12 @@ module iommu_atd_ptc_mtlb_bank_top #(
     output logic [BANK_NUM-1:0] [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]     dram_addr_o,
     output logic [BANK_NUM-1:0] [BANK_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]         dram_wdata_o,
     input  logic [BANK_NUM-1:0] [BANK_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]         dram_rdata_i,
-    // CFG                                                                      
+    // CFG
     input  logic                                                                csr_fctl_gxl_i,
     input  logic                                                                multi_hit_check_i,
     output logic                                                                multi_hit_fault_o,
     output logic [1:0]                                                          ecc_err_o,
-    //                                                                          
+    //
     input  logic                                                                spare_in
 );
 //=== Declare ===
@@ -122,13 +122,13 @@ module iommu_atd_ptc_mtlb_bank_top #(
     BANK_UPD_ACK_TYPE [BANK_NUM-1:0] [CABIN_UPD_NUM-1:0]                        bank_upd_ack_o;
     logic [BANK_NUM-1:0] [CABIN_INV_NUM-1:0]                                    bank_inv_ack_valid_o;
     BANK_INV_ACK_TYPE [BANK_NUM-1:0] [CABIN_INV_NUM-1:0]                        bank_inv_ack_o;
-                                                                                
+
     logic [CABIN_INV_NUM-1:0]                                                   inv_req_all_valid;
     logic [CABIN_INV_NUM-1:0]                                                   inv_req_ded_valid;
     logic [CABIN_INV_NUM-1:0]                                                   inv_req_all_ready;
     logic [CABIN_INV_NUM-1:0] [BANK_NUM-1:0]                                    bank_inv_req_all_valid;
     logic [CABIN_INV_NUM-1:0] [BANK_NUM-1:0]                                    bank_inv_req_all_ready;
-                                                                                
+
     logic [BANK_NUM-1:0]                                                        bank_multi_hit_fault_o;
 
     logic [BANK_NUM-1:0] [BANK_WAY_NUM-1:0]                                     bank_tram_cs_o;

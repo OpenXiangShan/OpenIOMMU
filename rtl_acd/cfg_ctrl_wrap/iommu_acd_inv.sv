@@ -54,9 +54,9 @@ module iommu_acd_inv #(
     input  logic [BUS_INFLY_TOKEN_NUM-1:0]              bh2inv_outstanding_list_i,
     input  logic [BUS_INFLY_TOKEN_NUM-1:0]              bh2inv_outstanding_rw_list_i,
     //                                                  
-    input  logic                                        spare_in                                               
+    input  logic                                        spare_in
 );
-//=== Declare                                      
+//=== Declare
     logic [INV_INFLY_NUM-1:0]                           entry_update_i                ;
     logic [INV_INFLY_NUM-1:0]                           entry_inv_req_valid_i         ;
     INVALID_REQ_TYPE                                    entry_inv_req_i               [INV_INFLY_NUM-1:0];
@@ -203,7 +203,7 @@ assign msg_ready_o = 1'b1;  // no flow_ctrl in LINK-LEVEL, cause PROTOCOL-LEVEL 
     .gnt_o              (entry_inv_tlbcache_req_ready_i ),
     .req_o              (inv_tlbcache_req_valid_o       ),
     .data_o             (inv_tlbcache_req_o             ),
-    .gnt_i              (inv_tlbcache_req_ready_i       ) 
+    .gnt_i              (inv_tlbcache_req_ready_i       )
     );
 
 //=== update entry idx fifo
@@ -246,7 +246,7 @@ assign msg_ready_o = 1'b1;  // no flow_ctrl in LINK-LEVEL, cause PROTOCOL-LEVEL 
         .rempty             (                      ),
         .ido                (enqueue_fifo_id_out   ),
         .datao              (                      ),
-        .spare_in           (1'b0                  ) 
+        .spare_in           (1'b0                  )
     );
 
     assign inv_tlbcache_req_priority = {{(INV_INFLY_NUM-1){1'b0}}, 1'b1} << enqueue_fifo_id_out;
@@ -266,7 +266,7 @@ assign msg_ready_o = 1'b1;  // no flow_ctrl in LINK-LEVEL, cause PROTOCOL-LEVEL 
     .gnt_o                  (entry_msg_iready_i ),
     .req_o                  (msg_ivalid_o       ),
     .data_o                 (msg_idata_o        ),
-    .gnt_i                  (msg_iready_i       ) 
+    .gnt_i                  (msg_iready_i       )
     );
     
     assign msg_ilast_o = msg_ivalid_o;

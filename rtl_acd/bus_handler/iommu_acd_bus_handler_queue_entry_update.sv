@@ -44,4 +44,3 @@ module iommu_acd_bus_handler_queue_entry_update #(
     assign update_o = (&tmp_vec) & (~valid_i[tag_i]) & update_i;
 
 endmodule
-

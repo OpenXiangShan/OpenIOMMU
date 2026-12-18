@@ -292,7 +292,7 @@ generate
         .valid_i    (inv_req_all_valid      [ci]),
         .ready_o    (inv_req_all_ready      [ci]),
         .valid_o    (bank_inv_req_all_valid [ci]),
-        .ready_i    (bank_inv_req_all_ready [ci]) 
+        .ready_i    (bank_inv_req_all_ready [ci])
         );
 
         for(bi=0; bi<BANK_NUM; bi++) begin : inv_req_ready_o_connect_gen_b
@@ -389,7 +389,7 @@ generate
         .multi_hit_check_i                  (multi_hit_check_i          ),
         .multi_hit_fault_o                  (bank_multi_hit_fault_o  [i]),
         .ecc_err_o                          (bank_ecc_err_o          [i]),
-        .spare_in                           (1'b0                       ) 
+        .spare_in                           (1'b0                       )
         );
     end
 endgenerate

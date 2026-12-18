@@ -27,7 +27,7 @@
 // next AW never input before current W.LAST
 //
 ///////////////////////////////////////////////////////////////////////////////////////////
-module iommu_acd_bus_handler_slv_err  #( 
+module iommu_acd_bus_handler_slv_err  #(
     parameter   BUS_INFLY_TOKEN_WIDTH   = 6,
     parameter   BUS_ADDR_WIDTH          = 64,
     parameter   BUS_DATA_WIDTH          = 128,

@@ -295,11 +295,11 @@ module iommu_acd_mtlb_tag_hit #(
     .is_2m                      (is_2m                      ),
     .is_1g                      (is_1g                      ),
     .is_512g                    (is_512g                    ),
-    .tag_hit                    (tag_hit                    ) 
+    .tag_hit                    (tag_hit                    )
     );
 
 //=== inv hit
-//        assign inv_req_valid_i  = 1'b1;   
+//        assign inv_req_valid_i  = 1'b1;
         assign inv_tag_GSCID    = itag_i.GSCID;
         assign inv_tag_PSCID    = itag_i.PSCID;
         assign inv_tag_GPPN     = itag_i.GPPN;
@@ -336,7 +336,7 @@ module iommu_acd_mtlb_tag_hit #(
     .content_n                      (content_n                      ),
     .content_G                      (content_G                      ),
     .inv_hit                        (inv_hit                        ),
-    .spare_in                       (1'b0                           ) 
+    .spare_in                       (1'b0                           )
     );
 
     assign tag_hit_o = tag_hit & (req_is_lkp | req_is_upd);

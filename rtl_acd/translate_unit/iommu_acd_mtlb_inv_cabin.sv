@@ -47,11 +47,11 @@ module iommu_acd_mtlb_inv_cabin #(
     output logic                                        inv_ack_valid_o,
     input  logic                                        inv_ack_ready_i,
     output INVALID_REQ_TYPE                             inv_ack_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic [3:0]                                  inv2bank_req_valid_o,   // [0]: BANK_4K, [1]: BANK_2M, [2]:BANK_1G, [3]:BANK_512G
     input  logic [3:0]                                  inv2bank_req_ready_i,
     output BANK_INV_REQ_TYPE [3:0]                      inv2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic [3:0]                                  bank2inv_ack_valid_i,
     input  BANK_INV_ACK_TYPE [3:0]                      bank2inv_ack_i,
     // INV TO MICRO TLB
@@ -253,7 +253,7 @@ endgenerate
     assign inv2bank_req[1].bank_set_idx = (cs==S_ALL) ? inv_all_cnt[1][MAX_BANK_SET_IDX_WIDTH-1:0] : {{(MAX_BANK_SET_IDX_WIDTH-BANK_2M_SET_IDX_WIDTH){1'b0}}, idx_2m[BANK_2M_SET_IDX_WIDTH-1:0]};
     assign inv2bank_req[2].bank_set_idx = (cs==S_ALL) ? inv_all_cnt[2][MAX_BANK_SET_IDX_WIDTH-1:0] : {{(MAX_BANK_SET_IDX_WIDTH-BANK_1G_SET_IDX_WIDTH){1'b0}}, idx_1g[BANK_1G_SET_IDX_WIDTH-1:0]};
     assign inv2bank_req[3].bank_set_idx = (cs==S_ALL) ? inv_all_cnt[3][MAX_BANK_SET_IDX_WIDTH-1:0] : {{(MAX_BANK_SET_IDX_WIDTH-BANK_0T_SET_IDX_WIDTH){1'b0}}, idx_0t[BANK_0T_SET_IDX_WIDTH-1:0]};
-    
+
     assign inv2bank_req[0].bank_idx_val = (cs!=S_ALL);
     assign inv2bank_req[1].bank_idx_val = (cs!=S_ALL);
     assign inv2bank_req[2].bank_idx_val = (cs!=S_ALL);
@@ -268,7 +268,7 @@ endgenerate
     assign inv2bank_req[1].req          = req;
     assign inv2bank_req[2].req          = req;
     assign inv2bank_req[3].req          = req;
-    
+
     assign inv2bank_req_o[0]            = inv2bank_req[0];
     assign inv2bank_req_o[1]            = inv2bank_req[1];
     assign inv2bank_req_o[2]            = inv2bank_req[2];
@@ -372,7 +372,7 @@ generate
         .process_id         (idx_process_id         ),
         .va                 (idx_va                 ),
         .page_size          (idx_page_size    [idxg]),
-        .idx                (idx              [idxg]) 
+        .idx                (idx              [idxg])
         );
     end
 endgenerate

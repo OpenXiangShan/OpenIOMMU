@@ -53,8 +53,8 @@ module iommu_acd_micro_tlb #(
     // CFG                                              
     input  logic                                        csr_fctl_gxl_i,
     input  logic                                        multi_hit_check_i,
-    output logic                                        multi_hit_fault_o,                                             
-    input  logic                                        spare_i                                               
+    output logic                                        multi_hit_fault_o,
+    input  logic                                        spare_i
 );
 //=== Declare ===
     typedef struct packed {
@@ -177,7 +177,7 @@ generate
         .csr_fctl_gxl_i     (entry_csr_fctl_gxl_i               [ss]),
         .update_req_hit_o   (entry_update_req_hit_o             [ss]),
         .update_req_hit_list_i(entry_update_req_hit_o               ),
-        .spare_in           (1'b0                                   ) 
+        .spare_in           (1'b0                                   )
         );
     end
 endgenerate
@@ -247,9 +247,9 @@ endgenerate
 
 //=== multi_hit
     assign lu_hit_masked = lu_hit_list & entry_lookup_ack_valid_o;
-    iommu_multi_bit_1_check#(MICRO_TLB_DEPTH) 
+    iommu_multi_bit_1_check#(MICRO_TLB_DEPTH)
     U_multi_hit_check(
-    .din        (lu_hit_masked), 
+    .din        (lu_hit_masked),
     .ok         (multi_hit_flag)
     );
     assign multi_hit_fault_o = multi_hit_check_i ? multi_hit_flag : 1'b0;
@@ -346,7 +346,7 @@ generate
         .hit_tag_o                  (entry_hit_tag_o            [i]),
         .inv_tag_o                  (entry_inv_tag_o            [i]),
         .content_o                  (entry_content_o            [i]),
-        .spare_i                    (1'b0                       ) 
+        .spare_i                    (1'b0                       )
         );
     end
 endgenerate

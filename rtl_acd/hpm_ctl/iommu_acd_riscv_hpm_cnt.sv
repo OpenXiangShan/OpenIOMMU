@@ -34,9 +34,9 @@ module iommu_acd_riscv_hpm_cnt #(
     // event                                        
     input  iommu_acd_pkg::RISCV_HPMEVT_TYPE         riscv_hpmevt_intf_i[EVTIN_NUM-1:0],
     //                                              
-    input  logic                                    spare_in                                        
+    input  logic                                    spare_in
 );                                                  
-                                    
+
     logic [19:0]                                    pid_pscid_masked;
     logic [23:0]                                    did_gscid_masked;
     logic [19:0]                                    pid_masked[EVTIN_NUM-1:0];

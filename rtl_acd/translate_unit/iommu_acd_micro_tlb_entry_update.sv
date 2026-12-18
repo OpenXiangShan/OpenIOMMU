@@ -33,7 +33,7 @@ module iommu_acd_micro_tlb_entry_update #(
     input  logic                            csr_fctl_gxl_i      ,
     output logic                            update_req_hit_o    ,
     input  logic [DEPTH-1:0]                update_req_hit_list_i,
-    input  logic                            spare_in             
+    input  logic                            spare_in
 );
 
 //=== Declare
@@ -232,7 +232,7 @@ module iommu_acd_micro_tlb_entry_update #(
     .is_2m                                  (is_2m                      ),
     .is_1g                                  (is_1g                      ),
     .is_512g                                (is_512g                    ),
-    .tag_hit                                (update_tag_hit             ) 
+    .tag_hit                                (update_tag_hit             )
     );
 
     assign update_req_hit_o = update_tag_hit;

@@ -112,7 +112,7 @@ endgenerate
     // On a miss, fill the first invalid entry or use PLRU when all entries are valid.
     assign update_enable = update_req_valid_i & ~(|update_req_hit_list_i);
     assign all_valid = &valid_i;
-    
+
     always@(*) begin
         for(int unsigned i = 0; i < DEPTH; i++) begin
             if (i < tag_i)

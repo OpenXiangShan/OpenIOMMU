@@ -17,20 +17,20 @@
 // a id&data couple fifo, which supports id targeted pop at any fifo location
 // data with same id will always poped with the original input sequence
 // use for AXI B or R different ID out-of-order handler
-// 
+//
 // all input data (wdata) has a coupled id (wid) and stored with the original input sqeuencedepth
-// 
+//
 // idxfifo  [0]   |   idxfifo[1]  |   idxfifo[2]  |   ....    |   idxfifo[DEPTH-1]
 // .id      id0         id1             id2             id...
 // .dat     data0       data1           data2           data...
 // .v       1           1               1               1
 //
 // always outputs idxfifo[0]'s id and dat, indicates the oldest id&data
-// 
+//
 // can pop data in any idxfifo[?] with id matchin
 // but only output the oldest match idxfifo[?].dat
 // for example, if id1 == id2 == id3 == ID, and rid == ID, idxfifo[1].dat will output at rdata
-// 
+//
 // always keep the original input sequence in the queue, no bubble between idxfifo[?]
 // as the example upper, after the pop, the stored idxfifos change as
 //
@@ -40,7 +40,7 @@
 // .v       1           1               1               1
 //
 // the id2&dat2 will be moved forward, so no bubble in idxfifo[1], all following idxfifo[?] also moved forward
-// 
+//
 // when a new id&data inputs, always stored in the tail idxfifo[?]
 //
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -59,7 +59,7 @@ module acd_fifo_id_queue #(
     input  logic [DATA_WIDTH-1:0]           wdata   ,
     output logic                            wfull   ,           // indicates if all queue unit are occupied by a wid&wdata couple
 
-    input  logic                            pop     ,           // pulse to pop a wdata that the coupled wid matched with rid, 
+    input  logic                            pop     ,           // pulse to pop a wdata that the coupled wid matched with rid,
     input  logic [ID_WIDTH-1:0]             rid     ,
     output logic [DATA_WIDTH-1:0]           rdata   ,
     output logic                            rvalid  ,           // synced with rid (not pop), indicates if any valid wdata stored in the queue that coupled wid matched with rid
@@ -68,7 +68,7 @@ module acd_fifo_id_queue #(
     output logic [ID_WIDTH-1:0]             ido     ,           // the oldest id output
     output logic [DATA_WIDTH-1:0]           datao   ,           // the oldest data output
 
-    input  logic                            spare_in 
+    input  logic                            spare_in
 );
 
 //=== Declare ===
@@ -85,7 +85,7 @@ module acd_fifo_id_queue #(
     } idxfifo_t;
 
     idxfifo_t [DEPTH-1:0]           idxfifo;                    // store unit array
-    idxfifo_t [DEPTH-1:0]           idxfifo_n;                  // 
+    idxfifo_t [DEPTH-1:0]           idxfifo_n;
 
     logic [IDX_WIDTH-1:0]           pop_idx_match_position;
 
@@ -170,4 +170,3 @@ module acd_fifo_id_queue #(
 
 
 endmodule
-

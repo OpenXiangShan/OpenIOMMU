@@ -27,28 +27,28 @@ module iommu_acd_inv_entry #(
     parameter   TLB_QUEUE_DEPTH             = 2**TLB_QIDX_WIDTH,
     parameter type          TLBQ2INV_TYPE               = iommu_acd_pkg::tlbq2inv_t,
     parameter   SPARE_PARAM                 = 0
-)(                                                                                                    
+)(
     input  logic                                        clk,
     input  logic                                        rstn,
     input  logic [INV_IDX_WIDTH-1:0]                    idx,
-    // T2C IF                                           
+    // T2C IF
     input  logic                                        update_i,
     input  logic                                        inv_req_valid_i,
     input  INVALID_REQ_TYPE                             inv_req_i,
     input  logic                                        inv_req_is_fence_i,
-    // C2T IF                                           
+    // C2T IF
     output logic                                        msg_ivalid_o,
     input  logic                                        msg_iready_i,
     output iommu_acd_pkg::MSG_INV_ACK_TYPE              msg_idata_o,
-    // TLB_CACHE                                        
+    // TLB_CACHE
     output logic                                        inv_tlbcache_req_valid_o,
     input  logic                                        inv_tlbcache_req_ready_i,
     output INVALID_REQ_TYPE                             inv_tlbcache_req_o,
     input  logic                                        inv_tlbcache_ack_valid_i,
     input  INVALID_REQ_TYPE                             inv_tlbcache_ack_i,
-    // Info from TLBQUEUE                                      
+    // Info from TLBQUEUE
     input  TLBQ2INV_TYPE                                qinfo2_inv_i,
-    //                                                  
+    //
     output logic                                        valid_o,
     input  logic [INV_INFLY_NUM-1:0]                    valid_i,
     output logic                                        is_fence_o,
@@ -58,7 +58,7 @@ module iommu_acd_inv_entry #(
     //
     input  logic [BUS_INFLY_TOKEN_NUM-1:0]              bh2inv_outstanding_list_i,
     input  logic [BUS_INFLY_TOKEN_NUM-1:0]              bh2inv_outstanding_rw_list_i,
-    //                                                  
+    //
     input  logic                                        spare_in
 );
 //=== Declare
@@ -68,12 +68,12 @@ module iommu_acd_inv_entry #(
     localparam S_ACK                                    = 3'b100;
     localparam S_WAIT_FENCE                             = 3'b101;
     localparam S_WAIT_TLBQ                              = 3'b111;
-                                                        
+
     logic [2:0]                                         cs, ns;
-                                                        
+
     INVALID_REQ_TYPE                                    inv_req_store;
     logic                                               inv_req_is_fence_store;
-                                                        
+
     logic [INV_INFLY_NUM-1:0]                           depend_status, depend_bits;
 
     logic [BUS_INFLY_TOKEN_NUM-1:0]                     tdepend_status, tdepend_bits;

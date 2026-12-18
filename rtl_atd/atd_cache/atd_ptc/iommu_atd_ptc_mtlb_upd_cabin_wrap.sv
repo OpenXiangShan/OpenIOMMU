@@ -41,23 +41,23 @@ module iommu_atd_ptc_mtlb_upd_cabin_wrap #(
     parameter   BANK_L3_SET_NUM             = 2**BANK_L3_SET_IDX_WIDTH,
     parameter   BANK_L4_SET_NUM             = 2**BANK_L4_SET_IDX_WIDTH,
     parameter   SPARE_PARAM                 = 0
-)(                                                      
+)(
 // IO
     input  logic                                        clk,
     input  logic                                        rstn,
-    // UPD INPUT                                        
+    // UPD INPUT
     input  logic                                        update_req_valid_i,
     output logic                                        update_req_ready_o,
     input  UPDATE_REQ_TYPE                              update_req_i,
-    // UPD OUTPUT                                       
+    // UPD OUTPUT
     output logic                                        update_ack_valid_o,
     input  logic                                        update_ack_ready_i,
     output UPDATE_REQ_TYPE                              update_ack_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic             [4:0] [CABIN_NUM-1:0]      upd2bank_req_valid_o,   // [0]: BANK_L0, [1]: BANK_L1, [2]:BANK_L2
     input  logic             [4:0] [CABIN_NUM-1:0]      upd2bank_req_ready_i,
     output BANK_UPD_REQ_TYPE [4:0] [CABIN_NUM-1:0]      upd2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic             [4:0] [CABIN_NUM-1:0]      bank2upd_ack_valid_i,
     input  BANK_UPD_ACK_TYPE [4:0] [CABIN_NUM-1:0]      bank2upd_ack_i,
     //

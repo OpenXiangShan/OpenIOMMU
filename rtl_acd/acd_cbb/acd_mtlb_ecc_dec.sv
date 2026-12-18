@@ -60,13 +60,10 @@ module acd_mtlb_ecc_dec import iommu_acd_pkg::*; #(
                 correct_bits[n] = 1'b0;
         end
     end
-    
+
     assign dat_o = dat_i^correct_bits;
     assign err_o[1] = (|ecc_xor) & (~(^ecc_xor));
     assign err_o[0] = (|ecc_xor) & (  ^ecc_xor) ;
 
 
 endmodule
-
-
-

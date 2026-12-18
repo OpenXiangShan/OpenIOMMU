@@ -87,7 +87,7 @@ module iommu_acd_tlb_wrap #(
     output logic                                        tlbq_invalid_req_ready_o,
     input  INVALID_REQ_TYPE                             tlbq_invalid_req_i,
     output logic                                        tlbq_invalid_ack_valid_o,
-    output INVALID_REQ_TYPE                             tlbq_invalid_ack_o,                                                 
+    output INVALID_REQ_TYPE                             tlbq_invalid_ack_o,
     input  logic                                        spare_in             
 );
 //=== Declare ===
@@ -386,7 +386,7 @@ module iommu_acd_tlb_wrap #(
     .gnt_o         (invalid_req_ready_o_mux    ),
     .req_o         (invalid_req_valid_i_int    ),
     .data_o        (invalid_req_i_int          ),
-    .gnt_i         (invalid_req_ready_o_int    ) 
+    .gnt_i         (invalid_req_ready_o_int    )
     );
 
 //=== invalid ack
@@ -437,7 +437,7 @@ module iommu_acd_tlb_wrap #(
     .csr_fctl_gxl_i                 (csr_fctl_gxl_i                 ),
     .multi_hit_check_i              (multi_hit_check_i              ),
     .multi_hit_fault_o              (ftlb_multi_hit_fault_o         ),
-    .spare_i                        (1'b0                           ) 
+    .spare_i                        (1'b0                           )
 );
 
 //=== mainTLB inst ===

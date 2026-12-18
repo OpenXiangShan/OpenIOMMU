@@ -43,14 +43,14 @@ module iommu_acd_mtlb_bank_match1 #(
     parameter type          MTLB_UTAG_TYPE                      = iommu_acd_pkg::mtlb_utag_t,
     parameter type          MTLB_DAT_TYPE                       = iommu_acd_pkg::mtlb_dat_t,
     parameter   SPARE_PARAM                         = 0
-)(                                                       
+)(
     input  logic                                                clk,
     input  logic                                                rstn,
-    // REQ INPUT                                                
+    // REQ INPUT
     input  logic                                                bank_req_valid_i,
     output logic                                                bank_req_ready_o,
     input  BANK_REQ_TYPE                                        bank_req_i,
-    // REQ PIPE OUT                                             
+    // REQ PIPE OUT
     output logic                                                bank_req_valid_o,
     input  logic                                                bank_req_ready_i,
     output BANK_REQ_TYPE                                        bank_req_o,
@@ -61,17 +61,17 @@ module iommu_acd_mtlb_bank_match1 #(
     output MTLB_ITAG_TYPE [BANK_WAY_NUM-1:0]                    itag_o,
     output MTLB_UTAG_TYPE                                       utag_o,
     output logic [BANK_WAY_NUM-1:0] [1:0]                       err_o,
-    // RAM RDATA                                                
+    // RAM RDATA
     input  logic [BANK_WAY_NUM-1:0]                             ram_valid_i,
     input  MTLB_TAG_TYPE  [BANK_WAY_NUM-1:0]                    tram_rdata_i,
     input  MTLB_ITAG_TYPE [BANK_WAY_NUM-1:0]                    iram_rdata_i,
     input  MTLB_UTAG_TYPE                                       uram_rdata_i,
     input  logic [BANK_WAY_NUM-1:0] [1:0]                       tram_rdata_err_i,
     input  logic [BANK_WAY_NUM-1:0] [1:0]                       iram_rdata_err_i,
-    input  logic [BANK_WAY_NUM-1:0] [1:0]                       dram_rdata_err_i,                                                         
+    input  logic [BANK_WAY_NUM-1:0] [1:0]                       dram_rdata_err_i,
     input  logic                                                csr_fctl_gxl_i,
     input  logic                                                multi_hit_check_i,
-    output logic                                                multi_hit_fault_o,                                                         
+    output logic                                                multi_hit_fault_o,
     input  logic                                                spare_in
 );
 //=== Declare ===
@@ -153,7 +153,7 @@ generate
         .csr_fctl_gxl_i (csr_fctl_gxl_i     ),
         .tag_hit_o      (tag_hit         [i]),
         .inv_hit_o      (inv_hit         [i]),
-        .spare_in       (1'b0               ) 
+        .spare_in       (1'b0               )
         );
         // force unhit when corresponding err happens
         assign tag_hit_err_masked[i] = tag_hit[i] & (err_o_nxt[i]=='d0);

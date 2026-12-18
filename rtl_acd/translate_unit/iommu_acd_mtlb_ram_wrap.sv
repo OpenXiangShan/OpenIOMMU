@@ -135,7 +135,7 @@ module iommu_acd_mtlb_ram_wrap #(
     input  logic [BANK_0T_NUM-1:0] [BANK_0T_WAY_NUM-1:0]                                b11_dram_wr_i,
     input  logic [BANK_0T_NUM-1:0] [BANK_0T_WAY_NUM-1:0] [BANK_0T_SET_IDX_WIDTH-1:0]    b11_dram_addr_i,
     input  logic [BANK_0T_NUM-1:0] [BANK_0T_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]           b11_dram_wdata_i,
-    output logic [BANK_0T_NUM-1:0] [BANK_0T_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]           b11_dram_rdata_o,                                                                                 
+    output logic [BANK_0T_NUM-1:0] [BANK_0T_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]           b11_dram_rdata_o,
     input  logic                                                                        spare_in
 );
 //=== Declare ===
@@ -252,7 +252,7 @@ generate
             assign b00_tram_wdata_mux[r4k_b][r4k_w] = ram_initial_done_ff ? b00_tram_wdata_i[r4k_b][r4k_w] : 'd0;
             sram_acd_16x121 #(
             .AWIDTH                 (BANK_4K_SET_IDX_WIDTH  ), // = 4,
-            .DWIDTH                 (TRAM_DAT_WIDTH         )  // = 121            
+            .DWIDTH                 (TRAM_DAT_WIDTH         )  // = 121
             ) U_tram_4k(
             .RW0_clk                (clk                                ),
             .RW0_addr               (b00_tram_addr_mux[r4k_b][r4k_w]    ),
@@ -267,7 +267,7 @@ generate
             assign b00_iram_wdata_mux[r4k_b][r4k_w] = ram_initial_done_ff ? b00_iram_wdata_i[r4k_b][r4k_w] : 'd0;
             sram_acd_16x95 #(
             .AWIDTH                 (BANK_4K_SET_IDX_WIDTH  ), // = 4,
-            .DWIDTH                 (IRAM_DAT_WIDTH         )  // = 95            
+            .DWIDTH                 (IRAM_DAT_WIDTH         )  // = 95
             ) U_iram_4k(
             .RW0_clk                (clk                                ),
             .RW0_addr               (b00_iram_addr_mux[r4k_b][r4k_w]    ),
@@ -282,7 +282,7 @@ generate
             assign b00_dram_wdata_mux[r4k_b][r4k_w] = ram_initial_done_ff ? b00_dram_wdata_i[r4k_b][r4k_w] : 'd0;
             sram_acd_16x87 #(
             .AWIDTH                 (BANK_4K_SET_IDX_WIDTH  ), // = 4,
-            .DWIDTH                 (DRAM_DAT_WIDTH         )  // = 87           
+            .DWIDTH                 (DRAM_DAT_WIDTH         )  // = 87
             ) U_dram_4k(
             .RW0_clk                (clk                                ),
             .RW0_addr               (b00_dram_addr_mux[r4k_b][r4k_w]    ),
@@ -298,7 +298,7 @@ generate
             assign b00_uram_wdata_mux[r4k_b] = ram_initial_done_ff ? b00_uram_wdata_i[r4k_b] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_4K_SET_IDX_WIDTH  ), // = 4
-            .DWIDTH                 ($bits(MTLB_UTAG_TYPE)  )  // = 15           
+            .DWIDTH                 ($bits(MTLB_UTAG_TYPE)  )  // = 15
             ) U_uram_4k(
             .RW0_clk                (clk                         ),
             .RW0_addr               (b00_uram_addr_mux[r4k_b]    ),
@@ -322,7 +322,7 @@ generate
             assign b01_tram_wdata_mux[r2m_b][r2m_w] = ram_initial_done_ff ? b01_tram_wdata_i[r2m_b][r2m_w] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_2M_SET_IDX_WIDTH  ), // = 2,
-            .DWIDTH                 (TRAM_DAT_WIDTH         )  // = 121            
+            .DWIDTH                 (TRAM_DAT_WIDTH         )  // = 121
             ) U_tram_2m (
             .RW0_clk                (clk                                ),
             .RW0_addr               (b01_tram_addr_mux[r2m_b][r2m_w]    ),
@@ -337,7 +337,7 @@ generate
             assign b01_iram_wdata_mux[r2m_b][r2m_w] = ram_initial_done_ff ? b01_iram_wdata_i[r2m_b][r2m_w] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_2M_SET_IDX_WIDTH  ), // = 2,
-            .DWIDTH                 (IRAM_DAT_WIDTH         )  // = 95            
+            .DWIDTH                 (IRAM_DAT_WIDTH         )  // = 95
             ) U_iram_2m(
             .RW0_clk                (clk                                ),
             .RW0_addr               (b01_iram_addr_mux[r2m_b][r2m_w]    ),
@@ -352,7 +352,7 @@ generate
             assign b01_dram_wdata_mux[r2m_b][r2m_w] = ram_initial_done_ff ? b01_dram_wdata_i[r2m_b][r2m_w] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_2M_SET_IDX_WIDTH  ), // = 2,
-            .DWIDTH                 (DRAM_DAT_WIDTH         )  // = 87           
+            .DWIDTH                 (DRAM_DAT_WIDTH         )  // = 87
             ) U_dram_2m(
             .RW0_clk                (clk                                ),
             .RW0_addr               (b01_dram_addr_mux[r2m_b][r2m_w]    ),
@@ -368,7 +368,7 @@ generate
             assign b01_uram_wdata_mux[r2m_b] = ram_initial_done_ff ? b01_uram_wdata_i[r2m_b] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_2M_SET_IDX_WIDTH  ), // = 2
-            .DWIDTH                 ($bits(MTLB_UTAG_TYPE)  )  // = 15           
+            .DWIDTH                 ($bits(MTLB_UTAG_TYPE)  )  // = 15
             ) U_uram_2m(
             .RW0_clk                (clk                         ),
             .RW0_addr               (b01_uram_addr_mux[r2m_b]    ),
@@ -392,7 +392,7 @@ generate
             assign b10_tram_wdata_mux[r1g_b][r1g_w] = ram_initial_done_ff ? b10_tram_wdata_i[r1g_b][r1g_w] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_1G_SET_IDX_WIDTH  ), // = 1,
-            .DWIDTH                 (TRAM_DAT_WIDTH         )  // = 121            
+            .DWIDTH                 (TRAM_DAT_WIDTH         )  // = 121
             ) U_tram_1g(
             .RW0_clk                (clk                                ),
             .RW0_addr               (b10_tram_addr_mux[r1g_b][r1g_w]    ),
@@ -407,7 +407,7 @@ generate
             assign b10_iram_wdata_mux[r1g_b][r1g_w] = ram_initial_done_ff ? b10_iram_wdata_i[r1g_b][r1g_w] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_1G_SET_IDX_WIDTH  ), // = 1,
-            .DWIDTH                 (IRAM_DAT_WIDTH         )  // = 95            
+            .DWIDTH                 (IRAM_DAT_WIDTH         )  // = 95
             ) U_iram_1g(
             .RW0_clk                (clk                                ),
             .RW0_addr               (b10_iram_addr_mux[r1g_b][r1g_w]    ),
@@ -423,7 +423,7 @@ generate
             assign b10_dram_wdata_mux[r1g_b][r1g_w] = ram_initial_done_ff ? b10_dram_wdata_i[r1g_b][r1g_w] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_1G_SET_IDX_WIDTH  ), // = 1,
-            .DWIDTH                 (DRAM_DAT_WIDTH         )  // = 87           
+            .DWIDTH                 (DRAM_DAT_WIDTH         )  // = 87
             ) U_dram_1g(
             .RW0_clk                (clk                                ),
             .RW0_addr               (b10_dram_addr_mux[r1g_b][r1g_w]    ),
@@ -440,7 +440,7 @@ generate
             assign b10_uram_wdata_mux[r1g_b] = ram_initial_done_ff ? b10_uram_wdata_i[r1g_b] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_1G_SET_IDX_WIDTH  ), // = 1
-            .DWIDTH                 ($bits(MTLB_UTAG_TYPE)  )  // = 15           
+            .DWIDTH                 ($bits(MTLB_UTAG_TYPE)  )  // = 15
             ) U_uram_1g(
             .RW0_clk                (clk                         ),
             .RW0_addr               (b10_uram_addr_mux[r1g_b]    ),
@@ -464,7 +464,7 @@ generate
             assign b11_tram_wdata_mux[r0t_b][r0t_w] = ram_initial_done_ff ? b11_tram_wdata_i[r0t_b][r0t_w] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_0T_SET_IDX_WIDTH  ), // = 1,
-            .DWIDTH                 (TRAM_DAT_WIDTH         )  // = 121            
+            .DWIDTH                 (TRAM_DAT_WIDTH         )  // = 121
             ) U_tram_0t(
             .RW0_clk                (clk                                ),
             .RW0_addr               (b11_tram_addr_mux[r0t_b][r0t_w]    ),
@@ -479,7 +479,7 @@ generate
             assign b11_iram_wdata_mux[r0t_b][r0t_w] = ram_initial_done_ff ? b11_iram_wdata_i[r0t_b][r0t_w] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_0T_SET_IDX_WIDTH  ), // = 1,
-            .DWIDTH                 (IRAM_DAT_WIDTH         )  // = 95            
+            .DWIDTH                 (IRAM_DAT_WIDTH         )  // = 95
             ) U_iram_0t(
             .RW0_clk                (clk                                ),
             .RW0_addr               (b11_iram_addr_mux[r0t_b][r0t_w]    ),
@@ -495,7 +495,7 @@ generate
             assign b11_dram_wdata_mux[r0t_b][r0t_w] = ram_initial_done_ff ? b11_dram_wdata_i[r0t_b][r0t_w] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_0T_SET_IDX_WIDTH  ), // = 1,
-            .DWIDTH                 (DRAM_DAT_WIDTH         )  // = 87           
+            .DWIDTH                 (DRAM_DAT_WIDTH         )  // = 87
             ) U_dram_0t(
             .RW0_clk                (clk                                ),
             .RW0_addr               (b11_dram_addr_mux[r0t_b][r0t_w]    ),
@@ -512,7 +512,7 @@ generate
             assign b11_uram_wdata_mux[r0t_b] = ram_initial_done_ff ? b11_uram_wdata_i[r0t_b] : 'd0;
             sram_acd_1p #(
             .AWIDTH                 (BANK_0T_SET_IDX_WIDTH  ), // = 2
-            .DWIDTH                 ($bits(MTLB_UTAG_TYPE)  )  // = 15           
+            .DWIDTH                 ($bits(MTLB_UTAG_TYPE)  )  // = 15
             ) U_uram_0t(
             .RW0_clk                (clk                         ),
             .RW0_addr               (b11_uram_addr_mux[r0t_b]    ),

@@ -47,20 +47,20 @@ module iommu_atd_ptc_mtlb_lkp_cabin_wrap #(
 // IO
     input  logic                                        clk,
     input  logic                                        rstn,
-    // LKP INPUT                                        
+    // LKP INPUT
     input  logic                                        lookup_req_valid_i,
     output logic                                        lookup_req_ready_o,
     input  LOOKUP_REQ_TYPE                              lookup_req_i,
-    // LKP OUTPUT                                       
+    // LKP OUTPUT
     output logic                                        lookup_ack_valid_o,
     input  logic                                        lookup_ack_ready_i,
     output UPDATE_REQ_TYPE                              lookup_ack_o,
     output logic                                        lookup_ack_hit_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic             [4:0] [CABIN_NUM-1:0]      lkp2bank_req_valid_o,   // [0]: BANK_L0, [1]: BANK_L1, [2]:BANK_L2
     input  logic             [4:0] [CABIN_NUM-1:0]      lkp2bank_req_ready_i,
     output BANK_LKP_REQ_TYPE [4:0] [CABIN_NUM-1:0]      lkp2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic             [4:0] [CABIN_NUM-1:0]      bank2lkp_ack_valid_i,
     input  BANK_LKP_ACK_TYPE [4:0] [CABIN_NUM-1:0]      bank2lkp_ack_i,
     // BANK STATUS INPUT
@@ -96,7 +96,7 @@ module iommu_atd_ptc_mtlb_lkp_cabin_wrap #(
     cabin_bank_lkp_req_t [CABIN_NUM-1:0]                cabin_lkp2bank_req;
     cabin_bank_lkp_ack_t [CABIN_NUM-1:0]                cabin_bank2lkp_ack;
     logic                [CABIN_NUM-1:0]                cabin_valid_o;
-                                                        
+
     lkp_ack_out_t        [CABIN_NUM-1:0]                cabin_lkp_ack_out_mux;
     lkp_ack_out_t                                       lkp_ack_out_muxed;
     UPDATE_REQ_TYPE                                     lkp_ack_out_ack;

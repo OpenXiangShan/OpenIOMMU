@@ -36,7 +36,7 @@ module iommu_acd_mtlb_inv_cabin_wrap #(
     parameter   BANK_1G_SET_NUM             = 2**BANK_1G_SET_IDX_WIDTH,
     parameter   BANK_0T_SET_NUM             = 2**BANK_0T_SET_IDX_WIDTH,
     parameter   SPARE_PARAM                 = 0
-)(                                                                                                     
+)(
     input  logic                                        clk,
     input  logic                                        rstn,
     // INV INPUT                                        
@@ -149,7 +149,7 @@ endgenerate
     .gnt_o                  (cabin_inv_ack_ready_i      ),
     .req_o                  (invalid_ack_valid_o        ),
     .data_o                 (invalid_ack_o              ),
-    .gnt_i                  (invalid_ack_ready_i        ) 
+    .gnt_i                  (invalid_ack_ready_i        )
     );
 
 
@@ -168,7 +168,7 @@ endgenerate
     .gnt_o                  (cabin_inv_req_ready_i      ),
     .req_o                  (invalid_req_valid_o        ),
     .data_o                 (invalid_req_o              ),
-    .gnt_i                  (invalid_req_ready_i        ) 
+    .gnt_i                  (invalid_req_ready_i        )
     );
 
 
@@ -210,7 +210,7 @@ generate
         .inv_req_valid_o            (cabin_inv_req_valid_o       [i]),
         .inv_req_ready_i            (cabin_inv_req_ready_i       [i]),
         .inv_req_o                  (cabin_inv_req_o             [i]),
-        .spare_in                   (1'b0                           ) 
+        .spare_in                   (1'b0                           )
         );
 
         iommu_acd_bus_handler_queue_entry_update #(.IDX_WIDTH(CABIN_IDX_WIDTH)) U_entry_valid_check(

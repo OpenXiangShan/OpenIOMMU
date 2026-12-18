@@ -415,7 +415,7 @@ assign slv_aw_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign slv_aw_ram_addrb = slv_aw_ram_addrb_raw[AWRAM_IDX_WIDTH-1:0];
     sram_acd_2p64x206 #(
     .AWIDTH             (AWRAM_IDX_WIDTH        ), // = 6,
-    .DWIDTH             ($bits(slv_aw_ram_din)  )  // = 206    
+    .DWIDTH             ($bits(slv_aw_ram_din)  )  // = 206
     ) U_slv_aw_ram(
      .RW0_clk           (clk                    ),
      .RW0_addra         (slv_aw_ram_addra[AWRAM_IDX_WIDTH-1:0]      ),
@@ -487,7 +487,7 @@ assign mst_aw_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign mst_aw_ram_addrb = mst_aw_ram_addrb_raw[AWRAM_IDX_WIDTH-1:0];
     sram_acd_2p64x206 #(
     .AWIDTH             (AWRAM_IDX_WIDTH        ), // = 6,
-    .DWIDTH             ($bits(mst_aw_ram_din)  )  // = 206    
+    .DWIDTH             ($bits(mst_aw_ram_din)  )  // = 206
     ) U_mst_aw_ram(
      .RW0_clk           (clk                    ),
      .RW0_addra         (mst_aw_ram_addra[AWRAM_IDX_WIDTH-1:0]      ),
@@ -559,7 +559,7 @@ assign slv_ar_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign slv_ar_ram_addrb = slv_ar_ram_addrb_raw[ARRAM_IDX_WIDTH-1:0];
     sram_acd_2p64x206 #(
     .AWIDTH             (ARRAM_IDX_WIDTH        ), // = 6,
-    .DWIDTH             ($bits(slv_ar_ram_din)  )  // = 206    
+    .DWIDTH             ($bits(slv_ar_ram_din)  )  // = 206
     ) U_slv_ar_ram(
      .RW0_clk           (clk                    ),
      .RW0_addra         (slv_ar_ram_addra[ARRAM_IDX_WIDTH-1:0]      ),
@@ -629,7 +629,7 @@ assign mst_ar_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign mst_ar_ram_addrb = mst_ar_ram_addrb_raw[ARRAM_IDX_WIDTH-1:0];
     sram_acd_2p64x206 #(
     .AWIDTH             (ARRAM_IDX_WIDTH        ), // = 6,
-    .DWIDTH             ($bits(mst_ar_ram_din)  )  // = 206    
+    .DWIDTH             ($bits(mst_ar_ram_din)  )  // = 206
     ) U_mst_ar_ram(
      .RW0_clk           (clk                    ),
      .RW0_addra         (mst_ar_ram_addra[ARRAM_IDX_WIDTH-1:0]      ),
@@ -691,7 +691,7 @@ assign slv_w_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign slv_w_ram_addrb = slv_w_ram_addrb_raw[WRAM_IDX_WIDTH-1:0];
     sram_acd_2p256x361 #(
     .AWIDTH             (WRAM_IDX_WIDTH        ), // = 16,
-    .DWIDTH             ($bits(slv_w_ram_din)  )  // = 361    
+    .DWIDTH             ($bits(slv_w_ram_din)  )  // = 361
     ) U_slv_w_ram(
      .RW0_clk           (clk                    ),
      .RW0_addra         (slv_w_ram_addra[WRAM_IDX_WIDTH-1:0]      ),
@@ -751,7 +751,7 @@ assign mst_w_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign mst_w_ram_addrb = mst_w_ram_addrb_raw[WRAM_IDX_WIDTH-1:0];
     sram_acd_2p256x361 #(
     .AWIDTH             (WRAM_IDX_WIDTH        ), // = 16,
-    .DWIDTH             ($bits(mst_w_ram_din)  )  // = 361    
+    .DWIDTH             ($bits(mst_w_ram_din)  )  // = 361
     ) U_mst_w_ram(
      .RW0_clk           (clk                    ),
      .RW0_addra         (mst_w_ram_addra[WRAM_IDX_WIDTH-1:0]      ),
@@ -812,7 +812,7 @@ assign slv_b_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign slv_b_ram_addrb = slv_b_ram_addrb_raw[BRAM_IDX_WIDTH-1:0];
     sram_acd_2p64x85 #(
     .AWIDTH             (BRAM_IDX_WIDTH        ), // = 6,
-    .DWIDTH             ($bits(slv_b_ram_din)  )  // = 85    
+    .DWIDTH             ($bits(slv_b_ram_din)  )  // = 85
     ) U_slv_b_ram(
      .RW0_clk           (clk                    ),
      .RW0_addra         (slv_b_ram_addra[BRAM_IDX_WIDTH-1:0]      ),
@@ -871,8 +871,8 @@ assign mst_b_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign mst_b_ram_addrb = mst_b_ram_addrb_raw[BRAM_IDX_WIDTH-1:0];
     sram_acd_2p64x85 #(
     .AWIDTH                         (BRAM_IDX_WIDTH        ), // = 6,
-    .DWIDTH                         ($bits(mst_b_ram_din)  )  // = 85    
-    ) U_mst_b_ram(          
+    .DWIDTH                         ($bits(mst_b_ram_din)  )  // = 85
+    ) U_mst_b_ram(
      .RW0_clk                       (clk                    ),
      .RW0_addra                     (mst_b_ram_addra[BRAM_IDX_WIDTH-1:0]      ),
      .RW0_addrb                     (mst_b_ram_addrb       ),
@@ -934,8 +934,8 @@ assign slv_r_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign slv_r_ram_addrb = slv_r_ram_addrb_raw[RRAM_IDX_WIDTH-1:0];
     sram_acd_2p256x342 #(
     .AWIDTH                         (RRAM_IDX_WIDTH        ), // = 16,
-    .DWIDTH                         ($bits(slv_r_ram_din)  )  // = 342    
-    ) U_slv_r_ram(          
+    .DWIDTH                         ($bits(slv_r_ram_din)  )  // = 342
+    ) U_slv_r_ram(
      .RW0_clk                       (clk                    ),
      .RW0_addra                     (slv_r_ram_addra[RRAM_IDX_WIDTH-1:0]      ),
      .RW0_addrb                     (slv_r_ram_addrb       ),
@@ -995,8 +995,8 @@ assign mst_r_ram_addrb_raw = {rd_shifth, paddr_i[11:0]-12'h100} >> 2;
 assign mst_r_ram_addrb = mst_r_ram_addrb_raw[RRAM_IDX_WIDTH-1:0];
     sram_acd_2p256x342 #(
     .AWIDTH                         (RRAM_IDX_WIDTH        ), // = 16,
-    .DWIDTH                         ($bits(mst_r_ram_din)  )  // = 342    
-    ) U_mst_r_ram(          
+    .DWIDTH                         ($bits(mst_r_ram_din)  )  // = 342
+    ) U_mst_r_ram(
      .RW0_clk                       (clk                    ),
      .RW0_addra                     (mst_r_ram_addra[RRAM_IDX_WIDTH-1:0]      ),
      .RW0_addrb                     (mst_r_ram_addrb       ),

@@ -102,7 +102,7 @@ module iommu_acd_bus_handler_slv_intf import iommu_acd_pkg::*; #(
 // indicates the outstanding transaction type 0:READ, 1:WRITE
     output logic [BUS_INFLY_TOKEN_NUM-1:0]  bh2inv_outstanding_rw_list_o,
 
-    input  logic                            spare_in                     
+    input  logic                            spare_in
 );
 //=== Declare ===
     logic [BUS_INFLY_TOKEN_WIDTH-1:0]   token, nxt_token;                       // transaction token
@@ -428,7 +428,7 @@ endgenerate
     assign token_pool_empty         = &(token_pool);
     assign s2q_token_o              = nxt_token;
 
-// FLAG to INV 
+// FLAG to INV
     assign bh2inv_outstanding_list_o    = token_pool;
     assign bh2inv_outstanding_rw_list_o = token_rw_pool;
 

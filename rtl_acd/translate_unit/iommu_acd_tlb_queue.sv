@@ -33,41 +33,41 @@ module iommu_acd_tlb_queue #(
 )(
     input  logic                            clk,
     input  logic                            rstn,
-    // BUS_HANDLER                          
+    // BUS_HANDLER
     input  logic                            translate_req_valid_i,
     output logic                            translate_req_ready_o,
     input  TRANSLATE_REQ_TYPE               translate_req_i,
     output logic                            translate_ack_valid_o,
     output TRANSLATE_ACK_TYPE               translate_ack_o,
-    // PTW                                  
+    // PTW
     output logic                            ptw_req_valid_o,
     input  logic                            ptw_req_ready_i,
     output PTW_REQ_TYPE                     ptw_req_o,
     input  logic                            ptw_ack_valid_i,
     input  PTW_ACK_TYPE                     ptw_ack_i,
-    // LOOKUP                               
+    // LOOKUP
     output logic                            lookup_req_valid_o,
     input  logic                            lookup_req_ready_i,
     output LOOKUP_REQ_TYPE                  lookup_req_o,
     input  logic                            lookup_ack_valid_i,
     input  LOOKUP_ACK_TYPE                  lookup_ack_i,
-    // UPDATE                               
+    // UPDATE
     output logic                            update_req_valid_o,
     input  logic                            update_req_ready_i,
     output UPDATE_REQ_TYPE                  update_req_o,
     input  logic                            update_ack_valid_i,
     input  UPDATE_REQ_TYPE                  update_ack_i,
-    // FAULT                                
+    // FAULT
     output logic                            fault_rpt_valid_o,
     input  logic                            fault_rpt_ready_i,
     output FAULT_RPT_TYPE                   fault_rpt_o,
-    // Info to INV                          
+    // Info to INV
     output TLBQ2INV_TYPE                    qinfo2_inv_o,
     output PTW_REQ_GRP_TYPE                 ptwreqinfo2_ptw_o,
-    // CFG                                  
+    // CFG
     input  logic                            csr_fctl_gxl_i,
     input  logic [3:0]                      csr_ddtp_iommu_mode_i,
-    // DBG                                  
+    // DBG
     input  logic                            dbg_translate_req_valid_i,
     output logic                            dbg_translate_req_ready_o,
     input  TRANSLATE_REQ_TYPE               dbg_translate_req_i,
@@ -83,7 +83,7 @@ module iommu_acd_tlb_queue #(
     input  INVALID_REQ_TYPE                 invalid_ack_i,
     // CREDIT
     input  logic                            mrif_credit_grant_valid_i,
-    //                                      
+    //
     input  logic                            spare_in
 );
 //=== Declare ===
@@ -205,7 +205,7 @@ module iommu_acd_tlb_queue #(
     .gnt_o         (entry_ptw_req_ready_i      ),
     .req_o         (dbgmux_ptw_req_valid_o  [1]),
     .data_o        (dbgmux_ptw_req_o        [1]),
-    .gnt_i         (dbgmux_ptw_req_ready_i  [1]) 
+    .gnt_i         (dbgmux_ptw_req_ready_i  [1])
     );
 
     assign dbgmux_ptw_req_valid_o[0] = dbg_entry_ptw_req_valid_o;
@@ -226,10 +226,10 @@ module iommu_acd_tlb_queue #(
     .gnt_o         (dbgmux_ptw_req_ready_i     ),
     .req_o         (ptw_req_valid_o            ),
     .data_o        (ptw_req_o                  ),
-    .gnt_i         (ptw_req_ready_i            ) 
+    .gnt_i         (ptw_req_ready_i            )
     );
 
-//=== update_req_arb 
+//=== update_req_arb
     acd_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (TLB_QUEUE_DEPTH            ),   //= 2,
@@ -244,10 +244,10 @@ module iommu_acd_tlb_queue #(
     .gnt_o         (entry_update_req_ready_i   ),
     .req_o         (update_req_valid_o         ),
     .data_o        (update_req_o               ),
-    .gnt_i         (update_req_ready_i         ) 
+    .gnt_i         (update_req_ready_i         )
     );
 
-//=== lookup_req_arb 
+//=== lookup_req_arb
     acd_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (TLB_QUEUE_DEPTH            ),   //= 2,
@@ -262,7 +262,7 @@ module iommu_acd_tlb_queue #(
     .gnt_o         (entry_lookup_req_ready_i   ),
     .req_o         (dbgmux_lookup_req_valid_o[1]),
     .data_o        (dbgmux_lookup_req_o      [1]),
-    .gnt_i         (dbgmux_lookup_req_ready_i[1]) 
+    .gnt_i         (dbgmux_lookup_req_ready_i[1])
     );
 
     assign dbgmux_lookup_req_valid_o[0] = dbg_entry_lookup_req_valid_o;
@@ -283,7 +283,7 @@ module iommu_acd_tlb_queue #(
     .gnt_o         (dbgmux_lookup_req_ready_i  ),
     .req_o         (lookup_req_valid_o         ),
     .data_o        (lookup_req_o               ),
-    .gnt_i         (lookup_req_ready_i         ) 
+    .gnt_i         (lookup_req_ready_i         )
     );
 
 //=== fault_rpt_arb
@@ -301,7 +301,7 @@ module iommu_acd_tlb_queue #(
     .gnt_o         (entry_fault_rpt_ready_i    ),
     .req_o         (fault_rpt_valid_o          ),
     .data_o        (fault_rpt_o                ),
-    .gnt_i         (fault_rpt_ready_i          ) 
+    .gnt_i         (fault_rpt_ready_i          )
     );
 
 //=== translate_ack_arb
@@ -319,7 +319,7 @@ module iommu_acd_tlb_queue #(
     .gnt_o         (entry_translate_ack_ready_i),
     .req_o         (translate_ack_valid_o      ),
     .data_o        (translate_ack_o            ),
-    .gnt_i         (1'b1                       ) 
+    .gnt_i         (1'b1                       )
     );
 
 //=== ready to BUS_HANDLER
@@ -358,7 +358,7 @@ endgenerate
     .gnt_o         (entry_invalid_req_ready_i  ),
     .req_o         (invalid_req_valid_o        ),
     .data_o        (invalid_req_o              ),
-    .gnt_i         (invalid_req_ready_i        ) 
+    .gnt_i         (invalid_req_ready_i        )
     );
 
 //=== MRIF CREDIT
@@ -386,7 +386,7 @@ endgenerate
     .gnt_o         (entry_mrif_credit_ack_i    ),
     .req_o         (                           ),
     .data_o        (                           ),
-    .gnt_i         (mrif_credit_cnt!='d0       ) 
+    .gnt_i         (mrif_credit_cnt!='d0       )
     );
 
 //=== entry inst
@@ -495,7 +495,7 @@ generate
         .invalid_ack_i              (entry_invalid_ack_i            [i] ),
         .mrif_credit_req_o          (entry_mrif_credit_req_o        [i] ),
         .mrif_credit_ack_i          (entry_mrif_credit_ack_i        [i] ),
-        .spare_in                   (1'b0                               ) 
+        .spare_in                   (1'b0                               )
         );
 
     end
@@ -602,7 +602,7 @@ endgenerate
         .invalid_ack_i              (dbg_entry_invalid_ack_i        ),
         .mrif_credit_req_o          (),
         .mrif_credit_ack_i          (1'b1                           ),
-        .spare_in                   (1'b0                           ) 
+        .spare_in                   (1'b0                           )
         );
 
 //=== hpm

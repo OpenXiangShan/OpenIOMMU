@@ -49,28 +49,28 @@ module iommu_atd_ptc_mtlb_bank #(
 // IO
     input  logic                                                clk,
     input  logic                                                rstn,
-    // LOOKUP INPUT                                             
+    // LOOKUP INPUT
     input  logic [CABIN_LKP_NUM-1:0]                            lkp_req_valid_i,
     output logic [CABIN_LKP_NUM-1:0]                            lkp_req_ready_o,
     input  BANK_LKP_REQ_TYPE [CABIN_LKP_NUM-1:0]                lkp_req_i,
-    // UPDATE INPUT                                             
+    // UPDATE INPUT
     input  logic [CABIN_UPD_NUM-1:0]                            upd_req_valid_i,
     output logic [CABIN_UPD_NUM-1:0]                            upd_req_ready_o,
     input  BANK_UPD_REQ_TYPE [CABIN_UPD_NUM-1:0]                upd_req_i,
-    // INV INPUT                                                
+    // INV INPUT
     input  logic [CABIN_INV_NUM-1:0]                            inv_req_valid_i,
     output logic [CABIN_INV_NUM-1:0]                            inv_req_ready_o,
     input  BANK_INV_REQ_TYPE [CABIN_INV_NUM-1:0]                inv_req_i,
-    // LOOKUP ACK                                               
+    // LOOKUP ACK
     output logic [CABIN_LKP_NUM-1:0]                            lkp_ack_valid_o,
     output BANK_LKP_ACK_TYPE [CABIN_LKP_NUM-1:0]                lkp_ack_o,
-    // UPDATE ACK                                               
+    // UPDATE ACK
     output logic [CABIN_UPD_NUM-1:0]                            upd_ack_valid_o,
     output BANK_UPD_ACK_TYPE [CABIN_UPD_NUM-1:0]                upd_ack_o,
-    // INVALID ACK                                              
+    // INVALID ACK
     output logic [CABIN_INV_NUM-1:0]                            inv_ack_valid_o,
     output BANK_INV_ACK_TYPE [CABIN_INV_NUM-1:0]                inv_ack_o,
-    // RAM                                                      
+    // RAM
     output logic [BANK_WAY_NUM-1:0]                             tram_cs_o   ,
     output logic [BANK_WAY_NUM-1:0]                             tram_wr_o   ,
     output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]    tram_addr_o ,
@@ -97,12 +97,12 @@ module iommu_atd_ptc_mtlb_bank #(
     input  logic [BANK_WAY_NUM-1:0] [TECC_WIDTH:0]              tram_rdata_ecc_i,
     input  logic [BANK_WAY_NUM-1:0] [TECC_WIDTH:0]              iram_rdata_ecc_i,
     input  logic [BANK_WAY_NUM-1:0] [DECC_WIDTH:0]              dram_rdata_ecc_i,
-    // CFG                                                      
+    // CFG
     input  logic                                                csr_fctl_gxl_i,
     input  logic                                                multi_hit_check_i,
     output logic                                                multi_hit_fault_o,
     output logic [1:0]                                          ecc_err_o,
-    //                                                          
+    //
     input  logic                                                spare_in
 );
 //=== Declare ===
@@ -240,7 +240,7 @@ module iommu_atd_ptc_mtlb_bank #(
 
     logic [1:0] [BANK_WAY_NUM-1:0]                      ecc_err_o_int;
 
- 
+
 //=== MainCode ===
 //=== RAM out
     assign tram_cs_o    = ~(&wr2_tram_cs_o) ? wr2_tram_cs_o     : rd0_tram_cs_o;  //rd0_tram_cs_o   & wr2_tram_cs_o;
@@ -281,7 +281,7 @@ generate
             .ecc_o                  (tram_wdata_ecc_o   [i] ),
             .spare_in               (1'b0               )
             );
-            
+
             //acd_mtlb_ecc_enc #(
             // .DATA_WIDTH         ($bits(iram_wdata_o[0])    ), // = 128,
             // .ECC_WIDTH          (TECC_WIDTH              ), // = 8,
@@ -292,7 +292,7 @@ generate
             // .spare_in               (1'b0               )
             //);
             assign iram_wdata_ecc_o[i] = 'd0;
-            
+
             acd_mtlb_ecc_enc #(
             .DATA_WIDTH         ($bits(dram_wdata_o[0])    ), // = 128,
             .ECC_WIDTH          (DECC_WIDTH              ), // = 8,
@@ -302,7 +302,7 @@ generate
             .ecc_o                  (dram_wdata_ecc_o   [i] ),
             .spare_in               (1'b0               )
             );
-            
+
             acd_mtlb_ecc_dec #(
             .DATA_WIDTH         ($bits(tram_rdata_i[0])    ), // = 128,
             .ECC_WIDTH          (TECC_WIDTH              ), // = 8,
@@ -314,7 +314,7 @@ generate
             .err_o                  (tram_rdata_err     [i] ),
             .spare_in               (1'b0               )
             );
-            
+
             //acd_mtlb_ecc_dec #(
             // .DATA_WIDTH         ($bits(iram_rdata_i[0])    ), // = 128,
             // .ECC_WIDTH          (TECC_WIDTH              ), // = 8,
@@ -327,7 +327,7 @@ generate
             // .spare_in               (1'b0               )
             //);
             assign iram_rdata_err[i] = 'd0;
-            
+
             acd_mtlb_ecc_dec #(
             .DATA_WIDTH         ($bits(dram_rdata_i[0])    ), // = 128,
             .ECC_WIDTH          (DECC_WIDTH              ), // = 8,
@@ -379,7 +379,7 @@ endgenerate
     .REQ_NUM        (CABIN_LKP_NUM      ), // = 2,
     .DATA_TYPE      (BANK_LKP_REQ_TYPE  ), // = logic,
     .AXIVLDRDY      (1                  )  // = 1
-    ) U_lkp_arb(                                          
+    ) U_lkp_arb(
     .clk                (clk                ),
     .rstn               (rstn               ),
     .req_i              (lkp_req_valid_i    ),
@@ -405,7 +405,7 @@ endgenerate
     .REQ_NUM        (CABIN_UPD_NUM      ), // = 2,
     .DATA_TYPE      (BANK_UPD_REQ_TYPE  ), // = logic,
     .AXIVLDRDY      (1                  )  // = 1
-    ) U_upd_arb(                                          
+    ) U_upd_arb(
     .clk                (clk                ),
     .rstn               (rstn               ),
     .req_i              (upd_req_valid_i    ),
@@ -431,7 +431,7 @@ endgenerate
     .REQ_NUM        (CABIN_INV_NUM      ), // = 2,
     .DATA_TYPE      (BANK_INV_REQ_TYPE  ), // = logic,
     .AXIVLDRDY      (1                  )  // = 1
-    ) U_inv_arb(                                          
+    ) U_inv_arb(
     .clk                (clk                ),
     .rstn               (rstn               ),
     .req_i              (inv_req_valid_i    ),
@@ -460,7 +460,7 @@ endgenerate
     .REQ_NUM        (4                  ), // = 2,
     .DATA_TYPE      (bank_req_t         ), // = logic,
     .AXIVLDRDY      (1                  )  // = 1
-    ) U_bank_req_arb(                                          
+    ) U_bank_req_arb(
     .clk                (clk                        ),
     .rstn               (rstn                       ),
     .req_i              (arb_bank_req_valid_unmux   ),
@@ -498,7 +498,7 @@ endgenerate
     .BANK_SET_IDX_WIDTH                 (BANK_SET_IDX_WIDTH                 ), // = 3,
     .BANK_WAY_IDX_WIDTH                 (BANK_WAY_IDX_WIDTH                 ), // = 3,
     .SPARE_PARAM                        (1'b0                               )  // = 0
-    ) U_rd0(                                                              
+    ) U_rd0(
     .clk                                (clk                                ),
     .rstn                               (rstn                               ),
     .bank_req_valid_i                   (rd0_bank_req_valid_i               ),
@@ -530,7 +530,7 @@ endgenerate
         else
             mt1_ram_valid_i_raw <= ~rd0_tram_cs_o;
     end
-    
+
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             mt1_ram_valid_i_fifo    <= 'd0;
@@ -596,7 +596,7 @@ endgenerate
     .MTLB_ITAG_TYPE                     (MTLB_ITAG_TYPE                     ), // = iommu_atd_cache_pkg::s2ptc_mtlb_itag_t,
     .MTLB_UTAG_TYPE                     (MTLB_UTAG_TYPE                     ), // = iommu_atd_cache_pkg::s2ptc_mtlb_utag_t,
     .SPARE_PARAM                        (SPARE_PARAM                        )  // = 0
-    ) U_mt1(                                                              
+    ) U_mt1(
     .clk                                (clk                                ),
     .rstn                               (rstn                               ),
     .bank_req_valid_i                   (mt1_bank_req_valid_i               ),
@@ -661,7 +661,7 @@ endgenerate
     .MTLB_UTAG_TYPE                     (MTLB_UTAG_TYPE                     ), // = iommu_atd_cache_pkg::s2ptc_mtlb_utag_t,
     .MTLB_DAT_TYPE                      (MTLB_DAT_TYPE                      ), // = iommu_atd_cache_pkg::s2ptc_mtlb_dat_t_l,
     .SPARE_PARAM                        (1'b0                               )  // = 0
-    ) U_wr2(                                                              
+    ) U_wr2(
     .clk                                (clk                                ),
     .rstn                               (rstn                               ),
     .bank_req_valid_i                   (wr2_bank_req_valid_i               ),
@@ -741,7 +741,7 @@ endgenerate
     .MTLB_UTAG_TYPE                     (MTLB_UTAG_TYPE                     ), // = iommu_atd_cache_pkg::s2ptc_mtlb_utag_t,
     .MTLB_DAT_TYPE                      (MTLB_DAT_TYPE                      ), // = iommu_atd_cache_pkg::s2ptc_mtlb_dat_t_l,
     .SPARE_PARAM                        (1'b0                               )  // = 0
-    ) U_ak3(                                                              
+    ) U_ak3(
     .clk                                (clk                                ),
     .rstn                               (rstn                               ),
     .bank_req_valid_i                   (ak3_bank_req_valid_i               ),

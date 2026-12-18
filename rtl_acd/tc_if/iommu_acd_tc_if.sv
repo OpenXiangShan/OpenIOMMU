@@ -204,7 +204,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     .acd_tdest_i                (acd_tdest_i                ),
     .msg_connect_ack_got_i      (msg_connect_ack_got        ),
     .tc_if_is_connected_o       (tc_if_is_connected         ),
-    .spare_in                   (1'b0                       ) 
+    .spare_in                   (1'b0                       )
     );
 
 
@@ -271,7 +271,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     .msg_gwdata_o               (msg_gwdata_o               ),
     .tc_if_is_connected_i       (tc_if_is_connected         ),
     .msg_connect_ack_got_o      (msg_connect_ack_got        ),
-    .spare_in                   (1'b0                       ) 
+    .spare_in                   (1'b0                       )
     );
 
 

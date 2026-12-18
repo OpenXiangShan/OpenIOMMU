@@ -18,26 +18,26 @@ module iommu_atd_inv_entry #(
     parameter  INV_INFLY_NUM               = 2**FIFO_IDX_WIDTH,
     parameter type          INVALID_REQ_TYPE            = logic,
     parameter  SPARE_PARAM                 = 0
-)(                                                      
-                                             
+)(
+
     input  logic                                        clk                     ,
     input  logic                                        rstn                    ,
-    // UPDATE IF                                           
+    // UPDATE IF
     input  logic                                        update_i                ,
     input  logic                                        inv_req_valid_i         ,
     input  INVALID_REQ_TYPE                             inv_req_i               ,
     input  logic                                        inv_req_is_fence_i      ,
-    // TLB_CACHE                                        
+    // TLB_CACHE
     output logic                                        inv_tlbcache_req_valid_o,
     input  logic                                        inv_tlbcache_req_ready_i,
     output INVALID_REQ_TYPE                             inv_tlbcache_req_o      ,
     input  logic [3:0]                                  inv_tlbcache_ack_valid_i,
-    //                                                  
+    //
     output logic                                        valid_o                 ,
     input  logic [INV_INFLY_NUM-1:0]                    valid_i                 ,
     input  logic [INV_INFLY_NUM-1:0]                    depend_bits_i           ,
     output logic                                        depend_bit_o            ,
-    //                                                  
+    //
     input  logic                                        spare_in
 );
 //=== Declare
@@ -45,11 +45,11 @@ module iommu_atd_inv_entry #(
     localparam S_WAIT_CACHE                             = 3'b001;
     localparam S_WAIT_FENCE                             = 3'b101;
     localparam S_WAIT_ACK                               = 3'b110;
-                                                        
+
     logic [2:0]                                         cs, ns;
-                                                        
+
     logic                                               inv_req_is_fence_store;
-                                                        
+
     logic [INV_INFLY_NUM-1:0]                           depend_status, depend_bits;
 
     logic [3:0]                                         inv_ack_got_flag;
@@ -161,7 +161,3 @@ module iommu_atd_inv_entry #(
     end
 
 endmodule
-
-
-
-

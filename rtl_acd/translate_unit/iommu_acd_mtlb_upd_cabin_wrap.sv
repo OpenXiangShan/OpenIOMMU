@@ -37,7 +37,7 @@ module iommu_acd_mtlb_upd_cabin_wrap #(
     parameter               BANK_0T_SET_NUM             = 2**BANK_0T_SET_IDX_WIDTH,
     parameter               SPARE_PARAM                 = 0
 )(                                                      
-                                               
+
     input  logic                                        clk,
     input  logic                                        rstn,
     // UPD INPUT                                        
@@ -140,7 +140,7 @@ endgenerate
     .gnt_o                  (cabin_upd_ack_ready_i      ),
     .req_o                  (update_ack_valid_o         ),
     .data_o                 (update_ack_o               ),
-    .gnt_i                  (update_ack_ready_i         ) 
+    .gnt_i                  (update_ack_ready_i         )
     );
 
 //=== cabin inst
@@ -177,7 +177,7 @@ generate
         .bank2upd_ack_valid_i       (cabin_bank2upd_ack[i].valid    ),
         .bank2upd_ack_i             (cabin_bank2upd_ack[i].ack      ),
         .valid_o                    (cabin_valid_o               [i]),
-        .spare_in                   (1'b0                           ) 
+        .spare_in                   (1'b0                           )
         );
 
         iommu_acd_bus_handler_queue_entry_update #(.IDX_WIDTH(CABIN_IDX_WIDTH)) U_entry_valid_check(

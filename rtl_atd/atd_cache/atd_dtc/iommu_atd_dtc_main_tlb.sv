@@ -60,34 +60,34 @@ module iommu_atd_dtc_main_tlb #(
 //=== IO
     input  logic                                                                        clk,
     input  logic                                                                        rstn,
-    // LOOKUP INPUT                                                                     
+    // LOOKUP INPUT
     input  logic                                                                        lookup_req_valid_i,
     output logic                                                                        lookup_req_ready_o,
     input  LOOKUP_REQ_TYPE                                                              lookup_req_i,
-    // UPDATE INPUT                                                                     
+    // UPDATE INPUT
     input  logic                                                                        update_req_valid_i,
     output logic                                                                        update_req_ready_o,
     input  UPDATE_REQ_TYPE                                                              update_req_i,
-    // REFILL INPUT                                                                     
+    // REFILL INPUT
     input  logic                                                                        refill_req_valid_i,
     output logic                                                                        refill_req_ready_o,
     input  UPDATE_REQ_TYPE                                                              refill_req_i,
-    // INV INPUT                                                                        
+    // INV INPUT
     input  logic                                                                        invalid_req_valid_i,
     output logic                                                                        invalid_req_ready_o,
     input  INVALID_REQ_TYPE                                                             invalid_req_i,
-    // LOOKUP ACK                                                                       
+    // LOOKUP ACK
     output logic                                                                        lookup_ack_valid_o,
     input  logic                                                                        lookup_ack_ready_i,
     output UPDATE_REQ_TYPE                                                              lookup_ack_o,
     output logic                                                                        lookup_ack_hit_o,
-    // UPDATE ACK                                                                       
+    // UPDATE ACK
     output logic                                                                        update_ack_valid_o,
     output UPDATE_REQ_TYPE                                                              update_ack_o,       // only idx used by now, other constant 0
-    // INV ACK                                                                          
+    // INV ACK
     output logic                                                                        invalid_ack_valid_o,
     output INVALID_REQ_TYPE                                                             invalid_ack_o,          // only idx used by now, other constant 0
-    // INV REQ TO microTLB                                                              
+    // INV REQ TO microTLB
     output logic                                                                        invalid_req_valid_o,
     input  logic                                                                        invalid_req_ready_i,
     output INVALID_REQ_TYPE                                                             invalid_req_o,
@@ -154,11 +154,11 @@ module iommu_atd_dtc_main_tlb #(
     output logic [BANK_L2_NUM-1:0] [BANK_L2_WAY_NUM-1:0] [BANK_L2_SET_IDX_WIDTH-1:0]    b10_dram_addr_o,
     output logic [BANK_L2_NUM-1:0] [BANK_L2_WAY_NUM-1:0] [NLDRAM_DAT_WIDTH-1:0]         b10_dram_wdata_o,
     input  logic [BANK_L2_NUM-1:0] [BANK_L2_WAY_NUM-1:0] [NLDRAM_DAT_WIDTH-1:0]         b10_dram_rdata_i,
-    // CFG                                                                              
+    // CFG
     input  logic                                                                        multi_hit_check_i,
     output logic [3:0]                                                                  multi_hit_fault_o,
     output logic [1:0]                                                                  ecc_err_o,
-    //                                                                                  
+    //
     input  logic                                                                        spare_in
 );
 //=== Declare ===
@@ -341,7 +341,7 @@ module iommu_atd_dtc_main_tlb #(
     .BANK_L1_SET_IDX_WIDTH      (BANK_L1_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::DDTC_BANK_L1_SET_IDX_WIDTH,
     .BANK_L2_SET_IDX_WIDTH      (BANK_L2_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::DDTC_BANK_L2_SET_IDX_WIDTH,
     .SPARE_PARAM                (1'b0                       )  // = 0
-    ) u0_lkp_cabin_wrap (                                                      
+    ) u0_lkp_cabin_wrap (
     .clk                        (clk                        ),
     .rstn                       (rstn                       ),
     .lookup_req_valid_i         (lkp_lookup_req_valid_i     ),
@@ -379,7 +379,7 @@ endgenerate
 
 
 //=== UPD_CABIN_WRAP inst
-    
+
 
 //    assign upd_update_req_valid_i   = update_req_valid_i    ;
 //    assign update_req_ready_o       = upd_update_req_ready_o;
@@ -397,7 +397,7 @@ endgenerate
     .REQ_NUM        (2                  ), // = 2,
     .DATA_TYPE      (UPDATE_REQ_TYPE    ), // = logic,
     .AXIVLDRDY      (1                  )  // = 1
-    ) u1_upd_cabin_in_arb(                                          
+    ) u1_upd_cabin_in_arb(
     .clk                (clk                        ),
     .rstn               (rstn                       ),
     .req_i              (upd_cabin_in_arb_valid_mux ),
@@ -426,7 +426,7 @@ endgenerate
     .BANK_L1_SET_IDX_WIDTH      (BANK_L1_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::DDTC_BANK_L1_SET_IDX_WIDTH,
     .BANK_L2_SET_IDX_WIDTH      (BANK_L2_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::DDTC_BANK_L2_SET_IDX_WIDTH,
     .SPARE_PARAM                (1'b0                       )  // = 0
-    ) u2_upd_cabin_wrap (                                                      
+    ) u2_upd_cabin_wrap (
     .clk                        (clk                        ),
     .rstn                       (rstn                       ),
     .update_req_valid_i         (upd_update_req_valid_i     ),
@@ -485,7 +485,7 @@ endgenerate
     .BANK_L1_SET_IDX_WIDTH      (BANK_L1_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::DDTC_BANK_L1_SET_IDX_WIDTH,
     .BANK_L2_SET_IDX_WIDTH      (BANK_L2_SET_IDX_WIDTH      ), // = iommu_atd_cache_pkg::DDTC_BANK_L2_SET_IDX_WIDTH,
     .SPARE_PARAM                (1'b0                       )  // = 0
-    ) u3_inv_cabin_wrap(                                                      
+    ) u3_inv_cabin_wrap(
     .clk                        (clk                        ),
     .rstn                       (rstn                       ),
     .invalid_req_valid_i        (inv_invalid_req_valid_i    ),
@@ -736,6 +736,3 @@ endgenerate
 
 
 endmodule
-
-
-

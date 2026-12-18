@@ -105,7 +105,7 @@ module iommu_acd_translate_unit #(
     output logic                                        dbg_translate_ack_valid_o,
     output TRANSLATE_ACK_TYPE                           dbg_translate_ack_o,
     // HPM
-    output iommu_acd_pkg::RISCV_HPMEVT_TYPE             riscv_hpmevt_intf_o,                                                
+    output iommu_acd_pkg::RISCV_HPMEVT_TYPE             riscv_hpmevt_intf_o,
     input  logic                                        spare_in
 );
 //=== Declare ===
@@ -186,7 +186,7 @@ module iommu_acd_translate_unit #(
     .invalid_ack_valid_i        (tlbq_invalid_ack_valid_i   ),
     .invalid_ack_i              (tlbq_invalid_ack_i         ),
     .mrif_credit_grant_valid_i  (mrif_credit_grant_valid_i  ),
-    .spare_in                   (1'b0                       ) 
+    .spare_in                   (1'b0                       )
     );
 
 //=== tlb cache ===
@@ -212,7 +212,7 @@ module iommu_acd_translate_unit #(
     .BANK_2M_WAY_IDX_WIDTH      (BANK_2M_WAY_IDX_WIDTH      ), //= iommu_acd_pkg::BANK_2M_WAY_IDX_WIDTH,
     .BANK_1G_WAY_IDX_WIDTH      (BANK_1G_WAY_IDX_WIDTH      ), //= iommu_acd_pkg::BANK_1G_WAY_IDX_WIDTH,
     .BANK_0T_WAY_IDX_WIDTH      (BANK_0T_WAY_IDX_WIDTH      ), //= iommu_acd_pkg::BANK_0T_WAY_IDX_WIDTH,
-    .SPARE_PARAM                (1'b0                       )  //= 0 
+    .SPARE_PARAM                (1'b0                       )  //= 0
     ) U_tlb_cache(
     .clk                        (clk                        ),
     .rstn                       (rstn                       ),
@@ -241,7 +241,7 @@ module iommu_acd_translate_unit #(
     .tlbq_invalid_req_i         (tlbq_invalid_req_o         ),
     .tlbq_invalid_ack_valid_o   (tlbq_invalid_ack_valid_i   ),
     .tlbq_invalid_ack_o         (tlbq_invalid_ack_i         ),
-    .spare_in                   (1'b0                       ) 
+    .spare_in                   (1'b0                       )
     );
 
 endmodule

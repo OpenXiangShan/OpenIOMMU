@@ -208,7 +208,7 @@ generate
         .BUS_ID_WIDTH               (BUS_ID_WIDTH               ), // = 8             ,
         .TQE_INFO_TYPE              (tqe_info_t                 ), // = iommu_acd_pkg::tqe_info_t,
         .TRANSLATE_REQ_TYPE         (TRANSLATE_REQ_TYPE         ), // = iommu_acd_pkg::TRANSLATE_REQ_TYPE,
-        .TRANSLATE_ACK_TYPE         (TRANSLATE_ACK_TYPE         )  // = iommu_acd_pkg::TRANSLATE_ACK_TYPE 
+        .TRANSLATE_ACK_TYPE         (TRANSLATE_ACK_TYPE         )  // = iommu_acd_pkg::TRANSLATE_ACK_TYPE
         ) U_entry(
         .clk                        (clk                                ),
         .rstn                       (rstn                               ),
@@ -335,7 +335,7 @@ endgenerate
     .gnt_o         (entry_output_ready_i       ),
     .req_o         (bus_acc_arb_valid          ),
     .data_o        (acc_arb_data_o             ),
-    .gnt_i         (bus_acc_arb_ready          ) 
+    .gnt_i         (bus_acc_arb_ready          )
     );
 
 // combine entry's output_fault_o with ouput_cont_o to arb_input ,so qout_fault_o just extracted from arb output, 20241111
@@ -361,7 +361,7 @@ endgenerate
     .gnt_o         (entry_ptw_ready_i),
     .req_o         (ptw_req_valid_o),
     .data_o        (ptw_req_o),
-    .gnt_i         (ptw_req_ready_i) 
+    .gnt_i         (ptw_req_ready_i)
     );
 
 //=== BAR_ENTRY UPDATE DEMUX
@@ -415,7 +415,7 @@ generate
         .empty_o                (),
         .aempty_o               (),
         .rdata_o                (bar_pair_token_fifo_out    ),
-        .spare_in               () 
+        .spare_in               ()
         );
     
     

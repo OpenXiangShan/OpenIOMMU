@@ -18,7 +18,7 @@ module iommu_acd_fault import iommu_acd_pkg::*; #(
     parameter   FAULT_INFLY_NUM             = 2**FAULT_TOKEN_WIDTH,
     parameter   SPARE_PARAM                 = 0
 )(                                                      
-                                              
+
     input  logic                                        clk                     ,
     input  logic                                        rstn                    ,
     // TLB_QUEUE                                        
@@ -37,9 +37,9 @@ module iommu_acd_fault import iommu_acd_pkg::*; #(
     //                                                  
     output logic                                        fault_buf_overflow_err_o,
     //                                                  
-    input  logic                                        spare_in                                                                  
+    input  logic                                        spare_in
 );                                                      
-//=== Declare                                     
+//=== Declare
     logic [FAULT_TOKEN_WIDTH:0]                         token;
                                                         
     logic [3:0]                                         ocnt;
@@ -74,7 +74,7 @@ module iommu_acd_fault import iommu_acd_pkg::*; #(
     .empty_o                (fifo_empty             ),
     .aempty_o               (                       ),
     .rdata_o                (fifo_out               ),
-    .spare_in               (1'b0                   ) 
+    .spare_in               (1'b0                   )
     );
 
 //=== FAULT_RPT MSG OUT

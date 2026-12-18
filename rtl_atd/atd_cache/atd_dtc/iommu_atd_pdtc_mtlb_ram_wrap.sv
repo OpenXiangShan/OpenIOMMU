@@ -114,7 +114,7 @@ module iommu_atd_pdtc_mtlb_ram_wrap #(
     input  logic [BANK_L2_NUM-1:0] [BANK_L2_WAY_NUM-1:0] [BANK_L2_SET_IDX_WIDTH-1:0]    b10_dram_addr_i,
     input  logic [BANK_L2_NUM-1:0] [BANK_L2_WAY_NUM-1:0] [NLDRAM_DAT_WIDTH-1:0]         b10_dram_wdata_i,
     output logic [BANK_L2_NUM-1:0] [BANK_L2_WAY_NUM-1:0] [NLDRAM_DAT_WIDTH-1:0]         b10_dram_rdata_o,
-    //                                                                                  
+    //
     input  logic                                                                        spare_in
 );
 //=== Declare ===
@@ -192,20 +192,20 @@ module iommu_atd_pdtc_mtlb_ram_wrap #(
             ram_initial_scnt <= ram_initial_scnt+'d1;
         end
     end
-    
+
     assign ram_initial_done = ( ram_initial_scnt=={MAX_BANK_SET_IDX_WIDTH{1'b1}} );
-    
+
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             ram_initial_done_ff <= 1'b0;
         else if(ram_initial_done)
             ram_initial_done_ff <= 1'b1;
     end
-    
+
     assign ram_initial_done_o = ram_initial_done_ff;
 
 //=== RAM Inst
-//=== L0 
+//=== L0
 genvar r0_b, r0_w;
 generate
     for(r0_b=0; r0_b<BANK_L0_NUM; r0_b++) begin : raml0_gen
@@ -239,7 +239,7 @@ generate
             //                .Q                      (b00_iram_rdata_o[r0_b][r0_w] ),
             //                .CEN                    (b00_iram_cs_mux[r0_b][r0_w]    ),
             //                .WEN                    (b00_iram_wr_mux[r0_b][r0_w]    ),
-            //                .A                      (b00_iram_addr_mux[r0_b][r0_w]  ) 
+            //                .A                      (b00_iram_addr_mux[r0_b][r0_w]  )
             //);
             assign b00_iram_rdata_o[r0_b][r0_w] = 'd0;
 
@@ -311,7 +311,7 @@ generate
             //                .Q                      (b01_iram_rdata_o[r1_b][r1_w] ),
             //                .CEN                    (b01_iram_cs_mux[r1_b][r1_w]    ),
             //                .WEN                    (b01_iram_wr_mux[r1_b][r1_w]    ),
-            //                .A                      (b01_iram_addr_mux[r1_b][r1_w]  ) 
+            //                .A                      (b01_iram_addr_mux[r1_b][r1_w]  )
             //);
             assign b01_iram_rdata_o[r1_b][r1_w] = 'd0;
 
@@ -383,7 +383,7 @@ generate
             //                .Q                      (b10_iram_rdata_o[r2_b][r2_w] ),
             //                .CEN                    (b10_iram_cs_mux[r2_b][r2_w]    ),
             //                .WEN                    (b10_iram_wr_mux[r2_b][r2_w]    ),
-            //                .A                      (b10_iram_addr_mux[r2_b][r2_w]  ) 
+            //                .A                      (b10_iram_addr_mux[r2_b][r2_w]  )
             //);
             assign b10_iram_rdata_o[r2_b][r2_w] = 'd0;
 

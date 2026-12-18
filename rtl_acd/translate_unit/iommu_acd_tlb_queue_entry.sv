@@ -28,41 +28,41 @@ module iommu_acd_tlb_queue_entry #(
     parameter type          UPDATE_REQ_TYPE             = iommu_acd_pkg::update_req_t,
     parameter               INTERNAL_INV_IDX_WIDTH      = iommu_acd_pkg::INTERNAL_INV_IDX_WIDTH,
     parameter type          INVALID_REQ_TYPE            = iommu_acd_pkg::INVALID_REQ_TYPE,
-    parameter               SPARE_PARAM                 = 0                                                
-)(                                                                                                    
+    parameter               SPARE_PARAM                 = 0
+)(
     input  logic                        clk,
     input  logic                        rstn,
     input  logic [TLB_QIDX_WIDTH  :0]   idx,
-    // BUS_HANDLER                      
+    // BUS_HANDLER
     input  logic                        update_i,
     input  logic                        translate_req_valid_i,
     input  TRANSLATE_REQ_TYPE           translate_req_i,
     output logic                        translate_ack_valid_o,
     input  logic                        translate_ack_ready_i,
     output TRANSLATE_ACK_TYPE           translate_ack_o,
-    // PTW                              
+    // PTW
     output logic                        ptw_req_valid_o,
     input  logic                        ptw_req_ready_i,
     output PTW_REQ_TYPE                 ptw_req_o,
     input  logic                        ptw_ack_valid_i,
     input  PTW_ACK_TYPE                 ptw_ack_i,
-    // LOOKUP                           
+    // LOOKUP
     output logic                        lookup_req_valid_o,
     input  logic                        lookup_req_ready_i,
     output LOOKUP_REQ_TYPE              lookup_req_o,
     input  logic                        lookup_ack_valid_i,
     input  LOOKUP_ACK_TYPE              lookup_ack_i,
-    // UPDATE                           
+    // UPDATE
     output logic                        update_req_valid_o,
     input  logic                        update_req_ready_i,
     output UPDATE_REQ_TYPE              update_req_o,
     input  logic                        update_ack_valid_i,
     input  UPDATE_REQ_TYPE              update_ack_i,
-    // FAULT                            
+    // FAULT
     output logic                        fault_rpt_valid_o,
     input  logic                        fault_rpt_ready_i,
     output FAULT_RPT_TYPE               fault_rpt_o,
-    //                                  
+    //
     output logic                        valid_o,
     output logic                        ptw_ongoing_o,
     output logic                        wr_o,
@@ -70,7 +70,7 @@ module iommu_acd_tlb_queue_entry #(
     input  logic [TLB_QUEUE_DEPTH-1:0]  depend_bits_i,
     output logic                        depend_bit_o,
     input  logic                        relook_hint_i,
-    // CFG                              
+    // CFG
     input  logic                        csr_fctl_gxl_i,
     input  logic [3:0]                  csr_ddtp_iommu_mode_i,
     // INFO OUT
@@ -93,10 +93,10 @@ module iommu_acd_tlb_queue_entry #(
     // MRIF CREDIT
     output logic                        mrif_credit_req_o,
     input  logic                        mrif_credit_ack_i,
-    //                                  
-    input  logic                        spare_in                                                   
+    //
+    input  logic                        spare_in
 );                                                      
-//=== Declare ===                                  
+//=== Declare ===
     localparam S_IDLE                   = 4'b0000;
     localparam S_WAIT_DEPEND            = 4'b0001;
     localparam S_LOOKUP                 = 4'b0010;
@@ -107,24 +107,24 @@ module iommu_acd_tlb_queue_entry #(
     localparam S_RELOOK                 = 4'b0111;
     localparam S_FAULT_RPT              = 4'b1111;              // rpt fault
     localparam S_MRIF                   = 4'b1101;              // MRIF
-                                        
+
     logic [3:0]                         cs, ns;
     logic [TLB_QUEUE_DEPTH-1:0]         depend_bits, depend_status; // timely dependency status
     logic                               hit, hit_ff;            // lookup hit and stored hit info
     logic                               translate_fail;         // translate fail, and the fail is not permission fail
     logic                               translate_deny;         // translate got valid pte, but permission fail
     logic                               translate_no_cache;     // translate do not be cache hint
-                                        
+
     logic                               ptw_ack_valid_ff;       // valid ptw_ack store flag
     PTW_ACK_TYPE                        ptw_ack_ff;             // ptw_ack stored
-                                        
+
     logic                               ptw_ack_valid;
-                                        
+
     logic [8:0]                         ddi2_i;                 // input device_id's DDI2
     logic [8:0]                         ddi1_i;                 //                   DDI1
     logic [5:0]                         ddi0_i;                 //                   DDI0
-                                        
-                                        
+
+
     logic [TRANS_QIDX_WIDTH  :0]        tidx;                   // stored trans_queue idx
     logic                               priv;                   // stored privilege
     logic                               ext ;                   // stored execute
@@ -134,7 +134,7 @@ module iommu_acd_tlb_queue_entry #(
     logic [19:0]                        process_id;             // stored process_id
     logic [23:0]                        device_id;              // stored device_id
     logic [63:12]                       va;                     // stored IOVA
-                                                                             
+
     logic                               mode_bare, mode_off, mode_2lvl, mode_1lvl;
     logic                               fault_detect;           // disallow transaction got or lookup hit but permission check fail
     logic [11:0]                        fault_cause;
@@ -142,11 +142,11 @@ module iommu_acd_tlb_queue_entry #(
     logic [2:0]                         pdi2;                   // process_id's PDI2
     logic [8:0]                         pdi1;                   //              PDI1
     logic [7:0]                         pdi0;                   //              PDI0
-                                        
+
     logic                               work_ens, work_sum, work_pid_valid, work_priv;
     logic [19:0]                        work_process_id;
-                                        
-    logic [63:12]                       work_ppn;               // the valid ppn for translate_ack 
+
+    logic [63:12]                       work_ppn;               // the valid ppn for translate_ack
     logic [1:0]                         work_resp;              // the valid resp for translate_ack
     logic                               svnapot_en;             // pte.N got
 

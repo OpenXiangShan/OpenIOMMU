@@ -38,7 +38,7 @@ module iommu_acd_mtlb_lkp_cabin_wrap #(
     parameter   BANK_1G_SET_NUM             = 2**BANK_1G_SET_IDX_WIDTH,
     parameter   BANK_0T_SET_NUM             = 2**BANK_0T_SET_IDX_WIDTH,
     parameter   SPARE_PARAM                 = 0
-)(                                                                                                    
+)(
     input  logic                                        clk,
     input  logic                                        rstn,
     // LKP INPUT                                        
@@ -164,7 +164,7 @@ endgenerate
     .gnt_o                  (cabin_lkp_ack_ready_i      ),
     .req_o                  (lookup_ack_valid_o         ),
     .data_o                 (lkp_ack_out_muxed          ),
-    .gnt_i                  (lookup_ack_ready_i         ) 
+    .gnt_i                  (lookup_ack_ready_i         )
     );
 
 //    assign lookup_ack_hit_o = |(cabin_lkp_ack_hit_o & cabin_lkp_ack_ready_i);
@@ -209,7 +209,7 @@ generate
         .bank2lkp_ack_i             (cabin_bank2lkp_ack[i].ack      ),
         .valid_o                    (cabin_valid_o               [i]),
         .bank_valid_i               (bank_valid_i                   ),
-        .spare_in                   (1'b0                           ) 
+        .spare_in                   (1'b0                           )
         );
 
         iommu_acd_bus_handler_queue_entry_update #(

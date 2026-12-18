@@ -45,7 +45,7 @@ reg [DWIDTH-1:0]	memreg;
 assign RW0_rdata = memreg;
 
 always@(posedge RW0_clk) begin
-	if (RW0_en) 
+	if (RW0_en)
 		if (RW0_wmode)
 			mem[RW0_addr] <= RW0_wdata;
 		else

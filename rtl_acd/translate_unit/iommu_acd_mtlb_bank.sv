@@ -364,7 +364,7 @@ endgenerate
     .gnt_o              (lkp_req_ready_o    ),
     .req_o              (arb_lkp_req_valid  ),
     .data_o             (arb_lkp_req        ),
-    .gnt_i              (arb_lkp_req_ready  ) 
+    .gnt_i              (arb_lkp_req_ready  )
     );
     assign arb_bank_req_valid_unmux[2]  = arb_lkp_req_valid;
     assign arb_lkp_req_ready            = arb_bank_req_ready_unmux[2];
@@ -390,7 +390,7 @@ endgenerate
     .gnt_o              (upd_req_ready_o    ),
     .req_o              (arb_upd_req_valid  ),
     .data_o             (arb_upd_req        ),
-    .gnt_i              (arb_upd_req_ready  ) 
+    .gnt_i              (arb_upd_req_ready  )
     );
     assign arb_bank_req_valid_unmux[0]  = arb_upd_req_valid;
     assign arb_upd_req_ready            = arb_bank_req_ready_unmux[0];
@@ -417,7 +417,7 @@ endgenerate
     .gnt_o              (inv_req_ready_o    ),
     .req_o              (arb_inv_req_valid  ),
     .data_o             (arb_inv_req        ),
-    .gnt_i              (arb_inv_req_ready  ) 
+    .gnt_i              (arb_inv_req_ready  )
     );
     assign arb_bank_req_valid_unmux[1]  = arb_inv_req_valid;
     assign arb_inv_req_ready            = arb_bank_req_ready_unmux[1];
@@ -447,7 +447,7 @@ endgenerate
     .gnt_o              (arb_bank_req_ready_unmux   ),
     .req_o              (arb_bank_req_valid_o       ),
     .data_o             (arb_bank_req_o             ),
-    .gnt_i              (arb_bank_req_ready_i       ) 
+    .gnt_i              (arb_bank_req_ready_i       )
     );
 
 //=== RD0 inst
@@ -496,7 +496,7 @@ endgenerate
     .uram_cs_o                          (rd0_uram_cs_o                      ),
     .uram_wr_o                          (rd0_uram_wr_o                      ),
     .uram_addr_o                        (rd0_uram_addr_o                    ),
-    .spare_in                           (1'b0                               ) 
+    .spare_in                           (1'b0                               )
     );
 
 //=== MATCH1 inst
@@ -597,7 +597,7 @@ endgenerate
     .csr_fctl_gxl_i                     (csr_fctl_gxl_i                     ),
     .multi_hit_check_i                  (multi_hit_check_i                  ),
     .multi_hit_fault_o                  (multi_hit_fault_o                  ),
-    .spare_in                           (1'b0                               ) 
+    .spare_in                           (1'b0                               )
     );
 
 //=== WR2 inst
@@ -670,7 +670,7 @@ endgenerate
     .dram_wr_o                          (wr2_dram_wr_o                      ),
     .dram_addr_o                        (wr2_dram_addr_o                    ),
     .dram_wdata_o                       (wr2_dram_wdata_o                   ),
-    .spare_in                           (1'b0                               ) 
+    .spare_in                           (1'b0                               )
     );
 
 //=== ACK3 inst
@@ -731,7 +731,7 @@ endgenerate
     .upd_ack_o                          (ak3_upd_ack_o                      ),
     .inv_ack_valid_o                    (ak3_inv_ack_valid_o                ),
     .inv_ack_o                          (ak3_inv_ack_o                      ),
-    .spare_in                           (1'b0                               ) 
+    .spare_in                           (1'b0                               )
     );
 
 //=== ecc_err_o

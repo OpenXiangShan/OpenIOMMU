@@ -43,7 +43,7 @@ module iommu_acd_mtlb_bank_ack3 #(
     parameter type          MTLB_UTAG_TYPE                      = iommu_acd_pkg::mtlb_utag_t,
     parameter type          MTLB_DAT_TYPE                       = iommu_acd_pkg::mtlb_dat_t,
     parameter   SPARE_PARAM                         = 0
-)(                                                              
+)(
     input  logic                                                clk,
     input  logic                                                rstn,
     // REQ INPUT
@@ -55,16 +55,16 @@ module iommu_acd_mtlb_bank_ack3 #(
     input  logic                                                tag_hit_i,
     input  MTLB_TAG_TYPE                                        tag_i,
     input  MTLB_ITAG_TYPE                                       itag_i,
-    // RAM RDATA                                                
+    // RAM RDATA
     input  logic [BANK_WAY_NUM-1:0]                             ram_valid_i,
     input  MTLB_DAT_TYPE  [BANK_WAY_NUM-1:0]                    dram_rdata_i,
     // LOOKUP ACK
     output logic [CABIN_LKP_NUM-1:0]                            lkp_ack_valid_o,
     output BANK_LKP_ACK_TYPE [CABIN_LKP_NUM-1:0]                lkp_ack_o,
-    // UPDATE ACK                                               
+    // UPDATE ACK
     output logic [CABIN_UPD_NUM-1:0]                            upd_ack_valid_o,
     output BANK_UPD_ACK_TYPE [CABIN_UPD_NUM-1:0]                upd_ack_o,
-    // INVALID ACK                                              
+    // INVALID ACK
     output logic [CABIN_INV_NUM-1:0]                            inv_ack_valid_o,
     output BANK_INV_ACK_TYPE [CABIN_INV_NUM-1:0]                inv_ack_o,
     //

@@ -32,7 +32,7 @@ module iommu_acd_hpm_top (
     // event                                        
     input  iommu_acd_pkg::RISCV_HPMEVT_TYPE         riscv_hpmevt_intf_i[1:0],
     //                                              
-    input  logic                                    spare_in                                           
+    input  logic                                    spare_in
 );
 
 genvar i;

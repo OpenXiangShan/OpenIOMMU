@@ -175,10 +175,10 @@ module iommu_acd_cfg_ctrl_wrap #(
     .msg_rlast_o                                (msg_rlast_o                                ),
     .trans_unit_ecc_err_i                       (trans_unit_ecc_err_i                       ),
     .ecc_err_o                                  (cfg_ecc_err_o                              ),
-    .spare_in                                   (1'b0                                       ) 
+    .spare_in                                   (1'b0                                       )
     );
 
-//=== INV 
+//=== INV
     iommu_acd_inv #(
     .INV_IDX_WIDTH              (INV_IDX_WIDTH                              ), // = iommu_acd_pkg::INV_IDX_WIDTH,
     .INTERNAL_INV_IDX_WIDTH     (INTERNAL_INV_IDX_WIDTH                     ), // = iommu_acd_pkg::INTERNAL_INV_IDX_WIDTH,
@@ -208,7 +208,7 @@ module iommu_acd_cfg_ctrl_wrap #(
     .inv_buf_overflow_err_o                     (int_inv_buf_overflow                       ),
     .bh2inv_outstanding_list_i                  (bh2inv_outstanding_list_i                  ),
     .bh2inv_outstanding_rw_list_i               (bh2inv_outstanding_rw_list_i               ),
-    .spare_in                                   (1'b0) 
+    .spare_in                                   (1'b0)
 );
 
 //=== PTW
@@ -236,11 +236,11 @@ module iommu_acd_cfg_ctrl_wrap #(
     .msg_pdata_o                                (msg_pdata_o                                ),
     .msg_plast_o                                (msg_plast_o                                ),
     .ptwreqinfo2_ptw_i                          (ptwreqinfo2_ptw_i                          ),
-    .spare_in                                   (1'b0                                       ) 
+    .spare_in                                   (1'b0                                       )
     );
 
 
-//=== FAULT 
+//=== FAULT
     iommu_acd_fault #(
     .FAULT_TOKEN_WIDTH                          (FAULT_TOKEN_WIDTH                          ), // 3
     .SPARE_PARAM                                (0                                          ) // = 0
@@ -258,7 +258,7 @@ module iommu_acd_cfg_ctrl_wrap #(
     .msg_fdata_o                                (msg_fdata_o                                ),
     .msg_flast_o                                (msg_flast_o                                ),
     .fault_buf_overflow_err_o                   (int_fault_buf_overflow                     ),
-    .spare_in                                   (1'b0                                       ) 
+    .spare_in                                   (1'b0                                       )
 );
 
 //=== PTW ACK FILTER
@@ -279,7 +279,7 @@ module iommu_acd_cfg_ctrl_wrap #(
     .ptw_ack_valid_o                            (ptw_ack_valid_o                            ),
     .ptw_ack_o                                  (ptw_ack_o                                  ),
     .csr_fctl_gxl_i                             (iommu_fctl_gxl_o                           ),
-    .spare_in                                   (1'b0                                       ) 
+    .spare_in                                   (1'b0                                       )
     );
 
 //=== INTERRUPT

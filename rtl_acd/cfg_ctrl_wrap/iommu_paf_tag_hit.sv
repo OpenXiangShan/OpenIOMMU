@@ -44,17 +44,17 @@ module iommu_paf_tag_hit #(
     logic                                               s2_sv32x4;
     logic                                               s2_sv39x4;
     logic                                               s2_sv48x4;
-                                                        
+
     logic                                               s1_2m, s1_1g, s1_512g, s2_2m, s2_1g, s2_512g;
     logic                                               is_2m;
     logic                                               is_ig;
     logic                                               is_512g;
-                                                        
+
     logic [15:0]                                        inv_tag_GSCID;
     logic [19:0]                                        inv_tag_PSCID;
     logic [61:12]                                       inv_tag_GPPN;
     logic                                               content_G;
-                                                        
+
     logic [63:12]                                       inv_tag_gpa;
     logic                                               inv_vpn0_hit;
     logic                                               inv_vpn1_hit;
@@ -63,7 +63,7 @@ module iommu_paf_tag_hit #(
     logic                                               inv_vpn4_hit;
     logic                                               addr_inv_hit;
     logic                                               inv_hit;
-                                                        
+
     logic [63:12]                                       inv_addr_i     ;
     logic [21:12]                                       inv_vpn0_sv32  ;
     logic [31:22]                                       inv_vpn1_sv32  ;
@@ -93,7 +93,7 @@ module iommu_paf_tag_hit #(
     logic [38:30]                                       inv_vpn2_sv57x4;
     logic [47:39]                                       inv_vpn3_sv57x4;
     logic [58:48]                                       inv_vpn4_sv57x4;
-                                                        
+
     logic                                               inval_ddt_i       ;
     logic                                               inval_pdt_i       ;
     logic [19:0]                                        inv_process_id_i  ;
@@ -129,8 +129,8 @@ module iommu_paf_tag_hit #(
     assign s2_sv32x4                = csr_fctl_gxl_i ? ptw_ack_i.S2MODE=='d8 : 1'b0;
     assign s2_sv39x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d0;
     assign s2_sv48x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d0;
-    assign s2_sv57x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d0;                              
-//=== size                      
+    assign s2_sv57x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d0;
+//=== size
     assign s1_2m                    = ptw_ack_i.S1SIZE == 'b01;
     assign s2_2m                    = ptw_ack_i.S2SIZE == 'b01;
     assign is_2m                    = (~s1_bare & ~s2_bare) ? ((s2_2m & (s1_2m | s1_1g | s1_512g)) | (s1_2m & (s2_2m | s2_1g | s2_512g))) :
@@ -148,7 +148,7 @@ module iommu_paf_tag_hit #(
     assign inv_tag_PSCID            = ptw_ack_i.PSCID;
     assign inv_tag_GPPN             = ptw_ack_i.GPPN;
     assign content_G                = ptw_ack_i.S1_PERM[4];
-                                    
+
     assign inv_addr_i               = inv_req_i.addr;
     assign inv_vpn0_sv32            = inv_addr_i[21:12];
     assign inv_vpn1_sv32            = inv_addr_i[31:22];
@@ -178,7 +178,7 @@ module iommu_paf_tag_hit #(
     assign inv_vpn2_sv57x4          = inv_addr_i[38:30];
     assign inv_vpn3_sv57x4          = inv_addr_i[47:39];
     assign inv_vpn4_sv57x4          = inv_addr_i[58:48];
-    //===                           
+    //===
     assign inval_ddt_i              = inv_req_i.itype == iommu_acd_pkg::INVTYPE_INVALID_DDT;
     assign inval_pdt_i              = inv_req_i.itype == iommu_acd_pkg::INVTYPE_INVALID_PDT;
     assign inv_process_id_i         = inv_req_i.pid_pscid;
@@ -186,7 +186,7 @@ module iommu_paf_tag_hit #(
     assign inv_dv_i                 = inv_req_i.dv_gv;
     assign device_id_inv_hit        = (inv_device_id_i  == hit_tag_device_id);
     assign process_id_inv_hit       = (inv_process_id_i == hit_tag_process_id);
-    //===                           
+    //===
     assign vma_i                    = inv_req_i.itype == iommu_acd_pkg::INVTYPE_VMA;
     assign gvma_i                   = inv_req_i.itype == iommu_acd_pkg::INVTYPE_GVMA;
     assign inv_av_i                 = inv_req_i.av;
@@ -250,4 +250,3 @@ module iommu_paf_tag_hit #(
     assign inv_hit_o = inv_hit;
 
 endmodule
-

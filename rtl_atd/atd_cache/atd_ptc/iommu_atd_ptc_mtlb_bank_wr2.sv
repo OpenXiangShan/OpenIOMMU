@@ -44,7 +44,7 @@ module iommu_atd_ptc_mtlb_bank_wr2 #(
     parameter type          MTLB_UTAG_TYPE                      = iommu_atd_cache_pkg::s2ptc_mtlb_utag_t,
     parameter type          MTLB_DAT_TYPE                       = iommu_atd_cache_pkg::s2ptc_mtlb_dat_t_l,
     parameter   SPARE_PARAM                         = 0
-)(                                                              
+)(
 // IO
     input  logic                                                clk,
     input  logic                                                rstn,
@@ -52,7 +52,7 @@ module iommu_atd_ptc_mtlb_bank_wr2 #(
     input  logic                                                bank_req_valid_i,
     output logic                                                bank_req_ready_o,
     input  BANK_REQ_TYPE                                        bank_req_i,
-    // REQ PIPE OUT                                             
+    // REQ PIPE OUT
     output logic                                                bank_req_valid_o,
     input  logic                                                bank_req_ready_i,
     output BANK_REQ_TYPE                                        bank_req_o,
@@ -68,7 +68,7 @@ module iommu_atd_ptc_mtlb_bank_wr2 #(
     output logic                                                tag_hit_o,
     output MTLB_TAG_TYPE                                        tag_o,
     output MTLB_ITAG_TYPE                                       itag_o,
-    // TAG_RAM                                                  
+    // TAG_RAM
     output logic [BANK_WAY_NUM-1:0]                             tram_cs_o,
     output logic [BANK_WAY_NUM-1:0]                             tram_wr_o,
     output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]    tram_addr_o,
@@ -81,7 +81,7 @@ module iommu_atd_ptc_mtlb_bank_wr2 #(
     output logic                                                uram_wr_o,
     output logic [BANK_SET_IDX_WIDTH-1:0]                       uram_addr_o,
     output MTLB_UTAG_TYPE                                       uram_wdata_o,
-    // DATA_RAM                                              
+    // DATA_RAM
     output logic [BANK_WAY_NUM-1:0]                             dram_cs_o,
     output logic [BANK_WAY_NUM-1:0]                             dram_wr_o,
     output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]    dram_addr_o,
@@ -225,7 +225,7 @@ endgenerate
         end
     end
 
-    
+
 
 //=== TAG RAM
     assign tram_cs_o = (req_do & req_is_lkp) ? ((do_ram_write & ~do_ram_write_cnt) ? {~prefetched_tag_hit & ~any_ecc_err}   :   // wr prefetech_hit or err_entries
@@ -405,7 +405,7 @@ generate
                                 (req_do & req_is_inv) ? req.inv.bank_set_idx[BANK_SET_IDX_WIDTH-1:0]    :   // wr inv_hit or err_entries
                                 (req_do & req_is_upd) ? req.upd.bank_set_idx[BANK_SET_IDX_WIDTH-1:0]    :   // wr upd_sel or err_entries
                                                         'd0;
-        
+
         assign iram_wdata_o[i]= (req_do & req_is_lkp) ? 'd0                                             :   // wr err_entries
                                 (req_do & req_is_inv) ? 'd0                                             :   // wr inv_hit or err_entries
                                 (req_do & req_is_upd) ? {                                                   // no itag now, so always write 0
@@ -498,7 +498,7 @@ generate
                                 (req_do & req_is_inv) ? req.inv.bank_set_idx[BANK_SET_IDX_WIDTH-1:0]    :  // wr inv_hit or err_entries
                                 (req_do & req_is_upd) ? req.upd.bank_set_idx[BANK_SET_IDX_WIDTH-1:0]    :  // wr upd_sel or err_entries
                                                         'd0;
-        
+
         assign dram_wdata_o[d]= (req_do & req_is_lkp) ? 'd0                                             :  // wr err_entries with 0
                                 (req_do & req_is_inv) ? 'd0                                             :  // same as above
                                 (req_do & req_is_upd) ? {upd_sel[d] ? dram_wdat_int : 'd0}              :  // wr upd_sel with upd, wr err entry with 0

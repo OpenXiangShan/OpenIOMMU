@@ -32,7 +32,7 @@ module acd_sync_fifo #(
     output logic                            aempty_o    ,
     output logic [WIDTH-1:0]                rdata_o     ,
 
-    input  logic                            spare_in     
+    input  logic                            spare_in
 );
 
 //=== Declare ===
@@ -108,20 +108,20 @@ generate
                     rptr <= rptr + 'd1;
             end
         end
-    
+
         assign ram_rd = ~empty_int &
                         (
                             ram_rd_ff ? (~ram_rdata_v1 & ~ram_rdata_v2) :
                                         (~ram_rdata_v1 | ~ram_rdata_v2)
                          );
-    
+
         always@(posedge clk or negedge rstn) begin
             if(~rstn)
                 ram_rd_ff <= 'd0;
             else
                 ram_rd_ff <= ram_rd;
         end
-    
+
         always@(posedge clk or negedge rstn) begin
             if(~rstn)
                 ram_rdata_wsel<= 'd0;
@@ -130,7 +130,7 @@ generate
                     ram_rdata_wsel <= ~ram_rdata_wsel;
             end
         end
-    
+
         always@(posedge clk or negedge rstn) begin
             if(~rstn)
                 ram_rdata_rsel <= 'd0;
@@ -139,7 +139,7 @@ generate
                     ram_rdata_rsel <= ~ram_rdata_rsel;
             end
         end
-    
+
         always@(posedge clk or negedge rstn) begin
             if(~rstn) begin
                 ram_rdata_f1 <= 'd0;
@@ -155,7 +155,7 @@ generate
                 end
             end
         end
-    
+
         always@(posedge clk or negedge rstn) begin
             if(~rstn) begin
                 ram_rdata_f2 <= 'd0;
@@ -171,7 +171,6 @@ generate
                 end
             end
         end
-    
     end
 endgenerate
 
@@ -209,7 +208,7 @@ generate
         end
         else begin : fifo_gen_dpram_type
             assign rdata_o = ram_rdata_rsel ? ram_rdata_f2 : ram_rdata_f1;
-    
+
             sram_acd_2p  #(
             .AWIDTH                 (PTR_WIDTH          ), // = 4,
             .DWIDTH                 (WIDTH              )  // = 128

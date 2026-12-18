@@ -37,23 +37,23 @@ module iommu_atd_ptc_mtlb_inv_cabin_wrap #(
     parameter   BANK_L1_SET_NUM             = 2**BANK_L1_SET_IDX_WIDTH,
     parameter   BANK_L2_SET_NUM             = 2**BANK_L2_SET_IDX_WIDTH,
     parameter   SPARE_PARAM                 = 0
-)(                                                      
+)(
 // IO
     input  logic                                        clk,
     input  logic                                        rstn,
-    // INV INPUT                                        
+    // INV INPUT
     input  logic                                        invalid_req_valid_i,
     output logic                                        invalid_req_ready_o,
     input  INVALID_REQ_TYPE                             invalid_req_i,
-    // INV ACK OUTPUT                                       
+    // INV ACK OUTPUT
     output logic                                        invalid_ack_valid_o,
     input  logic                                        invalid_ack_ready_i,
     output INVALID_REQ_TYPE                             invalid_ack_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic             [4:0] [CABIN_NUM-1:0]      inv2bank_req_valid_o,   // [0]: BANK_L0, [1]: BANK_L1, [2]:BANK_L2
     input  logic             [4:0] [CABIN_NUM-1:0]      inv2bank_req_ready_i,
     output BANK_INV_REQ_TYPE [4:0] [CABIN_NUM-1:0]      inv2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic             [4:0] [CABIN_NUM-1:0]      bank2inv_ack_valid_i,
     input  BANK_INV_ACK_TYPE [4:0] [CABIN_NUM-1:0]      bank2inv_ack_i,
     // INV REQ TO microTLB

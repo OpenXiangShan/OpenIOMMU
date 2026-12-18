@@ -43,15 +43,15 @@ module iommu_atd_ptc_mtlb_bank_match1 #(
     parameter type          MTLB_ITAG_TYPE                      = iommu_atd_cache_pkg::s2ptc_mtlb_itag_t,
     parameter type          MTLB_UTAG_TYPE                      = iommu_atd_cache_pkg::s2ptc_mtlb_utag_t,
     parameter   SPARE_PARAM                         = 0
-)(                                                              
+)(
 // IO
     input  logic                                                clk,
     input  logic                                                rstn,
-    // REQ INPUT                                                
+    // REQ INPUT
     input  logic                                                bank_req_valid_i,
     output logic                                                bank_req_ready_o,
     input  BANK_REQ_TYPE                                        bank_req_i,
-    // REQ PIPE OUT                                             
+    // REQ PIPE OUT
     output logic                                                bank_req_valid_o,
     input  logic                                                bank_req_ready_i,
     output BANK_REQ_TYPE                                        bank_req_o,
@@ -62,7 +62,7 @@ module iommu_atd_ptc_mtlb_bank_match1 #(
     output MTLB_ITAG_TYPE [BANK_WAY_NUM-1:0]                    itag_o,
     output MTLB_UTAG_TYPE                                       utag_o,
     output logic [BANK_WAY_NUM-1:0] [1:0]                       err_o,
-    // RAM RDATA                                                
+    // RAM RDATA
     input  logic [BANK_WAY_NUM-1:0]                             ram_valid_i,
     input  MTLB_TAG_TYPE  [BANK_WAY_NUM-1:0]                    tram_rdata_i,
     input  MTLB_ITAG_TYPE [BANK_WAY_NUM-1:0]                    iram_rdata_i,

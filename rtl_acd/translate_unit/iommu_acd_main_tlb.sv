@@ -359,7 +359,7 @@ module iommu_acd_main_tlb #(
     .BANK_1G_SET_IDX_WIDTH          (BANK_1G_SET_IDX_WIDTH      ), // = 1,
     .BANK_0T_SET_IDX_WIDTH          (BANK_0T_SET_IDX_WIDTH      ), // = 1,
     .SPARE_PARAM                    (1'b0                       )  // = 0
-    ) U_lkp_cabin_wrap (                                                          
+    ) U_lkp_cabin_wrap (
     .clk                            (clk                        ),
     .rstn                           (rstn                       ),
     .lookup_req_valid_i             (lkp_lookup_req_valid_i     ),
@@ -375,7 +375,7 @@ module iommu_acd_main_tlb #(
     .bank2lkp_ack_valid_i           (lkp_bank2lkp_ack_valid_i   ),
     .bank2lkp_ack_i                 (lkp_bank2lkp_ack_i         ),
     .bank_valid_i                   (lkp_bank_valid_i           ),
-    .spare_in                       (1'b0                       ) 
+    .spare_in                       (1'b0                       )
     );
 
 genvar lkp2bank_b, lkp2bank_l;
@@ -410,7 +410,7 @@ endgenerate
     .REQ_NUM                        (2                          ), // = 2,
     .DATA_TYPE                      (UPDATE_REQ_TYPE            ), // = logic,
     .AXIVLDRDY                      (1                          )  // = 1
-    ) U_upd_cabin_in_arb(                      
+    ) U_upd_cabin_in_arb(
     .clk                            (clk                        ),
     .rstn                           (rstn                       ),
     .req_i                          (upd_cabin_in_arb_valid_mux ),
@@ -419,7 +419,7 @@ endgenerate
     .gnt_o                          (upd_cabin_in_arb_ready_mux ),
     .req_o                          (upd_update_req_valid_i     ),
     .data_o                         (upd_update_req_i           ),
-    .gnt_i                          (upd_update_req_ready_o     ) 
+    .gnt_i                          (upd_update_req_ready_o     )
     );
 
 
@@ -440,7 +440,7 @@ endgenerate
     .BANK_1G_SET_IDX_WIDTH          (BANK_1G_SET_IDX_WIDTH      ), // = 1,
     .BANK_0T_SET_IDX_WIDTH          (BANK_0T_SET_IDX_WIDTH      ), // = 1,
     .SPARE_PARAM                    (1'b0                       )  // = 0
-    ) U_upd_cabin_wrap (                                  
+    ) U_upd_cabin_wrap (
     .clk                            (clk                        ),
     .rstn                           (rstn                       ),
     .update_req_valid_i             (upd_update_req_valid_i     ),
@@ -454,7 +454,7 @@ endgenerate
     .upd2bank_req_o                 (upd_upd2bank_req_o         ),
     .bank2upd_ack_valid_i           (upd_bank2upd_ack_valid_i   ),
     .bank2upd_ack_i                 (upd_bank2upd_ack_i         ),
-    .spare_in                       (1'b0                       ) 
+    .spare_in                       (1'b0                       )
     );
 
 genvar upd2bank_b, upd2bank_l;
@@ -516,7 +516,7 @@ endgenerate
     .invalid_req_valid_o            (inv_invalid_req_valid_o    ),
     .invalid_req_ready_i            (inv_invalid_req_ready_i    ),
     .invalid_req_o                  (inv_invalid_req_o          ),
-    .spare_in                       (1'b0                       ) 
+    .spare_in                       (1'b0                       )
     );
 
 genvar inv2bank_b, inv2bank_l;
@@ -603,7 +603,7 @@ endgenerate
     .multi_hit_check_i              (multi_hit_check_i          ),
     .multi_hit_fault_o              (multi_hit_fault_o[0]       ),
     .ecc_err_o                      (b_ecc_err_o[0]             ),
-    .spare_in                       (1'b0                       ) 
+    .spare_in                       (1'b0                       )
     );
 
     iommu_acd_mtlb_bank_top #(
@@ -671,7 +671,7 @@ endgenerate
     .multi_hit_check_i              (multi_hit_check_i          ),
     .multi_hit_fault_o              (multi_hit_fault_o[1]       ),
     .ecc_err_o                      (b_ecc_err_o[1]             ),
-    .spare_in                       (1'b0                       ) 
+    .spare_in                       (1'b0                       )
     );
 
     iommu_acd_mtlb_bank_top #(
@@ -739,7 +739,7 @@ endgenerate
     .multi_hit_check_i              (multi_hit_check_i          ),
     .multi_hit_fault_o              (multi_hit_fault_o[2]       ),
     .ecc_err_o                      (b_ecc_err_o[2]             ),
-    .spare_in                       (1'b0                       ) 
+    .spare_in                       (1'b0                       )
     );
 
     iommu_acd_mtlb_bank_top #(
@@ -807,7 +807,7 @@ endgenerate
     .multi_hit_check_i              (multi_hit_check_i          ),
     .multi_hit_fault_o              (multi_hit_fault_o[3]       ),
     .ecc_err_o                      (b_ecc_err_o[3]             ),
-    .spare_in                       (1'b0                       ) 
+    .spare_in                       (1'b0                       )
     );
 
 endmodule

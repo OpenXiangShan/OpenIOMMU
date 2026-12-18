@@ -50,11 +50,11 @@ module iommu_acd_mtlb_lkp_cabin #(
     input  logic                                        lkp_ack_ready_i,
     output UPDATE_REQ_TYPE                              lkp_ack_o,
     output logic                                        lkp_ack_hit_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic [3:0]                                  lkp2bank_req_valid_o,   // [0]: BANK_4K, [1]: BANK_2M, [2]:BANK_1G, [3]:BANK_512G
     input  logic [3:0]                                  lkp2bank_req_ready_i,
     output BANK_LKP_REQ_TYPE [3:0]                      lkp2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic [3:0]                                  bank2lkp_ack_valid_i,
     input  BANK_LKP_ACK_TYPE [3:0]                      bank2lkp_ack_i,
     // VALID OUT
@@ -368,7 +368,7 @@ end
     assign idx_device_id        = (cs==S_IDLE) ? lkp_req_i.device_id        : req.device_id;
     assign idx_process_id_valid = (cs==S_IDLE) ? lkp_req_i.process_id_valid : req.process_id_valid;
     assign idx_process_id       = (cs==S_IDLE) ? lkp_req_i.process_id       : req.process_id;
-    assign idx_va               = (cs==S_IDLE) ? lkp_req_i.va               : req.va;                
+    assign idx_va               = (cs==S_IDLE) ? lkp_req_i.va               : req.va;
     assign idx_4k = idx[0][BANK_4K_IDX_WIDTH+BANK_4K_SET_IDX_WIDTH-1:0];
     assign idx_2m = idx[1][BANK_2M_IDX_WIDTH+BANK_2M_SET_IDX_WIDTH-1:0];
     assign idx_1g = idx[2][BANK_1G_IDX_WIDTH+BANK_1G_SET_IDX_WIDTH-1:0];
@@ -386,7 +386,7 @@ generate
         .process_id         (idx_process_id         ),
         .va                 (idx_va                 ),
         .page_size          (idx_page_size[k]       ),
-        .idx                (idx[k]                 ) 
+        .idx                (idx[k]                 )
         );
     end
 endgenerate

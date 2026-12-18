@@ -24,31 +24,31 @@ module iommu_acd_micro_tlb_entry #(
     parameter type          TAG_TYPE                    = iommu_acd_pkg::microtlb_tag_t,
     parameter type          CONTENT_TYPE                = iommu_acd_pkg::microtlb_content_t,
     parameter type          INV_TAG_TYPE                = iommu_acd_pkg::microtlb_inv_tag_t,
-    parameter  SPARE_PARAM                 = 0     
-)(                                                                                                    
+    parameter  SPARE_PARAM                 = 0
+)(
     input  logic                                        clk                 ,
     input  logic                                        rstn                ,
-    // LOOKUP                                           
+    // LOOKUP
     input  logic                                        lookup_req_valid_i  ,
     input  LOOKUP_REQ_TYPE                              lookup_req_i        ,
     output logic                                        lookup_ack_valid_o  ,
     input  logic                                        lookup_ack_ready_i  ,
     output LOOKUP_ACK_TYPE                              lookup_ack_o        ,
-    // UPDATE                                           
+    // UPDATE
     input  logic                                        update_req_valid_i  ,
     input  UPDATE_REQ_TYPE                              update_req_i        ,
     //output logic                                        update_do_o         ,
-    // INV                                              
+    // INV
     input  logic                                        inv_req_valid_i     ,
-    input  INVALID_REQ_TYPE                             inv_req_i           ,                                                 
+    input  INVALID_REQ_TYPE                             inv_req_i           ,
     input  logic                                        csr_fctl_gxl_i      ,
     output logic                                        valid_o             ,
     output TAG_TYPE                                     hit_tag_o           ,
     output INV_TAG_TYPE                                 inv_tag_o           ,
     output CONTENT_TYPE                                 content_o           ,
-    input  logic                                        spare_i                                                              
-);                                                      
-//=== Declare                                     
+    input  logic                                        spare_i
+);
+//=== Declare
     logic [63:12]                                       iova_i;
     logic [23:0]                                        device_id_i;
     logic [19:0]                                        process_id_i;
@@ -59,7 +59,7 @@ module iommu_acd_micro_tlb_entry #(
     TAG_TYPE                                            hit_tag;
     INV_TAG_TYPE                                        inv_tag;
     CONTENT_TYPE                                        content;
-                                                        
+
     logic                                               device_id_hit;
     logic                                               process_id_hit;
     logic                                               translated_hit;
@@ -70,13 +70,13 @@ module iommu_acd_micro_tlb_entry #(
     logic                                               vpn3_hit;
     logic                                               vpn4_hit;
     logic                                               tag_hit;
-                                                        
+
     logic [21:12]                                       vpn0_sv32;
     logic [31:22]                                       vpn1_sv32;
     logic [21:12]                                       vpn0_sv32x4;
     logic [33:22]                                       vpn1_sv32x4;
     logic [33:12]                                       ppn_sv32;
-                                                        
+
     logic [20:12]                                       vpn0_sv39;
     logic [29:21]                                       vpn1_sv39;
     logic [38:30]                                       vpn2_sv39;
@@ -84,7 +84,7 @@ module iommu_acd_micro_tlb_entry #(
     logic [29:21]                                       vpn1_sv39x4;
     logic [40:30]                                       vpn2_sv39x4;
     logic [55:12]                                       ppn_sv39;
-                                                        
+
     logic [20:12]                                       vpn0_sv48;
     logic [29:21]                                       vpn1_sv48;
     logic [38:30]                                       vpn2_sv48;
@@ -94,7 +94,7 @@ module iommu_acd_micro_tlb_entry #(
     logic [38:30]                                       vpn2_sv48x4;
     logic [49:39]                                       vpn3_sv48x4;
     logic [55:12]                                       ppn_sv48;
-                                                        
+
     logic [20:12]                                       vpn0_sv57;
     logic [29:21]                                       vpn1_sv57;
     logic [38:30]                                       vpn2_sv57;
@@ -109,7 +109,7 @@ module iommu_acd_micro_tlb_entry #(
 
     logic [63:57]                                       vpn5_sv;
     logic [63:59]                                       vpn5_svx4;
-                                                        
+
     logic                                               s1_bare;
     logic                                               s1_sv32;
     logic                                               s1_sv39;
@@ -129,7 +129,7 @@ module iommu_acd_micro_tlb_entry #(
     logic                                               s1_512g;
     logic                                               s2_512g;
     logic                                               is_512g;
-                                                        
+
     logic                                               vma_i;
     logic                                               gvma_i;
     logic [63:12]                                       inv_addr_i;
@@ -138,27 +138,27 @@ module iommu_acd_micro_tlb_entry #(
     logic                                               inv_pscv_i;
     logic [15:0]                                        inv_gscid_i;
     logic                                               inv_gv_i;
-                                                        
+
     logic                                               inval_ddt_i;
     logic                                               inval_pdt_i;
     logic [19:0]                                        inv_process_id_i;
     logic [23:0]                                        inv_device_id_i;
     logic                                               inv_dv_i;
-                                                        
+
     logic [63:12]                                       inv_tag_gpa;
-                                                        
+
     logic [21:12]                                       inv_vpn0_sv32;
     logic [31:22]                                       inv_vpn1_sv32;
     logic [21:12]                                       inv_vpn0_sv32x4;
     logic [33:22]                                       inv_vpn1_sv32x4;
-                                                        
+
     logic [20:12]                                       inv_vpn0_sv39;
     logic [29:21]                                       inv_vpn1_sv39;
     logic [38:30]                                       inv_vpn2_sv39;
     logic [20:12]                                       inv_vpn0_sv39x4;
     logic [29:21]                                       inv_vpn1_sv39x4;
     logic [40:30]                                       inv_vpn2_sv39x4;
-                                                        
+
     logic [20:12]                                       inv_vpn0_sv48;
     logic [29:21]                                       inv_vpn1_sv48;
     logic [38:30]                                       inv_vpn2_sv48;
@@ -167,7 +167,7 @@ module iommu_acd_micro_tlb_entry #(
     logic [29:21]                                       inv_vpn1_sv48x4;
     logic [38:30]                                       inv_vpn2_sv48x4;
     logic [49:39]                                       inv_vpn3_sv48x4;
-                                                        
+
     logic [20:12]                                       inv_vpn0_sv57;
     logic [29:21]                                       inv_vpn1_sv57;
     logic [38:30]                                       inv_vpn2_sv57;
@@ -178,10 +178,10 @@ module iommu_acd_micro_tlb_entry #(
     logic [38:30]                                       inv_vpn2_sv57x4;
     logic [47:39]                                       inv_vpn3_sv57x4;
     logic [58:48]                                       inv_vpn4_sv57x4;
-                                                        
+
     logic                                               inv_device_id_hit;
     logic                                               inv_process_id_hit;
-                                                        
+
     logic                                               inv_pscid_hit;
     logic                                               inv_gscid_hit;
     logic                                               inv_addr_hit;
@@ -190,7 +190,7 @@ module iommu_acd_micro_tlb_entry #(
     logic                                               inv_vpn2_hit;
     logic                                               inv_vpn3_hit;
     logic                                               inv_vpn4_hit;
-                                                        
+
     logic                                               update_req_valid;
 
 //=== Main Code
@@ -204,7 +204,7 @@ module iommu_acd_micro_tlb_entry #(
     assign process_id_i                 = lookup_req_i.process_id;
     assign process_id_valid_i           = lookup_req_i.process_id_valid;
     assign is_translated_i              = lookup_req_i.is_translated;
-                                        
+
     assign iova_i                       = lookup_req_i.va;
     assign vpn0_sv32                    = iova_i[21:12];
     assign vpn1_sv32                    = iova_i[31:22];
@@ -236,7 +236,7 @@ module iommu_acd_micro_tlb_entry #(
     assign vpn4_sv57x4                  = iova_i[58:48];
     assign vpn5_sv                      = iova_i[63:57];
     assign vpn5_svx4                    = iova_i[63:59];
-                                        
+
     assign s1_bare                      = content.S1MODE=='d0;
     assign s1_sv32                      = content.SXL ? content.S1MODE=='d8 : 1'b0;
     assign s1_sv39                      = content.SXL ? 1'b0                : content.S1MODE=='d8;
@@ -313,7 +313,7 @@ module iommu_acd_micro_tlb_entry #(
     .is_2m                      (is_2m                      ),
     .is_1g                      (is_1g                      ),
     .is_512g                    (is_512g                    ),
-    .tag_hit                    (tag_hit                    ) 
+    .tag_hit                    (tag_hit                    )
     );
 
     always@(posedge clk or negedge rstn) begin
@@ -352,7 +352,7 @@ module iommu_acd_micro_tlb_entry #(
                 lookup_ack_o.S1_PERM    <= content.S1_PERM  ;       // G U X W R
                 lookup_ack_o.S2_PERM    <= content.S2_PERM  ;       // G U X W R
                 lookup_ack_o.S1SIZE     <= content.S1SIZE   ;       // 00:4K; 01:2M; 10:1G; 11:512G
-                lookup_ack_o.S2SIZE     <= content.S2SIZE   ;       // 
+                lookup_ack_o.S2SIZE     <= content.S2SIZE   ;       //
                 lookup_ack_o.S1MODE     <= content.S1MODE   ;
                 lookup_ack_o.S2MODE     <= content.S2MODE   ;
                 lookup_ack_o.PDTMODE    <= content.PDTMODE  ;

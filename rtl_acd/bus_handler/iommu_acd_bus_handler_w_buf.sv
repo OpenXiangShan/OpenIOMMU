@@ -60,7 +60,7 @@ module iommu_acd_bus_handler_w_buf import iommu_acd_pkg::*; #(
     output BUS_CH_W_TYPE                        w2m_wpayld_o    ,
     output logic [BUS_INFLY_TOKEN_WIDTH-1:0]    w2m_token_o     ,
     output logic                                w2m_fault_o     ,
-    output logic                                w2m_mrif_o      ,  
+    output logic                                w2m_mrif_o      ,
     output logic                                wbuf_dequeue_fifo_empty_o,
     input  logic                                spare_in             
 );
@@ -122,7 +122,7 @@ module iommu_acd_bus_handler_w_buf import iommu_acd_pkg::*; #(
     .empty_o   (enqueue_token_fifo_empty       ),
     .aempty_o  (                               ),
     .rdata_o   (enqueue_token_fifo_rdata       ),
-    .spare_in  (1'b0                           ) 
+    .spare_in  (1'b0                           )
     );
 
     always@(posedge clk or negedge rstn) begin
@@ -186,7 +186,7 @@ endgenerate
     .rdata_o                    (wfifo_rdata                    ),
     .ridx_i                     (dequeue_token_fifo_rdata.token ),
     .data_ready_o               (wfifo_data_ready               ),
-    .spare_in                   (1'b0                           ) 
+    .spare_in                   (1'b0                           )
     );
 
 generate
@@ -244,7 +244,7 @@ endgenerate
     .empty_o    (dequeue_token_fifo_empty   ),
     .aempty_o   (                           ),
     .rdata_o    (dequeue_token_fifo_rdata   ),
-    .spare_in   (1'b0                       ) 
+    .spare_in   (1'b0                       )
     );
     
     always@(posedge clk or negedge rstn) begin

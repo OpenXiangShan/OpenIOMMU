@@ -47,11 +47,11 @@ module iommu_acd_mtlb_upd_cabin #(
     output logic                                        upd_ack_valid_o,
     input  logic                                        upd_ack_ready_i,
     output UPDATE_REQ_TYPE                              upd_ack_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic [3:0]                                  upd2bank_req_valid_o,   // [0]: BANK_4K, [1]: BANK_2M, [2]:BANK_1G, [3]:BANK_512G
     input  logic [3:0]                                  upd2bank_req_ready_i,
     output BANK_UPD_REQ_TYPE [3:0]                      upd2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic [3:0]                                  bank2upd_ack_valid_i,
     input  BANK_UPD_ACK_TYPE [3:0]                      bank2upd_ack_i,
     // VALID OUT
@@ -225,7 +225,7 @@ module iommu_acd_mtlb_upd_cabin #(
             end
         end
     end
-    
+
     assign upd2bank_req_valid_o[0] = (cs==S_4K) & upd2bank_req_valid;
     assign upd2bank_req_valid_o[1] = (cs==S_2M) & upd2bank_req_valid;
     assign upd2bank_req_valid_o[2] = (cs==S_1G) & upd2bank_req_valid;
@@ -340,7 +340,7 @@ module iommu_acd_mtlb_upd_cabin #(
     .process_id                 (idx_process_id         ),
     .va                         (idx_va                 ),
     .page_size                  (idx_page_size          ),
-    .idx                        (idx                    ) 
+    .idx                        (idx                    )
     );
 
 endmodule

@@ -39,31 +39,31 @@ module iommu_atd_ptc_mtlb_bank_rd0 #(
     parameter   BANK_SET_NUM                        = 2**BANK_SET_IDX_WIDTH,
     parameter   BANK_WAY_NUM                        = 2**BANK_WAY_IDX_WIDTH,
     parameter   SPARE_PARAM                         = 0
-)(                                                              
+)(
 // IO
     input  logic                                                clk,
     input  logic                                                rstn,
-    // REQ INPUT                                                
+    // REQ INPUT
     input  logic                                                bank_req_valid_i,
     output logic                                                bank_req_ready_o,
     input  BANK_REQ_TYPE                                        bank_req_i,
-    // REQ PIPE OUT                                             
+    // REQ PIPE OUT
     output logic                                                bank_req_valid_o,
     input  logic                                                bank_req_ready_i,
     output BANK_REQ_TYPE                                        bank_req_o,
-    // TAG_RAM RD                                               
+    // TAG_RAM RD
     output logic [BANK_WAY_NUM-1:0]                             tram_cs_o,  //active low
     output logic [BANK_WAY_NUM-1:0]                             tram_wr_o,  //0:W, 1:R
     output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]    tram_addr_o,
-    // ITAG_RAM RD                                              
+    // ITAG_RAM RD
     output logic [BANK_WAY_NUM-1:0]                             iram_cs_o,
     output logic [BANK_WAY_NUM-1:0]                             iram_wr_o,
     output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]    iram_addr_o,
-    // DAT_RAM RD                                              
+    // DAT_RAM RD
     output logic [BANK_WAY_NUM-1:0]                             dram_cs_o,
     output logic [BANK_WAY_NUM-1:0]                             dram_wr_o,
     output logic [BANK_WAY_NUM-1:0] [BANK_SET_IDX_WIDTH-1:0]    dram_addr_o,
-    // UTAG_RAM RD                                              
+    // UTAG_RAM RD
     output logic                                                uram_cs_o,
     output logic                                                uram_wr_o,
     output logic [BANK_SET_IDX_WIDTH-1:0]                       uram_addr_o,

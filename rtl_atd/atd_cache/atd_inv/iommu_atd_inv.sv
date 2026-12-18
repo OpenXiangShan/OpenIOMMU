@@ -25,7 +25,7 @@ module iommu_atd_inv #(
     output logic                                        invalid_req_ready_o,
     input  logic [127:0]                                invalid_req_i,
     input  logic                                        invalid_req_fence_i,
-    // INV to DDTC/PDTC/S1PTC/S2PTC                     
+    // INV to DDTC/PDTC/S1PTC/S2PTC
     output logic [3:0]                                  inv_req_valid_o,
     input  logic [3:0]                                  inv_req_ready_i,
     output logic [FIFO_IDX_WIDTH-1:0]                   inv_req_idx_o,
@@ -40,8 +40,8 @@ module iommu_atd_inv #(
     input  logic [3:0] [FIFO_IDX_WIDTH-1:0]             inv_ack_idx_i,
     // empty flag out
     output logic                                        cmd_fifo_empty_o,
-    //                                                  
-    input  logic                                        spare_in                                                
+    //
+    input  logic                                        spare_in
 );
 //=== Declare
     typedef struct packed {
@@ -116,7 +116,7 @@ module iommu_atd_inv #(
     .gnt_o                          (entry_inv_tlbcache_req_ready_i ),
     .req_o                          (inv_req_valid_muxed            ),
     .data_o                         (inv_req_muxed                  ),
-    .gnt_i                          (inv_req_ready_muxed            ) 
+    .gnt_i                          (inv_req_ready_muxed            )
     );
 
 //===  inv_req out 1to4 demux
@@ -128,7 +128,7 @@ module iommu_atd_inv #(
     .valid_i                        (inv_req_valid_muxed            ),
     .ready_o                        (inv_req_ready_muxed            ),
     .valid_o                        (inv_req_valid_o                ),
-    .ready_i                        (inv_req_ready_i                ) 
+    .ready_i                        (inv_req_ready_i                )
     );
 
     assign inv_req_idx_o        = inv_req_muxed.idx;
@@ -153,7 +153,7 @@ generate
                                             invalid_req_pscv_i     ,
                                             invalid_req_pid_pscid_i,
                                             invalid_req_av_i       ,
-                                            invalid_req_addr_i     
+                                            invalid_req_addr_i
                                           };
         assign entry_inv_req_is_fence_i[i] = invalid_req_fence_i;
         always@(*) begin
@@ -166,7 +166,7 @@ generate
         assign entry_inv_tlbcache_ack_valid_i[i][1] = inv_ack_valid_i[1] & (inv_ack_idx_i[1]==FIFO_IDX_WIDTH'(i));
         assign entry_inv_tlbcache_ack_valid_i[i][2] = inv_ack_valid_i[2] & (inv_ack_idx_i[2]==FIFO_IDX_WIDTH'(i));
         assign entry_inv_tlbcache_ack_valid_i[i][3] = inv_ack_valid_i[3] & (inv_ack_idx_i[3]==FIFO_IDX_WIDTH'(i));
-        
+
         iommu_acd_bus_handler_queue_entry_update #(
         .IDX_WIDTH                     (FIFO_IDX_WIDTH)
         ) U_entry_valid_check(
@@ -175,12 +175,12 @@ generate
         .tag_i                          (FIFO_IDX_WIDTH'(i)         ),
         .update_o                       (entry_update_i[i]          )
         );
-        
+
         iommu_atd_inv_entry #(
         .FIFO_IDX_WIDTH                 (FIFO_IDX_WIDTH             ), // = 4,
         .INVALID_REQ_TYPE               (INVALID_REQ_TYPE           ), // = logic,
         .SPARE_PARAM                    (1'b0                       )  // = 0
-        ) U_entry(                                                          
+        ) U_entry(
         .clk                            (clk                                ),
         .rstn                           (rstn                               ),
         .update_i                       (entry_update_i                  [i]),
@@ -195,7 +195,7 @@ generate
         .valid_i                        (entry_valid_i                   [i]),
         .depend_bits_i                  (entry_depend_bits_i             [i]),
         .depend_bit_o                   (entry_depend_bit_o              [i]),
-        .spare_in                       (1'b0                               ) 
+        .spare_in                       (1'b0                               )
         );
     end
 endgenerate

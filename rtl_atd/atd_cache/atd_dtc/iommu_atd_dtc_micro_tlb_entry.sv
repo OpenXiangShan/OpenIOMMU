@@ -26,31 +26,31 @@ module iommu_atd_dtc_micro_tlb_entry #(
     parameter type          TAG_TYPE                    = iommu_atd_cache_pkg::ddtc_microtlb_tag_t,
     parameter type          CONTENT_TYPE                = iommu_atd_cache_pkg::ddtc_microtlb_content_t,
     parameter type          INV_TAG_TYPE                = iommu_atd_cache_pkg::ddtc_microtlb_inv_tag_t,
-    parameter               SPARE_PARAM                 = 0     
-)(                                                      
+    parameter               SPARE_PARAM                 = 0
+)(
 // IO
     input  logic                                        clk                 ,
     input  logic                                        rstn                ,
-    // LOOKUP                                           
+    // LOOKUP
     input  logic                                        lookup_req_valid_i  ,
     input  LOOKUP_REQ_TYPE                              lookup_req_i        ,
     output logic                                        lookup_ack_valid_o  ,
     input  logic                                        lookup_ack_ready_i  ,
     output LOOKUP_ACK_TYPE                              lookup_ack_o        ,
-    // UPDATE                                           
+    // UPDATE
     input  logic                                        update_req_valid_i  ,
     input  UPDATE_REQ_TYPE                              update_req_i        ,
     //output logic                                        update_do_o         ,
-    // INV                                              
+    // INV
     input  logic                                        inv_req_valid_i     ,
     input  INVALID_REQ_TYPE                             inv_req_i           ,
-    //                                                  
+    //
     output logic                                        valid_o             ,
     output TAG_TYPE                                     hit_tag_o           ,
     output INV_TAG_TYPE                                 inv_tag_o           ,
     output CONTENT_TYPE                                 content_o           ,
-    input  logic                                        spare_i              
-);                                                      
+    input  logic                                        spare_i
+);
 //=== Declare
     logic [23:0]                                        device_id_i;
     logic [19:0]                                        process_id_i;
@@ -62,7 +62,7 @@ module iommu_atd_dtc_micro_tlb_entry #(
 
     logic                                               tag_hit, inv_hit;
 
-//=== Main Code 
+//=== Main Code
 //===
     assign valid_o                      = valid;
     assign hit_tag_o                    = hit_tag;
@@ -119,7 +119,7 @@ generate
                     else
                         lookup_ack_valid_o <= 1'b0;
                 end
-        
+
                 if(lookup_req_valid_i) begin
                     lookup_ack_o.idx                <= lookup_req_i.idx        ;
                     lookup_ack_o.lvl                <= content.lvl             ;
@@ -166,7 +166,7 @@ generate
                     else
                         lookup_ack_valid_o <= 1'b0;
                 end
-        
+
                 if(lookup_req_valid_i) begin
                     lookup_ack_o.idx                <= lookup_req_i.idx        ;
                     lookup_ack_o.lvl                <= content.lvl             ;
@@ -233,7 +233,7 @@ generate
                     valid <= 1'b0;
                 else if(update_req_valid_i)
                     valid <= 1'b1;
-        
+
                 if(update_req_valid_i) begin
                     hit_tag.device_id       <= update_req_i.device_id       ;
                     hit_tag.prefetched      <= 1'b0                         ;
@@ -278,7 +278,7 @@ generate
                     valid <= 1'b0;
                 else if(update_req_valid_i)
                     valid <= 1'b1;
-        
+
                 if(update_req_valid_i) begin
                     hit_tag.device_id       <= update_req_i.device_id       ;
                     hit_tag.process_id      <= update_req_i.process_id      ;

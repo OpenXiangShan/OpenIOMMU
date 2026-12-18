@@ -13,12 +13,12 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// fifo that supports 
+// fifo that supports
 //     1. stored data targeted with a idx
 //     2. pop data with idx matching
 //     3. timely data ready flag indicates if data stored with idx==N with data_ready_o[N]
 //
-// used for W.DATA buffer and sequence control 
+// used for W.DATA buffer and sequence control
 //
 // all input wdata should coupled with a widx_i
 // wdata coupled with same widx should input continuously, no id interleave support
@@ -51,7 +51,7 @@ module acd_idx_fifo #(
 
     output logic [IDX_NUM-1:0]              data_ready_o    ,
 
-    input  logic                            spare_in         
+    input  logic                            spare_in
 );
 
 //=== Declare ===

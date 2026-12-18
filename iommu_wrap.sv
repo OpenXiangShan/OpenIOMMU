@@ -277,7 +277,6 @@ module iommu_wrap(
     logic [31:0]                    test_read_data;
     logic [39:0]                    src_slv_araddr;
 
-                           
     logic [3:0]                     traffic_axi_awid;
     logic [39:0]                    traffic_axi_awaddr;
     logic [7:0]                     traffic_axi_awlen;
@@ -643,7 +642,7 @@ assign iommu_inst_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]=
 assign iommu_test_pslverr         = traffic_window ? traffic_pslverr : gen_pslverr;
 assign iommu_prdata_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_prdata :
                                       iommu_paddr_i[15:12]=='d1 ? test_read_data :
-                                      iommu_paddr_i[15:12]=='hf ? axi_mon_prdata  : 32'hfffe2202;  
+                                      iommu_paddr_i[15:12]=='hf ? axi_mon_prdata  : 32'hfffe2202;
 
 iommu_gen_id u0_iommu_gen_id(
     .clk                            (iommu_clk                    ),

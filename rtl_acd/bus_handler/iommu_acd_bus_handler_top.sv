@@ -270,7 +270,7 @@ module iommu_acd_bus_handler_top #(
     .s2q_w_can_enqueue_hint_i   (s2q_w_can_enqueue_hint     ),
     .bh2inv_outstanding_list_o   (bh2inv_outstanding_list_o   ),
     .bh2inv_outstanding_rw_list_o(bh2inv_outstanding_rw_list_o),
-    .spare_in                   (1'b0                       ) 
+    .spare_in                   (1'b0                       )
 );
 
 //WR-BUF
@@ -315,7 +315,7 @@ module iommu_acd_bus_handler_top #(
     .w2m_fault_o                (w2m_fault                  ),
     .w2m_mrif_o                 (w2m_mrif                   ),
     .wbuf_dequeue_fifo_empty_o  (wbuf_dequeue_fifo_empty    ),
-    .spare_in                   (1'b0                       ) 
+    .spare_in                   (1'b0                       )
 );
 
 //MST-IF
@@ -455,12 +455,12 @@ module iommu_acd_bus_handler_top #(
     .q2m_token_o                (q2m_token                  ),
     .q2m_pair_token_o           (q2m_pair_token             ),
     .q2m_fault_o                (q2m_fault                  ),
-    .spare_in                   (1'b0                       )   
+    .spare_in                   (1'b0                       )
 );
 
 
 // R-BUF
-//=== AW bypass ==== 
+//=== AW bypass ====
     assign r2m_arvalid = qout_valid & (~qout_wr);
     assign qout_ready_r_int = r2m_arready;
     assign r2m_arpayld = qout_axpayld;

@@ -57,35 +57,35 @@ module iommu_atd_ddtc_top #(
     parameter   TECC_WIDTH                                          = 5,
     parameter   LDECC_WIDTH                                         = 9,
     parameter   NLDECC_WIDTH                                        = 6,
-    parameter   SPARE_PARAM                                         = 0 
+    parameter   SPARE_PARAM                                         = 0
 )(
     input  logic                                                    clk,
     input  logic                                                    rstn,
-    // LOOKUP                                                       
+    // LOOKUP
     input  logic                                                    lookup_req_valid_i,
     output logic                                                    lookup_req_ready_o,
     input  LOOKUP_REQ_TYPE                                          lookup_req_i,
     output logic                                                    lookup_ack_valid_o,
     output LOOKUP_ACK_TYPE                                          lookup_ack_o,
-    // UPDATE                                                       
+    // UPDATE
     input  logic                                                    update_req_valid_i,
     output logic                                                    update_req_ready_o,
     input  UPDATE_REQ_TYPE                                          update_req_i,
     output logic                                                    update_ack_valid_o,
     output UPDATE_REQ_TYPE                                          update_ack_o,
-    // INV                                                          
+    // INV
     input  logic                                                    invalid_req_valid_i,
     output logic                                                    invalid_req_ready_o,
     input  INVALID_REQ_TYPE                                         invalid_req_i,
     output logic                                                    invalid_ack_valid_o,
     output INVALID_REQ_TYPE                                         invalid_ack_o,
-                                                                  
+
     output logic                                                    ram_initial_done_o,
-    // CFG                                                          
+    // CFG
     input  logic                                                    multi_hit_check_i,
     output logic                                                    multi_hit_fault_o,
     output logic [1:0]                                              ecc_err_o,
-                                                                 
+
     input  logic                                                    spare_in
 );
 //=== Declare ===
@@ -135,7 +135,7 @@ module iommu_atd_ddtc_top #(
     logic                                                                       mtlb_invalid_req_valid_o;
     logic                                                                       mtlb_invalid_req_ready_i;
     INVALID_REQ_TYPE                                                            mtlb_invalid_req_o;
-                                                                                
+
     logic [1:0]                                                                 mtlb_lookup_ack_valid_demux;
     logic [1:0]                                                                 mtlb_lookup_ack_ready_demux;
 
@@ -227,7 +227,7 @@ module iommu_atd_ddtc_top #(
     assign mtlb_lookup_req_valid_i      = ftlb_mtlb_lookup_req_valid_o;
     assign ftlb_mtlb_lookup_req_ready_i = mtlb_lookup_req_ready_o;
     assign mtlb_lookup_req_i            = ftlb_mtlb_lookup_req_o;
-    
+
     assign multi_hit_fault_o            = 'd0;
 
 //=== lookup ack mux
@@ -330,7 +330,7 @@ endgenerate
     .mtlb_refill_req_o                      (ftlb_mtlb_refill_req_o         ),
     .multi_hit_check_i                      (multi_hit_check_i              ),
     .multi_hit_fault_o                      (ftlb_multi_hit_fault_o         ),
-    .spare_i                                (1'b0                           ) 
+    .spare_i                                (1'b0                           )
 );
 
 //=== mainTLB inst ===
@@ -481,7 +481,7 @@ endgenerate
     .LDECC_WIDTH                            (LDECC_WIDTH                    ), // = 9,
     .NLDECC_WIDTH                           (NLDECC_WIDTH                   ), // = 6,
     .SPARE_PARAM                            (1'b0                           )  // = 0
-    ) u3_mtlb_ram(                                                                           
+    ) u3_mtlb_ram(
     .clk                                    (clk                    ),
     .rstn                                   (rstn                   ),
     .ram_initial_done_o                     (ram_initial_done       ),

@@ -205,7 +205,7 @@ module iommu_atd_ddtc_mtlb_ram_wrap #(
     assign ram_initial_done_o = ram_initial_done_ff;
 
 //=== RAM Inst
-//=== L0 
+//=== L0
 genvar r0_b, r0_w;
 generate
     for(r0_b=0; r0_b<BANK_L0_NUM; r0_b++) begin : raml0_gen

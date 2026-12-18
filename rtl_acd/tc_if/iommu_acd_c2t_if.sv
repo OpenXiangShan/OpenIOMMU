@@ -27,7 +27,7 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
     parameter   CTIF_USER_WIDTH             = 1,
     parameter   SPARE_PARAM                 = 0
 )(                                                      
-                                             
+
     input  logic                                        clk,
     input  logic                                        rstn,
     // C2T                                              
@@ -119,7 +119,7 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
                 ns = S_INIT;
         end
         S_IDLE: begin
-            if(connected) begin 
+            if(connected) begin
                 if(msg_nvalid_i) begin
                     if(c2t_tready_i) begin
                         if(c2t_tready_i)

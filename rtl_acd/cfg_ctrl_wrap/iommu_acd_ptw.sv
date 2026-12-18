@@ -107,7 +107,7 @@ module iommu_acd_ptw #(
     .empty_o                (fifo_empty             ),
     .aempty_o               (                       ),
     .rdata_o                (fifo_out               ),
-    .spare_in               (1'b0                   ) 
+    .spare_in               (1'b0                   )
     );
 
 //=== PTW msg out

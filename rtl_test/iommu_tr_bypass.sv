@@ -36,7 +36,7 @@ module iommu_tr_bypass(
     input                       atd_t2r_tlast_i,
     input  [3:0]                atd_t2r_tid_i
 );
-     
+
     localparam  logic   [3:0]   DTI_ATSv1           = 4'b0000;
     localparam  logic   [3:0]   DTI_ATSv2           = 4'b0001;
     localparam  logic   [3:0]   DTI_ATSv3           = 4'b0010;
@@ -45,7 +45,7 @@ module iommu_tr_bypass(
     localparam  logic           RESP_UNTRANSLATED   = 1'b1;
     localparam  logic           RESP_BYPASS         = 1'b1;
     localparam  logic   [3:0]   RESP_TRANS_RNG      = 4'b0010;//1TB
- 
+
     localparam [3:0] CONDIS_REQ     = 4'h0;
     localparam [3:0] CONDIS_ACK     = 4'h0;
     localparam [3:0] TRANS_FAULT    = 4'h1;
@@ -101,7 +101,7 @@ assign no_trans = iommu_tr_rdata_i[24];
 assign hw_bypass_en = (ats_tr_cs == ATS_TR_IDLE) ? hw_bypass_en_i : hw_bypass_en_lock;
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
-    if (~iommu_rstn) 
+    if (~iommu_rstn)
         hw_bypass_en_lock <= 1'b0;
     else if (ats_tr_cs == ATS_TR_IDLE)
         hw_bypass_en_lock <= hw_bypass_en_i;

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="571.3" height="653.7" viewBox="25.2 -7.0 571.3 653.7">
+<rect data-bg="1" x="25.2" y="-7.0" width="571.3" height="653.7" fill="#ffffff"/>
+<circle cx="300.0" cy="50.0" r="39.0" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="300.0" y="53.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">IDLE</text>
+<circle cx="500.0" cy="50.0" r="39.0" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="500.0" y="53.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">ERROR</text>
+<circle cx="100.0" cy="185.0" r="39.0" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="100.0" y="188.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">PTW_END</text>
+<circle cx="300.0" cy="185.0" r="39.0" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="300.0" y="182.7" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">PTW_LOOKUP_</text>
+<text x="300.0" y="193.8" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">DELAY</text>
+<circle cx="300.0" cy="320.0" r="39.0" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="300.0" y="317.7" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">PTW_LOOKUP_</text>
+<text x="300.0" y="328.8" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">REQ</text>
+<circle cx="500.0" cy="260.0" r="39.0" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="500.0" y="257.7" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">PTW_MSI_</text>
+<text x="500.0" y="268.8" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">DELAY</text>
+<circle cx="300.0" cy="455.0" r="39.0" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="300.0" y="452.7" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">PTW_LOOKUP_</text>
+<text x="300.0" y="463.8" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">ACK</text>
+<circle cx="100.0" cy="400.0" r="39.0" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="100.0" y="403.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">S1_Lk_PTE</text>
+<circle cx="100.0" cy="555.0" r="39.0" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="100.0" y="558.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">S1_Lk_REQ</text>
+<circle cx="500.0" cy="400.0" r="39.0" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="500.0" y="403.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">S2_Lk_PTE</text>
+<circle cx="500.0" cy="555.0" r="39.0" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="500.0" y="558.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">S2_Lk_REQ</text>
+<path d="M231.0,50.0 L258.0,50.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="261.0,50.0 255.0,47.4 255.0,52.6" fill="#000000"/>
+<text x="228.0" y="53.4" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="normal" fill="#000" text-anchor="end">reset</text>
+<path d="M579.0,50.0 L542.0,50.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="539.0,50.0 545.0,52.6 545.0,47.4" fill="#000000"/>
+<text x="543.0" y="42.5" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="start">T16: fault</text>
+<text x="543.0" y="62.5" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="start">in any state</text>
+<path d="M314.8,86.1 Q328.0,118.5 317.9,142.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="315.1,149.1 315.3,141.5 320.4,143.7" fill="#000000"/>
+<text x="338.4" y="117.9" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(89.7 338.4 117.9)">T1: request</text>
+<text x="328.6" y="118.0" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(89.7 328.6 118.0)">waiting</text>
+<path d="M262.6,196.2 Q200.0,215.0 144.1,198.2" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="137.4,196.2 144.9,195.5 143.3,200.9" fill="#000000"/>
+<text x="200.0" y="188.7" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 200.0 188.7)">T2: both stages Bare, or</text>
+<text x="200.0" y="198.5" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 200.0 198.5)">record marked faulty by CDW</text>
+<path d="M314.8,221.1 Q328.0,253.5 317.9,277.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="315.1,284.1 315.3,276.5 320.4,278.7" fill="#000000"/>
+<text x="328.6" y="253.0" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(89.7 328.6 253.0)">T3: otherwise</text>
+<path d="M318.1,354.5 Q336.0,388.5 321.9,414.5" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="318.6,420.7 319.4,413.2 324.4,415.9" fill="#000000"/>
+<text x="344.1" y="387.9" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(89.6 344.1 387.9)">T4: lookup</text>
+<text x="334.3" y="388.0" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(89.6 334.3 388.0)">accepted</text>
+<path d="M332.5,298.5 Q400.0,254.0 454.1,257.2" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="461.1,257.7 453.9,260.0 454.3,254.4" fill="#000000"/>
+<text x="393.3" y="249.9" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-17.6 393.3 249.9)">T5: MSI write,</text>
+<text x="396.3" y="259.3" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-17.6 396.3 259.3)">first stage Bare</text>
+<path d="M281.4,420.7 Q264.0,388.5 278.6,360.7" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="281.9,354.5 281.1,362.0 276.1,359.4" fill="#000000"/>
+<text x="256.6" y="377.8" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-82.4 256.6 377.8)">T6: S1PTC answer,</text>
+<text x="266.4" y="379.2" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-82.4 266.4 379.2)">second stage on</text>
+<path d="M261.4,460.4 Q200.0,408.5 145.8,403.9" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="138.9,403.3 146.1,401.1 145.6,406.7" fill="#000000"/>
+<text x="207.2" y="404.8" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(25.0 207.2 404.8)">T7: S1PTC hit at</text>
+<text x="203.1" y="413.8" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(25.0 203.1 413.8)">level k = 3..1</text>
+<path d="M263.8,440.4 Q150.0,324.0 115.6,228.3" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="113.2,221.7 118.2,227.3 112.9,229.2" fill="#000000"/>
+<text x="183.2" y="317.9" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(55.4 183.2 317.9)">T8: S1PTC hit</text>
+<text x="175.1" y="323.5" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(55.4 175.1 323.5)">at level 0</text>
+<path d="M271.0,481.1 Q200.0,545.0 145.8,550.4" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="138.8,551.1 145.5,547.6 146.1,553.2" fill="#000000"/>
+<text x="194.5" y="515.6" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-27.9 194.5 515.6)">T9: S1PTC miss: k = 3</text>
+<text x="199.1" y="524.3" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-27.9 199.1 524.3)">(Sv48) or 2 (Sv39)</text>
+<path d="M339.0,453.6 Q400.0,468.5 462.0,426.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="467.8,422.0 463.6,428.3 460.5,423.7" fill="#000000"/>
+<text x="397.7" y="436.7" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-13.8 397.7 436.7)">T10: S2PTC hit</text>
+<text x="400.0" y="446.3" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-13.8 400.0 446.3)">at level k</text>
+<path d="M329.0,481.1 Q400.0,545.0 454.2,550.4" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="461.2,551.1 453.9,553.2 454.5,547.6" fill="#000000"/>
+<text x="391.6" y="541.8" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(27.9 391.6 541.8)">T11: S2PTC miss: k = 3</text>
+<text x="386.9" y="550.6" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(27.9 386.9 550.6)">(Sv48x4) or 2 (Sv39x4)</text>
+<path d="M333.1,434.3 Q450.0,366.5 480.5,301.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="483.4,295.3 483.0,302.8 477.9,300.4" fill="#000000"/>
+<text x="424.6" y="346.6" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-44.5 424.6 346.6)">T12: S1PTC hit,</text>
+<text x="431.5" y="353.6" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-44.5 431.5 353.6)">MSI address</text>
+<path d="M516.2,295.5 Q532.0,330.0 519.1,358.2" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="516.2,364.5 516.6,357.0 521.7,359.3" fill="#000000"/>
+<text x="541.1" y="330.0" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(90.0 541.1 330.0)">T13: next</text>
+<text x="531.2" y="330.0" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(90.0 531.2 330.0)">cycle (k = 1)</text>
+<path d="M118.4,150.6 Q160.0,72.5 254.6,57.3" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="261.5,56.2 255.0,60.1 254.1,54.5" fill="#000000"/>
+<text x="165.6" y="73.8" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-33.4 165.6 73.8)">T14: walk result</text>
+<text x="171.1" y="82.0" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-33.4 171.1 82.0)">written</text>
+<path d="M462.4,39.5 Q400.0,22.0 344.3,37.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="337.6,39.5 343.5,34.9 345.1,40.3" fill="#000000"/>
+<text x="400.0" y="13.8" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 400.0 13.8)">T15: result written,</text>
+<text x="400.0" y="23.7" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 400.0 23.7)">Fault Queue ready</text>
+<circle cx="47.0" cy="625.0" r="7" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="59.0" y="627.9" font-family="Carlito" font-size="8.358372029500137" font-weight="normal" font-style="normal" fill="#000" text-anchor="start">State drawn with its own transitions in the other PTW state figure</text>
+<rect x="26.2" y="-6.0" width="569.3" height="651.7" fill="none" stroke="#002060" stroke-width="1"/>
+</svg>

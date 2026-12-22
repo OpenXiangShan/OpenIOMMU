@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="593.5" height="699.6" viewBox="-15.3 -6.9 593.5 699.6">
+<rect data-bg="1" x="-15.3" y="-6.9" width="593.5" height="699.6" fill="#ffffff"/>
+<circle cx="100.0" cy="185.0" r="41.2" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="100.0" y="188.4" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">S1_Lk_PTE</text>
+<circle cx="500.0" cy="185.0" r="41.2" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="500.0" y="188.4" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">S2_Lk_PTE</text>
+<circle cx="100.0" cy="330.0" r="41.2" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="100.0" y="333.4" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">S1_Lk_REQ</text>
+<circle cx="500.0" cy="330.0" r="41.2" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="500.0" y="333.4" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">S2_Lk_REQ</text>
+<circle cx="100.0" cy="475.0" r="41.2" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="100.0" y="478.4" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">AW_REQ_S1</text>
+<circle cx="300.0" cy="475.0" r="41.2" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="300.0" y="478.4" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">AW_REQ</text>
+<circle cx="500.0" cy="475.0" r="41.2" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="500.0" y="478.4" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">B_RESP</text>
+<circle cx="300.0" cy="610.0" r="41.2" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="300.0" y="613.4" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">W_DATA</text>
+<circle cx="410.0" cy="50.0" r="41.2" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="410.0" y="53.4" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">IDLE</text>
+<circle cx="300.0" cy="185.0" r="41.2" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="300.0" y="182.5" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">PTW_LOOKUP_</text>
+<text x="300.0" y="194.3" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">REQ</text>
+<circle cx="300.0" cy="330.0" r="41.2" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="300.0" y="333.4" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">PTW_END</text>
+<circle cx="500.0" cy="620.0" r="41.2" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="500.0" y="617.5" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">PTW_LOOKUP_</text>
+<text x="500.0" y="629.3" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">REQ</text>
+<path d="M118.5,293.2 Q136.0,258.5 121.2,228.3" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="118.1,222.0 123.7,227.1 118.7,229.5" fill="#000000"/>
+<text x="144.9" y="257.9" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(89.7 144.9 257.9)">T17: read</text>
+<text x="134.4" y="258.0" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(89.7 134.4 258.0)">accepted</text>
+<path d="M81.9,222.0 Q64.0,258.5 78.3,286.9" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="81.5,293.2 75.8,288.2 80.8,285.7" fill="#000000"/>
+<text x="44.6" y="257.9" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-89.7 44.6 257.9)">T18: non-leaf,</text>
+<text x="55.1" y="257.9" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-89.7 55.1 257.9)">second stage</text>
+<text x="65.6" y="258.0" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-89.7 65.6 258.0)">off: k - 1</text>
+<path d="M139.5,173.2 Q200.0,155.0 253.8,171.1" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="260.5,173.2 253.0,173.8 254.6,168.5" fill="#000000"/>
+<text x="200.0" y="146.3" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 200.0 146.3)">T19: second stage on,</text>
+<text x="200.0" y="156.9" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 200.0 156.9)">no D-bit write</text>
+<path d="M71.4,214.6 Q-40.0,330.0 66.5,440.3" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="71.4,445.4 64.5,442.3 68.5,438.4" fill="#000000"/>
+<text x="2.4" y="330.0" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(90.0 2.4 330.0)">T20: second stage on, leaf needs D bit</text>
+<path d="M137.6,201.8 Q324.0,440.0 327.3,435.2" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="323.3,441.0 324.9,433.7 329.6,436.8" fill="#000000"/>
+<text x="266.7" y="388.8" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(52.2 266.7 388.8)">T21: second stage off,</text>
+<text x="258.4" y="395.3" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(52.2 258.4 395.3)">leaf needs D bit</text>
+<path d="M140.8,190.7 Q210.0,232.5 267.3,294.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="272.1,299.7 265.2,296.5 269.4,292.7" fill="#000000"/>
+<text x="233.0" y="236.7" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(41.3 233.0 236.7)">T22: second stage off,</text>
+<text x="226.0" y="244.6" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(41.3 226.0 244.6)">leaf, no D-bit write</text>
+<path d="M133.0,160.3 Q300.0,35.0 461.4,156.1" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="467.0,160.3 459.8,158.3 463.1,153.8" fill="#000000"/>
+<text x="231.1" y="100.7" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-16.7 231.1 100.7)">T23: k = 0, MSI address (k = 1)</text>
+<path d="M481.5,293.2 Q464.0,258.5 478.8,228.3" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="481.9,222.0 481.3,229.5 476.3,227.1" fill="#000000"/>
+<text x="461.1" y="274.8" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(79.0 461.1 274.8)">T24: read</text>
+<text x="450.8" y="276.8" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(79.0 450.8 276.8)">accepted</text>
+<path d="M518.1,222.0 Q536.0,258.5 521.7,286.9" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="518.5,293.2 519.2,285.7 524.2,288.2" fill="#000000"/>
+<text x="555.4" y="257.9" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(89.7 555.4 257.9)">T25: non-leaf, or</text>
+<text x="544.9" y="257.9" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(89.7 544.9 257.9)">MSI at k = 1:</text>
+<text x="534.4" y="258.0" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(89.7 534.4 258.0)">k - 1</text>
+<path d="M462.7,202.4 Q300.0,278.5 146.7,318.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="139.9,319.7 146.0,315.3 147.4,320.7" fill="#000000"/>
+<text x="358.6" y="228.5" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-22.1 358.6 228.5)">T26: leaf of a first-stage</text>
+<text x="362.6" y="238.2" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-22.1 362.6 238.2)">table: counted level</text>
+<path d="M502.0,143.8 Q505.0,82.5 455.6,65.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="449.0,63.3 456.5,63.0 454.7,68.3" fill="#000000"/>
+<text x="505.1" y="83.3" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(56.6 505.1 83.3)">T27: leaf for a CDW</text>
+<text x="496.3" y="89.1" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(56.6 496.3 89.1)">process-directory pointer</text>
+<path d="M475.4,218.1 Q370.0,360.0 325.1,433.8" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="321.4,439.8 322.7,432.4 327.5,435.3" fill="#000000"/>
+<text x="407.8" y="334.0" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-54.9 407.8 334.0)">T28: final leaf</text>
+<text x="416.4" y="340.0" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-54.9 416.4 340.0)">needs D bit</text>
+<path d="M464.3,205.5 Q400.0,242.5 336.3,298.3" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="331.0,302.9 334.4,296.2 338.1,300.4" fill="#000000"/>
+<text x="390.8" y="270.9" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-37.5 390.8 270.9)">T29: final leaf or MSI</text>
+<text x="397.2" y="279.3" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-37.5 397.2 279.3)">PTE, no D-bit write</text>
+<path d="M115.6,513.1 Q150.0,597.5 252.0,606.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="258.9,606.6 251.7,608.8 252.2,603.2" fill="#000000"/>
+<text x="161.4" y="589.8" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(33.1 161.4 589.8)">T30: address</text>
+<text x="155.6" y="598.6" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(33.1 155.6 598.6)">accepted</text>
+<path d="M317.9,512.1 Q332.0,541.5 320.4,566.3" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="317.4,572.7 317.9,565.1 322.9,567.5" fill="#000000"/>
+<text x="338.1" y="542.0" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-89.6 338.1 542.0)">T31: address</text>
+<text x="348.6" y="542.1" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-89.6 348.6 542.1)">accepted</text>
+<path d="M341.1,606.6 Q450.0,597.5 481.8,519.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="484.4,513.1 484.4,520.7 479.2,518.6" fill="#000000"/>
+<text x="438.6" y="589.8" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-33.1 438.6 589.8)">T32: data</text>
+<text x="444.4" y="598.6" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-33.1 444.4 598.6)">accepted</text>
+<path d="M462.7,457.5 Q420.0,437.5 335.9,362.2" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="330.7,357.5 337.8,360.1 334.0,364.2" fill="#000000"/>
+<text x="425.5" y="451.1" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(33.8 425.5 451.1)">T34: OKAY, ID 6</text>
+<path d="M518.1,512.0 Q536.0,548.5 521.7,576.9" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="518.5,583.2 519.2,575.7 524.2,578.2" fill="#000000"/>
+<text x="544.9" y="547.9" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(89.7 544.9 547.9)">T33: OKAY,</text>
+<text x="534.4" y="548.0" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(89.7 534.4 548.0)">ID 5</text>
+<circle cx="47.0" cy="670.0" r="7" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="59.0" y="673.1" font-family="Carlito" font-size="8.915596831466814" font-weight="normal" font-style="normal" fill="#000" text-anchor="start">State drawn with its own transitions in the other PTW state figure</text>
+<rect x="-14.3" y="-5.9" width="591.5" height="697.6" fill="none" stroke="#002060" stroke-width="1"/>
+</svg>

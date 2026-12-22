@@ -1,0 +1,219 @@
+[[sec-overview]]
+== Overview
+
+OpenIOMMU sits between the devices of a system and its memory, and translates every device memory access from an I/O virtual address (IOVA) to a physical address. It is made of two halves: the ACD, which is in the path of every device transaction and translates it with its own TLBs, and the ATD, which walks the in-memory tables, holds the context and page-table caches and implements the software interface. Its neighbours are shown in <<fig-context>>.
+
+The figures of this document follow these conventions:
+
+. Each connection of a block-detail figure carries the name of its signal or signal group in the design and its width in bits, in the LITE configuration. The overview figures <<fig-context>> and <<fig-oiommu-blocks>> name their connections by what they carry.
+. A name ending in "*" stands for a bundle of signals with that prefix: its valid (or write enable) and payload flow in the direction of the arrow, and its ready (or full flag), where it has one, flows back. The width of a bundle counts its payload bits only.
+. A branch of a wire, marked by a dot, carries the same signals and is not named again.
+. The red connection numbers are local to each figure and are explained in its Key. The numbers at the inputs of an arbiter or multiplexer are its input numbers.
+. A wire that continues in another figure ends at a tag that names that figure.
+. A thin teal dashed line marks a register boundary: the parts on its two sides work one clock cycle apart. No line is drawn through a part that works over several cycles, such as a state machine, a queue entry or a counter.
+
+[[fig-context]]
+.OpenIOMMU and its Neighbours
+image::ch04/fig-04-01-context.svg[OpenIOMMU and its Neighbours,pdfwidth=99%]
+
+The device port also has a 10-bit AXI ID, 8-bit user fields on the W, R and B channels and 4-bit QoS fields. The AXI user field of its address channels is 54 bits wide and carries the identity of the request (see <<sec-request-identity>>). The port reaches the ACD through the Source Multiplexer and the Bypass Demultiplexer of the top level (see <<sec-source-bypass>>). The memory port has the same widths as the device port, except that its AXI user field is 8 bits wide, and the ACD never uses it for its own accesses.
+
+The table-walk port has a 6-bit AXI ID and no user or region fields. It carries the directory and page-table reads, the command fetches, the fault and page-request record writes, the MSIs, the IOFENCE.C completion writes and the A/D-bit updates. It also carries the DVM snoop channel (52-bit snoop address) into OpenIOMMU and the snoop response channel out of it.
+
+The register port has no protection or strobe signals. The APB Decoder of the top level sends the 4KB register page of OpenIOMMU to the ATD and two further pages to the test logic (see <<sec-apb-decode>>).
+
+Each channel of the ATS port has 8-bit TSTRB and TKEEP, TLAST and a 4-bit TID. Address Translation Services (ATS) translation requests, page requests and ATS invalidations use this port. The port reaches the ATD through the ATS Bypass Responder of the top level (see <<sec-ats-bypass>>).
+
+The test logic (test registers, traffic generator and AXI monitor) selects the source of the device transactions, switches hardware bypass on and off, and can replace the request identity of each request. Out of reset, hardware bypass is on. The test logic and the four top-level parts that it controls (Source Multiplexer, Bypass Demultiplexer, Bypass Multiplexer, Identity Override) are described in <<sec-integration>>.
+
+
+[[sec-request-identity]]
+=== Request Identity
+
+The AXI user field of the device port carries, for each transaction, the identity that OpenIOMMU uses to select the device context and the process context. Its layout is given in <<tab-axuser>>.
+
+[[tab-axuser]]
+.Request Identity in the Device-Port User Field
+[cols="1,2,5",options="header"]
+|===
+| Bits | Field | Comment
+| [7:0] | User | Passed on to the memory port as its 8-bit user field.
+| [31:8] | Device ID | 24 bits.
+| [51:32] | Process ID | 20 bits.
+| [52] | Process ID valid | 1 when the process ID is valid.
+| [53] | Translated | 1 when the device has already translated the address with ATS.
+|===
+
+The privilege and execute attributes of a request are taken from AxPROT[0] and AxPROT[2].
+
+[[sec-features]]
+=== Features
+
+OpenIOMMU implements the RISC-V IOMMU Architecture Specification with the following features:
+
+* First-stage translation with Sv39 and Sv48, and G-stage translation with Sv39x4 and Sv48x4, each on its own or both together (nested translation).
+* Svpbmt page-based memory types and Svnapot 64KB pages.
+* Device directories of 1, 2 and 3 levels in the extended (64-byte) device-context format, and process directories PD8, PD17 and PD20.
+* MSI address translation with both flat and memory-resident-interrupt-file (MRIF) MSI page-table entries, with atomic MRIF updates.
+* Hardware update of the A and D bits.
+* The ATS port, page requests (PRI) through the Page Request Queue, ATS invalidations, and the T2GPA option.
+* A Command Queue, a Fault Queue and a Page Request Queue.
+* Interrupts as MSIs only, with a 16-entry MSI configuration table.
+* A cycle counter and 31 programmable hardware performance counters.
+* Software-requested (debug) translations through the translation-request registers.
+* Conversion of DVM TLB-invalidate messages received on the table-walk port into IOTINVAL commands.
+* A physical address size of 56 bits.
+
+The capabilities value that advertises these features is given in <<sec-register-inventory>>. The following features are not supported:
+
+* *Sv32, Sv57, Sv32x4 and Sv57x4*: The walker has no Sv57 level, and the level-4 banks of the S1PTC and the S2PTC are never written.
+* *ATS translation*: ATS translation requests are accepted on the ATS port but are not answered in translation mode, since the CDW never passes them to the PTW (see <<sec-open-questions>>).
+* *4KB-boundary check and barrier transactions*: See <<sec-bus-handler-limits>>.
+* *Wired interrupts*: Interrupts are signalled only as MSIs (see <<sec-interrupts>>).
+* *Prefetching*: The prefetched flag of the ATD cache entries is always written as 0.
+
+[[sec-config-options]]
+=== Configuration Options
+
+The design has one configuration macro, CONFIG_RISCV_IOMMU_BOSC_V2_LITE, which selects the LITE configuration. <<tab-config>> is the complete list of the sizes that differ between the two configurations, together with the main sizes that do not.
+
+[[tab-config]]
+.Configuration Options
+[cols="1,5,2,2,4",options="header"]
+|===
+| S.No. | Parameter | Default | LITE | Comment
+| 1 | Device-port and memory-port data width | 256 bits | 256 bits |
+| 2 | Bus tokens in the ACD | 64 | 256 | Device transactions in flight in the ACD. Also the number of entries of each order queue of the Master Interface and of the write-data token FIFO, and the width of the outstanding lists that the Bus Handler gives the Invalidation Entries.
+| 3 | Transaction Queue entries | 8 | 8 |
+| 4 | TLB Queue entries | 8 + 1 | 8 + 1 | One extra entry for debug translations.
+| 5 | ACD Micro TLB entries | 32 | 32 |
+| 6 | ACD Main TLB, 4KB page-size group (banks × sets × ways) | 8 × 16 × 16 = 2048 | 4 × 16 × 8 = 512 |
+| 7 | ACD Main TLB, 2MB page-size group | 4 × 4 × 4 = 64 | 2 × 2 × 2 = 8 |
+| 8 | ACD Main TLB, 1GB page-size group | 2 × 2 × 2 = 8 | 2 × 2 × 2 = 8 |
+| 9 | ACD Main TLB, 512GB page-size group | 2 × 2 × 2 = 8 | 2 × 2 × 2 = 8 |
+| 10 | ACD Main TLB cabins per kind (lookup, update, invalidation) | 2 | 4 |
+| 11 | Invalidation commands in flight in the ACD | 4 | 2 | See <<tab-connect-req>>.
+| 12 | Fault reports in flight from the ACD | 32 | 32 |
+| 13 | Walk requests in flight from the ACD | 16 | 16 |
+| 14 | Invalidation commands in flight in the ATD | 16 | 4 | Entries of the ATD invalidation engine.
+| 15 | DDTC and PDTC Micro TLB entries | 16 | 8 | Each cache.
+| 16 | DDTC and PDTC Main TLB, level-0 group (sub-banks × sets × ways) | 4 × 16 × 8 = 512 | 2 × 16 × 2 = 64 | Each cache.
+| 17 | DDTC and PDTC Main TLB, level-1 group | 2 × 4 × 4 = 32 | 2 × 4 × 2 = 16 | Each cache.
+| 18 | DDTC and PDTC Main TLB, level-2 group | 2 × 2 × 2 = 8 | 2 × 2 × 2 = 8 | Each cache.
+| 19 | S1PTC and S2PTC Micro TLB entries | 32 | 32 | Each cache.
+| 20 | S1PTC and S2PTC Main TLB, level-0 group | 16 × 16 × 32 = 8192 | 2 × 16 × 8 = 256 | Each cache.
+| 21 | S1PTC and S2PTC Main TLB, level-1 group | 8 × 8 × 16 = 1024 | 2 × 4 × 2 = 16 | Each cache.
+| 22 | S1PTC and S2PTC Main TLB, level-2 group | 4 × 4 × 8 = 128 | 2 × 2 × 2 = 8 | Each cache.
+| 23 | S1PTC and S2PTC Main TLB, level-3 group | 2 × 2 × 4 = 16 | 2 × 2 × 2 = 8 | Each cache.
+| 24 | S1PTC and S2PTC Main TLB, level-4 group | 2 × 2 × 2 = 8 | 2 × 2 × 2 = 8 | Each cache.
+| 25 | ATD cache cabins per kind | 2 | 2 | Each cache.
+| 26 | ATD cache request-index width | 3 bits | 1 bit | Each cache. The Table Walk drives the index as 0, so the width changes no size or behaviour.
+|===
+
+All other sizes are the same in both configurations, among them the register slices on the ten channels of the device and memory ports, the two-port SRAM of the W Data Buffer, the link widths, and every FIFO of the ATD. In both configurations the guest-physical address width is 50 bits (Sv48x4) and the physical address width is 56 bits.
+
+[[sec-internal-blocks]]
+=== Internal Blocks
+
+The ACD and the ATD exchange messages over two 64-bit stream channels. Every block of both halves, the parts of the top level and the external interfaces are shown together in <<fig-oiommu-blocks>>, in which the blocks that hold SRAM carry a RAM marker and the test logic, which is used only for test, has a dashed outline.
+
+[page-layout=landscape]
+<<<
+
+[[fig-oiommu-blocks]]
+.OpenIOMMU Block Diagram
+image::ch04/fig-04-04-blocks.svg[OpenIOMMU Block Diagram,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+The blocks of the ACD, their buffers and the connections between them are shown in <<fig-acd-blocks>>.
+
+[[fig-acd-blocks]]
+.ACD Blocks and Buffers
+image::ch04/fig-04-02-acd.svg[ACD Blocks and Buffers,pdfwidth=100%]
+
+The ACD contains the following six blocks:
+
+. *Bus Handler (A)*: Receives the device transactions, holds them while they are translated, and sends them to memory. It also returns faulted transactions with an error response and turns MSIs to memory-resident interrupt files into atomic updates (see <<sec-bus-handler>>).
+. *Translate Unit (B)*: Translates the addresses of the transactions with the ACD TLB, a two-tier TLB, and asks the ATD for a walk when both tiers miss (see <<sec-translate-unit>>).
+. *Configuration and Control \(C)*: Holds the registers that the ACD needs, applies invalidations and fences to the ACD, filters walk results, and sends walk requests, fault reports and interrupts to the ATD (see <<sec-config-control>>).
+. *Link Interface (D)*: Sends and receives the messages between the ACD and the ATD (see <<sec-link>>).
+. *Debug Translation (E)*: Runs the translations that software requests through the translation-request registers (see <<sec-debug-translation>>).
+. *Performance Monitor (F)*: Holds the 31 performance counters of the ACD (see <<sec-hpm>>).
+
+The blocks of the ATD are shown in <<fig-atd-blocks>>.
+
+The ATD contains the following five blocks:
+
+[start=7]
+. *ACD Link (G)*: The ATD end of the link to the ACD. It forwards register accesses to the ACD and builds fault records from the fault reports of the ACD (see <<sec-link>>).
+. *Table Walk (H)*: Contains the Context Directory Walker (CDW) with its request FIFOs, the Page-Table Walker (PTW), the four context and page-table caches (DDTC, PDTC, S1PTC and S2PTC), their invalidation engine, the performance counters of the ATD and the registers of these parts (see <<sec-cdw>>, <<sec-ptw>>, <<sec-atd-caches>> and <<sec-atd-invalidation>>).
+. *Software Interface (I)*: Contains most of the memory-mapped registers, the Command Queue (CQ) engine, the Fault Queue (FQ) engine, the Page Request Queue (PQ) engine and the MSI engine (see <<sec-software-interface>> and <<sec-interrupts>>).
+. *ATS Link (J)*: The end point of the DTI-ATS messages to and from the PCIe root complex (see <<sec-ats-link>>).
+. *Table-Walk Port Arbiter (K)*: Arbitrates the memory reads and writes of the ATD onto the table-walk port, and passes the DVM snoop channel to the CQ (see <<sec-memory-port>>).
+
+[page-layout=landscape]
+<<<
+
+[[fig-atd-blocks]]
+.ATD Blocks and Buffers
+image::ch04/fig-04-03-atd.svg[ATD Blocks and Buffers,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+[[sec-internal-structure]]
+=== Internal Connections
+
+The numbered connections of the ACD and the ATD are named in the Keys of <<fig-acd-blocks>> and <<fig-atd-blocks>>; connection 14, the link, appears in both. Each connection is described in the chapter of the block that drives it. The main paths through OpenIOMMU are listed in <<tab-main-paths>> as sequences of these connections.
+
+[[tab-main-paths]]
+.Main Paths through OpenIOMMU
+[cols="7,23,30,40",options="header"]
+|===
+|S.No. |Path |Connections |Comment
+
+|1 |Translation hit |1, 3, 2 |The request waits only for the TLB lookup.
+|2 |Translation miss |1, 3, 4, 9, 14, 16, 26, 16, 14, 9, 4, 3, 2 |The walk result fills the Main TLB before the request is answered.
+|3 |Fault found by the ACD |5, 9, 14, 18, 27 |The fault acknowledgement returns the fault credit over 14 and 9. The device gets an error response over 1.
+|4 |Invalidation |27, 20, 19, 14, 9, 6, 9, 14, 19 |The command also reaches the ATS Link over 22 when it is ATS.INVAL.
+|5 |Register access to an ACD register |15, 14, 9, 9, 14, 15 |One round trip over the link.
+|6 |Interrupt |9, 14, 18, 27 |ACD counter overflows reach the MSI engine, which writes the MSI.
+|7 |Debug translation |15, 14, 10, 11, 10, 14 |Software polls the busy bit and then reads the result.
+|8 |Page request |25, 23, 21, 27 |The PQ writes the page-request record.
+|9 |DVM invalidation |28, 27, 19, 14, 9, 6 |The CQ turns the DVM message into an IOTINVAL command.
+|===
+
+[[sec-concurrency]]
+=== Concurrency and Pipelining
+
+The ACD is pipelined and handles many transactions at once, while the ATD walks one translation at a time. The parts of the design are listed in <<tab-concurrency>> with what each can do at the same time.
+
+[[tab-concurrency]]
+.Concurrency of the Main Parts
+[cols="7,22,41,30",options="header"]
+|===
+|S.No. |Part |Concurrency |Section
+
+|1 |Bus Handler |Admits one request per cycle; holds up to 8 requests in the Transaction Queue and 256 transactions in flight (64 in the default configuration). |<<sec-bus-handler-performance>>
+|2 |Micro TLB of the ACD TLB |One lookup per cycle; a hit is answered 1 cycle later. |<<sec-micro-tlb>>
+|3 |Main TLB of the ACD TLB |One request per bank per cycle; up to 4 lookups in progress (2 in the default configuration). |<<sec-cache-performance>>
+|4 |TLB Queue |Up to 8 translations and 1 debug translation in progress; a hit is served while other entries wait for walks. |<<sec-tlb-queue>>
+|5 |CDW |One context walk at a time. It prepares the next walk request while the PTW walks. |<<sec-cdw>>
+|6 |PTW |One walk at a time, with one memory read outstanding. |<<sec-ptw-performance>>
+|7 |Command Queue |One command at a time; the next command is read only after the current one has been handed on. |<<sec-cq-fence>>
+|===
+
+As a result, translations that hit in the ACD TLB flow at the rate of the device port, and a hit is not delayed by a miss that is waiting for its walk.
+
+[[sec-clock-reset]]
+=== Clocking and Reset
+
+OpenIOMMU has one clock, and every block of both halves runs on it.
+
+There is one asynchronous, active-low reset input. It is used directly by every block, without a reset synchronizer. After reset, the following three things happen before OpenIOMMU can translate:
+
+. The ACD waits 16 cycles and then opens the link to the ATD (see <<sec-link-connect>>).
+. The Main TLB of the ACD clears its RAMs, one set per cycle, and blocks all TLB requests until all sets are cleared (see <<sec-main-tlb-organisation>>).
+. Each ATD cache clears its RAMs, one set per cycle, and refuses lookups, updates and invalidations until all sets are cleared (see <<sec-atd-cache-organisation>>).

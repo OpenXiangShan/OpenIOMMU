@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="533.5" height="265.5" viewBox="33.2 15.2 533.5 265.5">
+<rect data-bg="1" x="33.2" y="15.2" width="533.5" height="265.5" fill="#ffffff"/>
+<rect x="260.0" y="30.0" width="80.0" height="30.0" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="300.0" y="48.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">plru_list[0]</text>
+<rect x="130.0" y="100.0" width="80.0" height="30.0" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="170.0" y="118.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">plru_list[1]</text>
+<rect x="390.0" y="100.0" width="80.0" height="30.0" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="430.0" y="118.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">plru_list[2]</text>
+<rect x="60.0" y="170.0" width="80.0" height="30.0" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="100.0" y="188.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">plru_list[3]</text>
+<rect x="200.0" y="170.0" width="80.0" height="30.0" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="240.0" y="188.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">plru_list[4]</text>
+<rect x="320.0" y="170.0" width="80.0" height="30.0" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="360.0" y="188.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">plru_list[5]</text>
+<rect x="460.0" y="170.0" width="80.0" height="30.0" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="500.0" y="188.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">plru_list[6]</text>
+<path d="M280.0,60.0 L170.0,100.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="215.0" y="84.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">0</text>
+<path d="M320.0,60.0 L430.0,100.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="385.0" y="84.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">1</text>
+<path d="M150.0,130.0 L100.0,170.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="115.0" y="154.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">0</text>
+<path d="M190.0,130.0 L240.0,170.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="225.0" y="154.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">1</text>
+<path d="M410.0,130.0 L360.0,170.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="375.0" y="154.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">0</text>
+<path d="M450.0,130.0 L500.0,170.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="485.0" y="154.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">1</text>
+<path d="M85.0,200.0 L70.0,240.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="69.5" y="224.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">0</text>
+<rect x="48.0" y="240.0" width="44.0" height="26.0" rx="0" fill="#f5f0f8" stroke="#9673a6" stroke-width="0.75"/>
+<text x="70.0" y="256.2" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">way 0</text>
+<path d="M115.0,200.0 L130.0,240.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="130.5" y="224.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">1</text>
+<rect x="108.0" y="240.0" width="44.0" height="26.0" rx="0" fill="#f5f0f8" stroke="#9673a6" stroke-width="0.75"/>
+<text x="130.0" y="256.2" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">way 1</text>
+<path d="M225.0,200.0 L210.0,240.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="209.5" y="224.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">0</text>
+<rect x="188.0" y="240.0" width="44.0" height="26.0" rx="0" fill="#f5f0f8" stroke="#9673a6" stroke-width="0.75"/>
+<text x="210.0" y="256.2" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">way 2</text>
+<path d="M255.0,200.0 L270.0,240.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="270.5" y="224.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">1</text>
+<rect x="248.0" y="240.0" width="44.0" height="26.0" rx="0" fill="#f5f0f8" stroke="#9673a6" stroke-width="0.75"/>
+<text x="270.0" y="256.2" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">way 3</text>
+<path d="M345.0,200.0 L330.0,240.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="329.5" y="224.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">0</text>
+<rect x="308.0" y="240.0" width="44.0" height="26.0" rx="0" fill="#f5f0f8" stroke="#9673a6" stroke-width="0.75"/>
+<text x="330.0" y="256.2" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">way 4</text>
+<path d="M375.0,200.0 L390.0,240.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="390.5" y="224.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">1</text>
+<rect x="368.0" y="240.0" width="44.0" height="26.0" rx="0" fill="#f5f0f8" stroke="#9673a6" stroke-width="0.75"/>
+<text x="390.0" y="256.2" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">way 5</text>
+<path d="M485.0,200.0 L470.0,240.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="469.5" y="224.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">0</text>
+<rect x="448.0" y="240.0" width="44.0" height="26.0" rx="0" fill="#f5f0f8" stroke="#9673a6" stroke-width="0.75"/>
+<text x="470.0" y="256.2" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">way 6</text>
+<path d="M515.0,200.0 L530.0,240.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<text x="530.5" y="224.0" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">1</text>
+<rect x="508.0" y="240.0" width="44.0" height="26.0" rx="0" fill="#f5f0f8" stroke="#9673a6" stroke-width="0.75"/>
+<text x="530.0" y="256.2" font-family="Carlito" font-size="9.21879267959574" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">way 7</text>
+<rect x="34.2" y="16.2" width="531.5" height="263.5" fill="none" stroke="#002060" stroke-width="1"/>
+</svg>

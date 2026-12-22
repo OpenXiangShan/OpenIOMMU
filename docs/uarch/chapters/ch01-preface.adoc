@@ -1,0 +1,28 @@
+[[sec-preface]]
+== Preface
+
+This document describes the micro-architecture of OpenIOMMU, the open-source RISC-V IOMMU of the Beijing Institute of Open Source Chip (BOSC), as implemented on the master branch of its repository. It is written from the design sources, and it describes the design as it stands at commit 9bdcd83. All sizes and timings are given for the LITE configuration (see <<sec-config-options>>); the values of the other configuration are listed next to them.
+
+This document is based on the following documents:
+
+. The RISC-V IOMMU Architecture Specification, Version 1.0.
+. The AMBA AXI and ACE Protocol Specification (AXI4, ACE-Lite and the ACE5-Lite DVM extensions).
+. The AMBA DTI Protocol Specification (DTI-ATS messages).
+. The OpenIOMMU design sources, branch master, commit 9bdcd83.
+
+Everything that the RISC-V IOMMU Architecture Specification defines (data structures, register fields, commands, fault causes) is assumed and is described here only where this implementation restricts it, interprets it or differs from it.
+
+[[sec-revisions]]
+=== Revision History
+
+The revisions of this document are listed in <<tab-revisions>>.
+
+[[tab-revisions]]
+.Revision History
+[cols="2,1,7",options="header"]
+|===
+| Date | Revision | Comments
+| December 17, 2026 | 0.1 | First version of the OpenIOMMU Micro-Architecture Specification.
+| December 17, 2026 | 0.2 | Common cache architecture chapter; latency, throughput and capacity values; concurrency; figures with signal names; restructured chapters; known issues extended.
+| December 18, 2026 | 1.0 | Final release. Known issues confirmed, corrected and extended; items that do not hold removed, and the remaining items renumbered. Open questions refined, and the TBC moved to the open questions. The body states the intended behaviour and refers to the known issue where the present design differs.
+|===

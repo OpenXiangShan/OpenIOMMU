@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="571.5" height="386.7" viewBox="-9.0 5.1 571.5 386.7">
+<rect data-bg="1" x="-9.0" y="5.1" width="571.5" height="386.7" fill="#ffffff"/>
+<circle cx="105.0" cy="62.0" r="42.1" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="105.0" y="65.7" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">IDLE</text>
+<circle cx="500.0" cy="62.0" r="42.1" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="500.0" y="65.7" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">MEM_ACC</text>
+<circle cx="105.0" cy="335.0" r="42.1" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="105.0" y="338.7" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">TRANSLATE</text>
+<circle cx="500.0" cy="335.0" r="42.1" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="500.0" y="338.7" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">WAIT_DATA</text>
+<circle cx="385.0" cy="220.0" r="42.1" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="385.0" y="223.7" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">WAIT_DEPEND</text>
+<path d="M28.9,62.0 L59.9,62.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="62.9,62.0 56.9,59.4 56.9,64.6" fill="#000000"/>
+<text x="25.9" y="65.4" font-family="Carlito" font-size="9.833378858235456" font-weight="normal" font-style="normal" fill="#000" text-anchor="end">reset</text>
+<path d="M458.4,68.7 Q302.5,93.6 153.5,69.8" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="146.6,68.7 153.9,67.0 153.0,72.5" fill="#000000"/>
+<text x="302.5" y="94.7" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 302.5 94.7)">issued (qout_valid &amp; qout_ready)</text>
+<path d="M96.7,103.3 Q77.7,198.5 95.4,286.9" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="96.7,293.7 92.6,287.4 98.1,286.3" fill="#000000"/>
+<text x="73.6" y="198.5" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(90.0 73.6 198.5)">request written</text>
+<text x="62.8" y="198.5" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(90.0 62.8 198.5)">(update_i)</text>
+<path d="M136.5,307.1 Q286.1,174.8 456.6,84.9" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="462.8,81.6 457.9,87.4 455.3,82.4" fill="#000000"/>
+<text x="249.8" y="192.8" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-36.0 249.8 192.8)">translate_ack_valid, no dependency,</text>
+<text x="256.2" y="201.6" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-36.0 256.2 201.6)">read, or write with W data present</text>
+<path d="M145.6,323.8 Q251.9,294.3 342.1,243.9" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="348.2,240.5 343.5,246.4 340.8,241.5" fill="#000000"/>
+<text x="244.3" y="304.9" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-21.6 244.3 304.9)">translate_ack_valid, older entry</text>
+<text x="248.3" y="315.0" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-21.6 248.3 315.0)">with same ID and direction</text>
+<path d="M146.8,340.0 Q302.5,358.7 451.2,340.9" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="458.2,340.0 451.6,343.6 450.9,338.1" fill="#000000"/>
+<text x="302.5" y="362.9" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 302.5 362.9)">translate_ack_valid, no dependency,</text>
+<text x="302.5" y="373.8" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 302.5 373.8)">write, no W data yet</text>
+<path d="M414.8,190.3 Q455.1,150.2 477.7,105.8" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="480.9,99.5 480.2,107.0 475.2,104.5" fill="#000000"/>
+<text x="462.5" y="155.5" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-54.0 462.5 155.5)">dependency gone, read, or</text>
+<text x="471.3" y="161.9" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-54.0 471.3 161.9)">write with W data present</text>
+<path d="M407.0,255.9 Q428.7,291.3 458.1,309.3" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="464.1,313.0 456.7,311.7 459.6,307.0" fill="#000000"/>
+<text x="422.5" y="297.5" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(45.0 422.5 297.5)">dependency gone,</text>
+<text x="414.8" y="305.2" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(45.0 414.8 305.2)">write, no W data yet</text>
+<path d="M509.8,294.1 Q532.8,198.5 511.5,109.7" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="509.8,102.9 514.2,109.1 508.7,110.4" fill="#000000"/>
+<text x="534.9" y="198.5" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-90.0 534.9 198.5)">W data</text>
+<text x="545.7" y="198.5" font-family="Carlito" font-size="9.21879267959574" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-90.0 545.7 198.5)">present</text>
+<rect x="-8.0" y="6.1" width="569.5" height="384.7" fill="none" stroke="#002060" stroke-width="1"/>
+</svg>

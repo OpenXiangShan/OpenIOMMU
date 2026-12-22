@@ -1,0 +1,208 @@
+[[sec-atd-caches]]
+== ATD Caches
+
+The four ATD caches are part of the Table Walk block (block H in <<fig-atd-blocks>>): the DDTC for device contexts, the PDTC for process contexts, the S1PTC for first-stage PTEs and the S2PTC for second-stage PTEs. The CDW uses the DDTC and the PDTC, and the PTW uses the S1PTC and the S2PTC.
+
+[[sec-atd-cache-organisation]]
+=== Differences from the Common Architecture
+
+The four ATD caches follow the common architecture (see <<sec-cache-architecture>>), and their organisation is shown in <<fig-atd-cache>>. Their Main TLBs have one level group for each table level: levels 0 to 2 for the DDTC and the PDTC, and levels 0 to 4 for the S1PTC and the S2PTC. The sizes of both tiers of each cache, and their cabins, are listed in rows 15 to 25 of <<tab-config>>.
+
+The ATD caches differ from the ACD TLB in the following ways:
+
+. *Fills*: Only a Main TLB hit on a level-0 entry is copied into the Micro TLB.
+. *Answer*: A lookup is answered with the hit at the lowest level: level 0 first, then level 1 if level 0 missed, and so on.
+. *ECC reporting*: ECC errors are not reported outside the Table Walk block.
+. *Prefetched flag*: Each entry has a "prefetched" flag, which a lookup hit clears. All walkers write this flag as 0, so it is not used.
+. *Requesters*: Each walker has at most one lookup in progress in each cache.
+. *RAMs*: There is no invalidation-tag RAM.
+
+The RAMs of each cache are listed in <<tab-atd-cache-rams>>. The depth of a RAM is the number of sets of its group, and its width includes the ECC check field and the parity bit. The number of RAMs of each type is the number of banks times the number of ways. In both configurations, the PLRU RAM of every bank of a cache is one bit narrower than the largest way count of that cache (its level-0 group): 1 bit (LITE) and 7 bits (default) for the DDTC and the PDTC, 7 bits (LITE) and 31 bits (default) for the S1PTC and the S2PTC. A group with fewer ways uses only its own way count minus 1 of these bits.
+
+[[tab-atd-cache-rams]]
+.RAMs of the ATD Caches
+[cols="6,14,9,17,13,13,28",options="header"]
+|===
+|S.No. |Cache |Level |Depth (LITE, default) |Tag width |Data width |Tag RAMs and data RAMs each (LITE, default)
+
+|1 .3+|DDTC |0 |16, 16 |32 |306 |4, 32
+|2 |1 |4, 4 |32 |52 |4, 8
+|3 |2 |2, 2 |32 |52 |4, 4
+|4 .3+|PDTC |0 |16, 16 |53 |79 |4, 32
+|5 |1 |4, 4 |53 |52 |4, 8
+|6 |2 |2, 2 |53 |52 |4, 4
+|7 .5+|S1PTC (tag 106) and S2PTC (tag 84) |0 |16, 16 |106, 84 |62 |16, 512
+|8 |1 |4, 8 |106, 84 |61 |4, 128
+|9 |2 |2, 4 |106, 84 |61 |4, 32
+|10 |3 |2, 2 |106, 84 |61 |4, 8
+|11 |4 |2, 2 |106, 84 |61 |4, 4
+|===
+
+The lookup latency and throughput of both tiers are those of the common architecture (see <<sec-cache-performance>>).
+
+The widths of the ECC check fields of each cache are listed in <<tab-atd-ecc>>; each field also has 1 parity bit.
+
+[[tab-atd-ecc]]
+.ECC Check Widths of the ATD Caches
+[cols="8,24,22,24,22",options="header"]
+|===
+|S.No. |Cache |Tag |Leaf data |Non-leaf data
+
+|1 |DDTC |5 bits |9 bits |6 bits
+|2 |PDTC |6 bits |7 bits |6 bits
+|3 |S1PTC and S2PTC |7 bits |6 bits |6 bits
+|===
+
+[[sec-ddtc]]
+=== DDTC
+
+The DDTC holds device contexts. Its tag is the valid bit, the prefetched flag and the 24-bit device ID. The data of each level is listed in <<tab-dtc-entries>>, together with that of the PDTC. A level-0 entry matches on the whole device ID, a level-1 entry on DID[23:6] and a level-2 entry on DID[23:15].
+
+The DDTC returns its answer to the CDW as a 512-bit extended device context, rebuilt from the cached fields with the reserved fields set to 0.
+
+The DDTC is updated in the following cases:
+
+. The CDW has read a device context, for any kind of request, and the context has passed its checks. The CDW writes it as a level-0 entry.
+. The device context enables a second stage and has PDTV = 1. The CDW writes it after the root of the process directory has been translated, with the translated root page number (see <<sec-cdw-nested>>).
+
+The DDTC is not updated in the following cases:
+
+. The device context fails a check, or the request faults while its context is found, for example a translated request to a device context with EN_ATS = 0.
+. The PTW flushes the request during the translation of a process-directory pointer.
+. A non-leaf directory entry is read. The levels 1 and 2 of the DDTC are never written (see <<sec-cdw-walk>>).
+
+The following invalidation operations are implemented for the DDTC:
+
+. *IODIR.INVAL_DDT with DV = 1*: A targeted invalidation, which removes the device context of the device.
+. *IODIR.INVAL_DDT with DV = 0*: A full sweep, which removes all entries.
+. *IODIR.INVAL_PDT, IOTINVAL.VMA and IOTINVAL.GVMA*: Acknowledged at once, without any change.
+
+A device context that hits in the DDTC Main TLB, instead of the DDTC Micro TLB, adds 7 cycles to a translation. A device context that is not cached adds one memory read for each level of the device directory (see <<tab-walk-latency>>).
+
+[[sec-pdtc]]
+=== PDTC
+
+The PDTC holds process contexts. Its tag is the valid bit, the prefetched flag, the 24-bit device ID and the 20-bit process ID. The whole device ID is always compared. A level-0 entry matches on the whole process ID, a level-1 entry on PID[19:8] and a level-2 entry on PID[19:17].
+
+The PDTC returns its answer to the CDW as a 128-bit process context, made of the ta and fsc doublewords.
+
+The PDTC is updated in the following case:
+
+. The CDW has read a process context and the context has passed its checks. The CDW writes it as a level-0 entry.
+
+The PDTC is not updated in the following cases:
+
+. The process context fails a check, or the request faults while its context is found.
+. A non-leaf directory entry is read. The levels 1 and 2 of the PDTC are never written.
+
+The following invalidation operations are implemented for the PDTC:
+
+. *IODIR.INVAL_PDT*: A targeted invalidation, which removes the process context of the device and process.
+. *IODIR.INVAL_DDT*: A full sweep, which removes all entries (DV = 0) or all entries of the device (DV = 1).
+. *IOTINVAL.VMA and IOTINVAL.GVMA*: Acknowledged at once, without any change.
+
+A process context found in the PDTC adds 2 cycles to a translation when it hits in the Micro TLB and 9 cycles when it hits in the Main TLB, compared with a device context that has PDTV = 0.
+
+[[tab-dtc-entries]]
+.DDTC and PDTC Data
+[cols="7,12,15,66",options="header"]
+|===
+|S.No. |Cache |Level |Data
+
+|1 .2+|DDTC |0 |MSI address pattern (52 bits) and mask (52 bits); msiptp mode and PPN; fsc mode and PPN; PSCID; iohgatp mode, GSCID and PPN; the tc bits SXL, SBE, DPE, SADE, GADE, PRPR, PDTV, DTF, T2GPA, EN_PRI, EN_ATS and V.
+|2 |1 and 2 |PPN (44 bits) and V.
+|3 |PDTC |0 |fsc mode and PPN, PSCID, SUM, ENS and V.
+|===
+
+[[sec-ptc]]
+=== S1PTC and S2PTC
+
+The S1PTC holds first-stage PTEs and the S2PTC holds second-stage PTEs. Their tags and data are listed in <<tab-ptc-entries>>.
+
+[[tab-ptc-entries]]
+.S1PTC and S2PTC Tag and Data
+[cols="8,16,76",options="header"]
+|===
+|S.No. |Field |Contents
+
+|1 |S1PTC tag |Valid, prefetched, VA[63:12], GV, GSCID, G, N, leaf, PSCID, SXL and level.
+|2 |S2PTC tag |Valid, prefetched, GPA[63:12], GSCID, G, N, leaf and level.
+|3 |Data (both) |N, PBMT, D, A, PPN[55:12], the permissions G, U, X, W and R, and V.
+|===
+
+An entry at level k matches on the virtual page number fields of level k and above. A level-0 entry with N = 1 (a 64KB Svnapot page) also ignores VA[15:12]. S1PTC entries match on PSCID and, when the second stage is active, on GSCID; S2PTC entries match on GSCID only.
+
+The PTW always looks up with level 0, and the cache answers with the deepest level that it holds. The answer is a 512-bit line in which only the slot of the requested PTE is filled, together with its level.
+
+The PTW writes a whole 64-byte line at a time. A multi-update block turns each line into up to 8 fills of one PTE each, one for each PTE of the line that can be cached, and works out the address of each neighbour from its slot. The rules for which PTEs are cached are listed below:
+
+. At level 0, a PTE is cached only if V = 1, A = 1, its reserved bits [60:54] are 0, and it is not write-only.
+. At the levels above 0, a PTE is cached only if it is a valid non-leaf pointer (R = W = X = 0 and A = D = U = 0).
+. For a Svnapot leaf, only the requested PTE is cached.
+
+As a result, a superpage leaf (a leaf at level 1, 2 or 3) is never cached, and a superpage translation repeats its last walk step for every request.footnote:[See <<sec-known-issues,known issue 18>>.] The multi-update block accepts a new line only when it is idle and its two acknowledgement trackers are not both in use.
+
+The level-4 banks of the S1PTC and the S2PTC are never written, since the PTW has no Sv57 or Sv57x4 level.
+
+[[sec-s1ptc]]
+==== S1PTC
+
+The S1PTC is updated in the following cases:
+
+. The PTW has read a line of first-stage PTEs. The line is written when its last beat arrives, through the multi-update block.
+. SADE is enabled. The copy of the leaf PTE then already has A set, and also D for a store (see <<sec-ptw-ad>>).
+
+The S1PTC is not updated in the following cases:
+
+. The line holds an MSI PTE.
+. The PTW finds a fault in the walk; the update of the line in progress is dropped.
+. The PTE is not cacheable under the rules above, such as a superpage leaf.
+
+The following invalidation operations are implemented for the S1PTC:
+
+. *IOTINVAL.VMA*: Always a full sweep, with the following selection:
+.. AV = 0 removes the leaf and non-leaf entries of the selected address spaces.
+.. AV = 1 removes only the leaf entries that match the address; non-leaf entries are kept.
+.. PSCV = 1 keeps global (G = 1) entries.
+.. GV = 1 limits the command to the GSCID.
+
++
+With GV, AV and PSCV all set, the S1PTC is meant to take its targeted path instead of a sweep.footnote:[The present design differs: the targeted path of the S1PTC tests for the wrong command type, so the S1PTC always sweeps. The result is still correct (see <<sec-known-issues,known issue 19>>).]
+. *IOTINVAL.GVMA, IODIR.INVAL_DDT and IODIR.INVAL_PDT*: Acknowledged at once, without any change.
+
+[[sec-s2ptc]]
+==== S2PTC
+
+The S2PTC is updated in the following case:
+
+. The PTW has read a line of second-stage PTEs, for a first-stage table address or for the final address. With GADE enabled, the copy of the final leaf PTE has D set for a store.
+
+The S2PTC is not updated in the following cases:
+
+. The line holds an MSI PTE.
+. The PTW finds a fault in the walk.
+. The PTE is not cacheable under the rules above.
+
+The following invalidation operations are implemented for the S2PTC:
+
+. *IOTINVAL.GVMA with GV = 1 and AV = 1*: A targeted invalidation, which removes the leaf entries of the GSCID that match the guest-physical address.
+. *IOTINVAL.GVMA otherwise*: A full sweep, which removes all entries (GV = 0) or all entries of the GSCID (GV = 1, AV = 0).
+. *IOTINVAL.VMA, IODIR.INVAL_DDT and IODIR.INVAL_PDT*: Acknowledged at once, without any change.
+
+[[sec-ptc-performance]]
+==== Performance
+
+When the context is in the DDTC, a TLB miss of the ACD that the S1PTC serves without a memory read reaches the memory port in the number of cycles listed in <<tab-ptc-latency>>.
+
+[[tab-ptc-latency]]
+.ACD Miss Latency Served from the S1PTC
+[cols="8,46,14,32",options="header"]
+|===
+|S.No. |Case |Cycles |Comment
+
+|1 |Leaf PTE hit in the S1PTC Micro TLB |50 |
+|2 |Leaf PTE hit in the S1PTC Main TLB |57 |The hit is also filled into the Micro TLB.
+|3 |Leaf PTE hit in the S1PTC Main TLB, right after a walk |64 |The bank first writes the PTEs of the line that the walk has read.
+|===
+
+In a two-stage walk, the S2PTC serves the second-stage translations of the first-stage table addresses. With a read latency of 20 cycles, the next page of the same table takes 165 cycles (see <<tab-walk-latency>>), and 151 cycles once these translations hit in the S2PTC Micro TLB.

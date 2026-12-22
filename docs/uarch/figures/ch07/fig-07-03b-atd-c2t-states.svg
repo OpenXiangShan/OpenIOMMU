@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="529.3" height="360.9" viewBox="15.4 46.4 529.3 360.9">
+<rect data-bg="1" x="15.4" y="46.4" width="529.3" height="360.9" fill="#ffffff"/>
+<circle cx="280.0" cy="130.0" r="36.8" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="280.0" y="133.4" font-family="Carlito" font-size="9.751434034416826" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">IDLE</text>
+<circle cx="66.0" cy="207.3" r="36.8" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="66.0" y="210.7" font-family="Carlito" font-size="9.751434034416826" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">WAIT_PLAST</text>
+<circle cx="184.9" cy="356.6" r="36.8" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="184.9" y="360.0" font-family="Carlito" font-size="9.751434034416826" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">WAIT_FLAST</text>
+<circle cx="375.1" cy="356.6" r="36.8" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="375.1" y="360.0" font-family="Carlito" font-size="9.751434034416826" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">WAIT_DLAST</text>
+<circle cx="494.0" cy="207.3" r="36.8" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="494.0" y="210.7" font-family="Carlito" font-size="9.751434034416826" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">END</text>
+<path d="M227.3,99.6 L245.5,110.1" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="248.1,111.6 244.2,106.3 241.6,110.9" fill="#000000"/>
+<text x="224.3" y="102.8" font-family="Carlito" font-size="9.177820267686425" font-weight="normal" font-style="normal" fill="#000" text-anchor="end">reset</text>
+<path d="M269.9,94.6 C248.2,63.6 311.8,63.6 294.2,88.9" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="290.1,94.6 291.9,87.3 296.4,90.5" fill="#000000"/>
+<text x="280.0" y="66.2" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0 280.0 66.2)">code-0 message, or not connected</text>
+<path d="M250.1,151.4 Q183.9,198.7 109.7,204.1" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="102.7,204.6 109.5,201.3 109.9,206.9" fill="#000000"/>
+<text x="159.5" y="208.4" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-14.7 159.5 208.4)">PTW_REQ beat 0 accepted</text>
+<text x="162.1" y="218.2" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-14.7 162.1 218.2)">(CDW Request FIFO not full)</text>
+<path d="M95.9,185.9 Q162.1,138.5 236.3,133.2" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="243.3,132.7 236.5,136.0 236.1,130.4" fill="#000000"/>
+<text x="155.9" y="145.0" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-21.5 155.9 145.0)">last beat accepted</text>
+<path d="M274.8,166.4 Q262.0,255.7 211.5,321.8" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="207.2,327.3 209.3,320.1 213.7,323.5" fill="#000000"/>
+<text x="259.9" y="264.6" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-65.7 259.9 264.6)">FAULT_RPT</text>
+<text x="269.1" y="268.8" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-65.7 269.1 268.8)">beat 0 accepted</text>
+<path d="M190.1,320.2 Q202.9,230.9 253.4,164.8" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="257.7,159.2 255.6,166.5 251.2,163.1" fill="#000000"/>
+<text x="203.5" y="240.8" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-68.7 203.5 240.8)">last beat accepted</text>
+<path d="M302.3,159.2 Q357.1,230.9 368.9,313.2" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="369.9,320.2 366.1,313.6 371.6,312.8" fill="#000000"/>
+<text x="366.0" y="237.1" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(68.7 366.0 237.1)">DBG response</text>
+<text x="356.5" y="240.8" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(68.7 356.5 240.8)">beat 0 accepted</text>
+<path d="M352.8,327.3 Q298.0,255.7 286.2,173.4" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="285.2,166.4 289.0,173.0 283.5,173.8" fill="#000000"/>
+<text x="300.1" y="264.6" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(65.7 300.1 264.6)">last beat accepted</text>
+<path d="M316.7,132.7 Q397.9,138.5 458.4,181.8" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="464.1,185.9 456.7,184.1 460.0,179.5" fill="#000000"/>
+<text x="411.5" y="126.1" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(21.5 411.5 126.1)">INV_ACK, FENCE_ACK,</text>
+<text x="407.8" y="135.6" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(21.5 407.8 135.6)">CFG_ACK or INTERRUPT</text>
+<text x="404.1" y="145.0" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(21.5 404.1 145.0)">accepted</text>
+<path d="M457.3,204.6 Q376.1,198.7 315.6,155.5" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="309.9,151.4 317.3,153.2 314.0,157.8" fill="#000000"/>
+<text x="383.2" y="203.3" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(18.2 383.2 203.3)">next cycle</text>
+<rect x="16.4" y="47.4" width="527.3" height="358.9" fill="none" stroke="#002060" stroke-width="1"/>
+</svg>

@@ -1,0 +1,120 @@
+[[sec-interrupts]]
+== Interrupts and the MSI Engine
+
+OpenIOMMU signals interrupts only as MSIs, which leave on the table-walk port. It has four interrupt causes: the CQ (cip), the FQ (fip), the performance monitor (pmip) and the PQ (pip). The MSI engine, which writes the MSIs, is part of the Software Interface and is drawn in <<fig-si-engines>>.
+
+[[sec-interrupt-flow]]
+=== Interrupt Flow
+
+An interrupt goes from its cause to software as follows:
+
+. The CQ, FQ or PQ engine raises its cause, or the performance monitor raises pmip.
+. The MSI engine sees the rising edge and sets the pending flag of the cause.
+. When the cause is selected, the MSI engine reads the address, data and mask of the table entry that icvec gives for the cause, and if the entry is not masked, it writes the 4-byte MSI.
+. On an OKAY response, the ipsr bit of the cause becomes 1 for software, and the pending flag is cleared.
+. Software writes 1 to the ipsr bit. The cause is cleared in its engine, the MSI engine sees the falling edge, and the ipsr bit that software reads is cleared.
+
+Each cause has at most one MSI in progress, and a new MSI for the same cause needs a new rising edge. While the table entry of a cause is masked, its ipsr bit is not set.
+
+The interrupt logic is drawn in two figures; the four causes cross from one to the other. How the causes are set, and how a write of ipsr clears them, is shown in <<fig-interrupt-logic>>.
+
+[[fig-interrupt-logic]]
+.Interrupt Causes and ipsr Clear
+image::ch13/fig-13-02a-interrupt-causes.svg[Interrupt Causes and ipsr Clear,pdfwidth=100%]
+
+A write of 1 to an ipsr bit (offset 0x054) clears its cause for the whole 10-cycle write access (see <<sec-register-special>>). Bit 0 clears the CQ cause, bit 1 the FQ cause and bit 3 the PQ cause, all in the queue slice; bit 2 clears pmip in the walk slice, which keeps its own clear register for it.
+
+The CQ engine sets cip when cqcsr.cie is 1 and any of cqcsr.cqmf, cmd_to, cmd_ill or fence_w_ip is 1. Bit 0 of the clear register clears it, and wins over a set in the same cycle. The FQ and PQ engines keep fip and pip in the same way (see <<sec-fq>> and <<sec-pq>>).
+
+pmip is the OR of the 31 counter-overflow bits of the ACD and the 32 counter-overflow bits of the ATD. The ATD keeps the ACD bits in a register that it loads from each accepted INTERRUPT message (bits [35:5]) and that the pmip clear empties; the clear wins over a load in the same cycle. The same clear goes to the walk-slice performance monitor: each of its counters whose bit 63 is set takes its reload value, which removes its overflow bit (see <<sec-hpm>>).footnote:[The present design differs: while the reload value of a counter has bit 63 set, the counter takes the same value again and its overflow bit and pmip stay set (see <<sec-known-issues,known issue 46>>).]
+
+[[sec-msi-engine]]
+=== MSI Engine
+
+The MSI engine makes three kinds of memory write on one write port: interrupt MSIs, IOFENCE.C completion writes and the A-bit updates of the PTW. It takes the last two from the following FIFOs, whose sizes are listed in <<tab-si-buffers>>:
+
+. *IOFENCE FIFO*: The completion writes of IOFENCE.C commands with AV = 1 (see <<sec-cq-fence>>).
+. *A/D FIFO*: The A-bit updates of the PTW, each a PTE address in 8-byte units and 8 bits of data (see <<sec-ptw-ad>>).
+
+The interrupt MSIs take their address, data and mask from the MSI table in the queue slice. The icvec register maps each cause to a table entry (see <<tab-registers>>). The engine reads the entry when it prepares an MSI, so a change to the table applies to the next MSI.
+
+The MSI engine is a state machine with 13 states, of which one (MSI_DELAY) is never entered. How the engine chooses its next write is shown in <<fig-msi-flow>>, and the states are listed in <<tab-msi-states>>.
+
+[[fig-msi-flow]]
+.MSI Engine Flow
+image::ch13/fig-13-01-msi-flow.svg[MSI Engine Flow,pdfwidth=99%]
+
+In IDLE, the engine serves the requests in the following order:
+
+. Causes that were masked and have since been unmasked, in the order CQ, FQ, performance monitor (pmip), PQ.
+. IOFENCE.C writes.
+. A-bit updates.
+. New pending causes, in the order CQ, FQ, performance monitor (pmip), PQ.
+
+[[tab-msi-states]]
+.MSI Engine States
+[cols="7,24,37,32",options="header"]
+|===
+|S.No. |State |Action |Next state
+
+|1 |IDLE |Selects the next request in the order listed above. |The GET state of the selected request.
+|2 |GET_CQ_CFG, GET_FQ_CFG, GET_PM_CFG, GET_PQ_CFG |Reads the MSI table entry that icvec gives for the cause. |JUDGE_MASK.
+|3 |JUDGE_MASK |Checks the mask bit of the entry. |IDLE if the entry is masked; AW_REQ otherwise.
+|4 |GET_IOFENCE_CFG |Takes the address and data at the head of the IOFENCE FIFO. |AW_REQ.
+|5 |GET_UP_AD |Takes the PTE address and data at the head of the A/D FIFO. |AW_REQ.
+|6 |AW_REQ |Raises the single-beat write request (see <<tab-msi-writes>>). For a fence write or an A-bit update, pops the IOFENCE FIFO or the A/D FIFO when the request is accepted.footnote:[The present design pops the FIFO at the end of the first AW_REQ cycle, whether or not the request is accepted, and takes the address from the FIFO output, so a request that is not accepted in its first cycle goes out with the address of the next entry (see <<sec-known-issues,known issue 44>>).] |W_DATA when the request is accepted.
+|7 |W_DATA |Drives the data beat. |B_RESP when the beat is accepted.
+|8 |B_RESP |Waits for the write response. On OKAY, clears the pending flag of an interrupt cause and sets its ipsr bit. |IDLE on OKAY; ERROR on any other response.
+|9 |ERROR |Reports nothing. |IDLE.
+|10 |MSI_DELAY |Never entered. |None.
+|===
+
+For an interrupt, the engine reads the table entry of the cause and checks its mask. If the entry is masked, then the engine returns to IDLE without writing, and the cause keeps its pending flag. The engine serves the other pending causes meanwhile, and sends the MSI of the masked cause as soon as its entry is unmasked.footnote:[The present design differs: a masked higher cause is selected on every pass, and holds back every lower cause until it is unmasked. The bookkeeping of masked causes has no effect (see <<sec-known-issues,known issue 8>>).] If the entry is not masked, then the engine writes the MSI.
+
+Every write of the MSI engine is a single beat. The engine returns to IDLE on an OKAY response. On an error response, it passes through ERROR to IDLE without reporting a fault, and the pending flag stays set, so the MSI is sent again. The formats of the writes are listed in <<tab-msi-writes>>.
+
+[[tab-msi-writes]]
+.MSI Engine Writes
+[cols="7,20,8,8,15,10,32",options="header"]
+|===
+|S.No. |Write |ID |Size |AWATOP |AWCACHE |Data placement
+
+|1 |CQ MSI |7 |4 bytes |0 |0 |The 32-bit data goes in the lane selected by address bits [4:2].
+|2 |FQ MSI |8 |4 bytes |0 |0 |As the CQ MSI.
+|3 |HPM MSI |9 |4 bytes |0 |0 |As the CQ MSI.
+|4 |PQ MSI |10 |4 bytes |0 |0 |As the CQ MSI.
+|5 |IOFENCE.C write |2 |4 bytes |0 |0 |DATA goes in the lane selected by ADDR bits [4:2].
+|6 |A-bit update |3 |1 byte |6'h13 (atomic SET store) |4'hF |One byte, at the low byte of the 8-byte PTE.
+|===
+
+The address of every write is aligned to 8 bytes.
+
+[[sec-msi-pending]]
+==== Pending Flags and ipsr Bits
+
+The per-cause logic of the MSI engine is shown in <<fig-msi-pending-logic>> for cause 0, the CQ. It is repeated for the FQ, the performance monitor and the PQ, and the state machine and the mask lookup are shared by the four causes.
+
+[[fig-msi-pending-logic]]
+.MSI Engine Pending and ipsr Logic
+image::ch13/fig-13-02b-msi-pending-logic.svg[MSI Engine Pending and ipsr Logic,pdfwidth=100%]
+
+The engine detects the edges of the causes against a copy of them delayed by one cycle. A rising edge of a cause sets its pending flag. A falling edge of the cause, or an OKAY response to its MSI while the flag is set, clears the flag; a set wins over a clear in the same cycle.
+
+The same OKAY response sets the ipsr bit of the cause, and a falling edge of the cause clears it, the clear winning over a set in the same cycle.
+
+A response belongs to the MSI of a cause when the engine is in B_RESP and the response is valid, OKAY and carries the ID of the cause: 7 for the CQ, 8 for the FQ, 9 for the performance monitor and 10 for the PQ (see <<tab-msi-writes>>). The engine takes the mask bit of the MSI table entry that icvec selects, and in JUDGE_MASK writes the MSI only if the mask bit is 0.
+
+The configuration-read markers and masked-pending bits in the figure are meant to keep the bookkeeping of masked causes, which has no effect in the present design (see <<sec-known-issues,known issue 8>>).
+
+[[sec-acd-interrupts]]
+=== ACD Interrupt Sources
+
+The ACD status bits and the Interrupt Sender are part of the Configuration and Control block of the ACD (see <<sec-config-control>>). The ACD has the following status sources, which the ACD interrupt-status register shows in the bit given and the ACD interrupt-enable register enables in the same bit (see <<tab-acd-registers>>):
+
+. *Bit 0, performance overflow*: Tied to 0, so the bit is never set.
+. *Bit 1, fault overflow*: A fault record was waiting with no fault credit (see <<sec-link-fault>>).
+. *Bit 2, invalidation overflow*: An invalidation command arrived with no free invalidation entry (see <<sec-acd-invalidation>>).
+. *Bit 3, multi-hit*: A multi-hit in the Micro TLB.footnote:[The multi-hit fault output is tied to 0, so this bit is never set (see <<sec-known-issues,known issue 17>>).]
+. *Bits 4 and 5, ECC errors*: The two ECC error indications of the Main TLB (see <<sec-main-tlb-organisation>>).
+
+Of these, only the two ECC bits leave the ACD: a rising edge of status bit 4 or 5 sets the matching ECC pending bit. The other status bits are only read by software. The ACD also keeps 31 counter-overflow pending bits, one for each counter, set when that counter's OF bit changes from 0 to 1. It sends the counter-overflow and ECC pending bits to the ATD in INTERRUPT messages (see <<sec-link-interrupt>>).

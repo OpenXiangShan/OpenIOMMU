@@ -1,0 +1,354 @@
+[[sec-software-interface]]
+== Software Interface
+
+The Software Interface (block I in <<fig-atd-blocks>>) is the part of the ATD that software talks to. It holds the register page and runs the three in-memory queues: the Command Queue (CQ), the Fault Queue (FQ) and the Page Request Queue (PQ). It is made up of the following blocks:
+
+. *APB front end*: Captures each APB access in a register, gives it to the three register slices, and returns the response of the slice that claims it (see <<sec-register-slices>>). It sits in the ATD top level, in front of the Software Interface, and is drawn outside it in <<fig-software-interface>>.
+. *Queue slice*: Holds the queue registers, ipsr, icvec and the MSI table. The other two register slices are the walk slice in the Table Walk block and the ACD-link slice in the ACD Link block.
+. *CQ engine*: Fetches and carries out commands, and turns DVM messages into commands (see <<sec-cq>>).
+. *FQ engine*: Writes fault records to the in-memory fault queue (see <<sec-fq>>).
+. *PQ engine*: Writes page requests to the in-memory page request queue (see <<sec-pq>>).
+. *MSI engine*: Writes the interrupt MSIs, the IOFENCE.C completion data and the A-bit updates of the PTW (see <<sec-msi-engine>>).
+
+The CQ engine reads commands, and the FQ, PQ and MSI engines make single-beat writes, through the Table-Walk Port Arbiter (see <<sec-memory-port>>).
+
+The internal structure is drawn in two figures. The APB front end, the queue slice and the FQ and PQ engines are shown in <<fig-software-interface>>, and the CQ engine and the MSI engine in <<fig-si-engines>>.
+
+The numbered connections of <<fig-software-interface>> are named in its Key. In addition, the following hold for them:
+
+. Each register slice returns its read data, ready and claim to the APB front end (see <<sec-apb-contract>>).
+. The PTW, the CDW and the ACD Link push their 256-bit fault records into the input FIFOs of the FQ engine.
+. The CDW pushes its 128-bit page requests into the PQ FIFO.
+
+[page-layout=landscape]
+<<<
+
+[[fig-software-interface]]
+.Software Interface: Register Page, FQ Engine and PQ Engine
+image::ch12/fig-12-01a-si-registers.svg[Software Interface: Register Page, FQ Engine and PQ Engine,pdfwidth=100%]
+
+<<<
+
+[[fig-si-engines]]
+.Software Interface: CQ Engine and MSI Engine
+image::ch12/fig-12-01b-si-engines.svg[Software Interface: CQ Engine and MSI Engine,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+The numbered connections of <<fig-si-engines>> are named in its Key. In addition, the following hold for them:
+
+. The CQ engine writes each 128-bit command to the Invalidation Engine, the ACD Command FIFO and the ATS Link (see <<sec-cq>>).
+. Each destination reports its room, and the Table Walk and the ACD Link report fence done and DVM done.
+. An IOFENCE.C completion write is a 64-bit address, of which the IOFENCE FIFO keeps 56 bits, and 32-bit data.
+. The PTW posts each A-bit update as a PTE address and 8-bit data to the A/D FIFO.
+. The DVM snoop requests and snoop responses pass between the table-walk port and the CQ engine.
+
+[[sec-si-buffers]]
+=== Buffers
+
+The buffers of the Software Interface are listed in <<tab-si-buffers>>. All of them are built from flops. Every FIFO shows its oldest entry at its output without a read cycle.
+
+[[tab-si-buffers]]
+.Software Interface Buffers
+[cols="7,22,18,14,39",options="header"]
+|===
+|S.No. |Buffer |Entries × width |Storage |Comment
+
+|1 |DVM FIFO |16 × 128 bits |Flops |In the CQ engine. Holds the commands made from DVM messages (see <<sec-cq-dvm>>).
+|2 |FQ input FIFOs |3 × (16 × 256 bits) |Flops |One FIFO for each fault source: PTW, CDW and ACD Link (see <<sec-fq>>).
+|3 |PQ FIFO |16 × 128 bits |Flops |Written by the CDW (see <<sec-pq>>).
+|4 |IOFENCE FIFO |8 × 88 bits |Flops |In the MSI engine. A 56-bit address and 32 bits of data for each entry (see <<sec-msi-engine>>).
+|5 |A/D FIFO |16 × 61 bits |Flops |In the MSI engine. A 53-bit PTE address and 8 bits of data for each entry.
+|6 |MSI table |16 × 89 bits |Flops |In the queue slice. A 56-bit address, 32 bits of data and a mask bit for each entry.
+|===
+
+[[sec-register-slices]]
+=== Register Page
+
+[[sec-apb-contract]]
+==== APB Access
+
+The register page is 4KB, and only address bits [11:0] are used inside it. An APB access is handled as follows:
+
+. The APB front end captures the write enable, offset, write data and read enable one cycle after PSEL is first high, so every register access takes at least one extra cycle. PENABLE is not captured: it goes straight to the three register slices, which claim an access only while it is high.
+. All three register slices see the captured access at the same time, and each one decides by itself whether it claims the offset.
+. The front end returns the response of the claiming slice. If more than one slice claims the offset, then the response is chosen with the fixed priority ACD-link slice, then walk slice, then queue slice.
+. If no slice claims the offset, then the front end completes the access with PSLVERR = 1. An unmapped offset, or a write to a read-only offset, therefore returns an APB error.
+
+The queue slice and the walk slice answer with one wait state after they claim the access. The ACD-link slice answers only when the CFG_ACK has come back from the ACD (see <<sec-link-cfg>>). The length of an access, from the cycle in which PSEL is first high to the cycle in which PREADY is high, is listed in <<tab-apb-latency>>.
+
+[[tab-apb-latency]]
+.APB Access Length
+[cols="8,52,14,26",options="header"]
+|===
+|S.No. |Access |Cycles |Comment
+
+|1 |Test registers (offset 0x1000 and above) |2 |Decoded in the wrapper (see <<sec-test-registers>>).
+|2 |Registers of the queue slice and the walk slice |4 |
+|3 |Registers forwarded to the ACD, including fctl and ddtp, and a write of ipsr |10 |One CFG_ACCESS and CFG_ACK round trip on the Link.
+|4 |An offset that no slice claims, or a write to a read-only register |3 |Answered with PSLVERR.
+|===
+
+[[sec-register-inventory]]
+==== Register Inventory
+
+The registers and the slices that hold them are listed in <<tab-registers>>. Every writable register resets to 0 unless the table says otherwise.
+
+[[tab-registers]]
+.Register Page
+[cols="7,13,19,11,50",options="header"]
+|===
+|S.No. |Offset |Register |Slice |Comment
+
+|1 |0x000, 0x004 |capabilities |Walk |Constant 0x0000_01F8_C7E6_8610. A write returns PSLVERR.
+|2 |0x008 |fctl |ACD link, walk |Forwarded to the ACD. The walk slice keeps bits [2:0] and [24:16]. A read returns the ACD copy, in which bits [2:0] read as 0.footnote:[See <<sec-known-issues,known issue 2>>.]
+|3 |0x010 |ddtp[31:0] |ACD link, walk |Mode in [3:0] and PPN[21:0] in [31:10]. A read returns the ACD copy. There is no busy bit, and the mode is not checked.
+|4 |0x014 |ddtp[63:32] |Walk |PPN[43:22] in [21:0]. Not forwarded to the ACD.
+|5 |0x018, 0x01C |cqb |Queue |LOG2SZ-1 in [4:0] and PPN in [53:10]. Bits [9:5] read as 0.
+|6 |0x020 |cqh |Queue |Read-only. A write returns PSLVERR.
+|7 |0x024 |cqt |Queue |All 32 bits are stored.
+|8 |0x028, 0x02C |fqb |Queue |As cqb.
+|9 |0x030 |fqh |Queue |All 32 bits are stored.
+|10 |0x034 |fqt |Queue |Read-only. A write returns PSLVERR.
+|11 |0x038, 0x03C |pqb |Queue |As cqb.
+|12 |0x040 |pqh |Queue |All 32 bits are stored.
+|13 |0x044 |pqt |Queue |Read-only. A write returns PSLVERR.
+|14 |0x048 |cqcsr |Queue |cqen [0], cie [1]; write-1-to-clear cqmf [8], cmd_to [9], cmd_ill [10] and fence_w_ip [11]; read-only cqon [16] and busy [17]. The other bits are stored and read back.
+|15 |0x04C |fqcsr |Queue |fqen [0], fie [1]; write-1-to-clear fqmf [8] and fqof [9]; read-only fqon [16] and busy [17]. The other bits are stored and read back.
+|16 |0x050 |pqcsr |Queue |As fqcsr, with pqen, pie, pqmf, pqof and pqon.
+|17 |0x054 |ipsr |Queue (read), all three (write) |cip [0], fip [1], pmip [2] and pip [3] (see <<sec-interrupts>>).
+|18 |0x058 |iocountovf |ACD link |Read-only. Bit 0 (CY) comes from the ATD, and bits [31:1] are the OR of the ATD and ACD overflow bits.
+|19 |0x05C |iocountinh |ACD link, walk |A read returns the ACD copy.
+|20 |0x060, 0x064 |iohpmcycles |Walk |See <<sec-hpm>>.
+|21 |0x068 to 0x15C |iohpmctr1 to 31 |ACD link, walk |A read returns the ATD counter if that counter is implemented in the ATD, and the ACD counter otherwise.
+|22 |0x160 to 0x254 |iohpmevt1 to 31 |ACD link, walk |Same rule as iohpmctr.
+|23 |0x258 to 0x26C |tr_req_iova, tr_req_ctl, tr_response |ACD link |See <<sec-debug-translation>>.
+|24 |0x280 |ACD_FAULT_CTRL |ACD link |See <<sec-acd-registers>>.
+|25 |0x290 |ACD_INT_EN |ACD link |See <<sec-acd-registers>>.
+|26 |0x298 |ACD_INT_ST |ACD link |See <<sec-acd-registers>>.
+|27 |0x2B0 |None |Walk |A write is accepted with no effect; a read returns PSLVERR.
+|28 |0x2F8, 0x2FC |icvec |Queue |civ [3:0], fiv [7:4], pmiv [11:8] and piv [15:12]. All 64 bits are stored, and no value is checked.
+|29 |0x300 + 16n |msi_cfg_tbl[n] address, low |Queue |n = 0 to 15. Address bits [31:0]; bits [1:0] are not forced to 0.
+|30 |0x304 + 16n |msi_cfg_tbl[n] address, high |Queue |A write stores address bits [55:32]. A read returns address bits [13:0].footnote:[See <<sec-known-issues,known issue 1>>.]
+|31 |0x308 + 16n |msi_cfg_tbl[n] data |Queue |32-bit MSI data.
+|32 |0x30C + 16n |msi_cfg_tbl[n] vector control |Queue |Mask in bit 0.
+|===
+
+The capabilities value advertises version 1.0, Sv39, Sv48, Svpbmt, Sv39x4, Sv48x4, AMO_MRIF, MSI_FLAT, MSI_MRIF, AMO_HWAD, ATS, T2GPA, HPM, DBG, a 56-bit physical address, PD8, PD17 and PD20. It does not advertise Sv32, Sv57, Sv32x4, Sv57x4, END, wired interrupts, QOSID, NL or S. The CDW reads its feature switches directly from this value.
+
+[[sec-register-classes]]
+==== Register Classes
+
+The registers fall into the following classes:
+
+. *Local registers*: Held only in the queue slice or only in the walk slice, and answered by that slice in 4 cycles. These are the queue registers, icvec, the MSI table, ddtp[63:32], capabilities and iohpmcycles.
+. *Forwarded registers*: Claimed by the ACD-link slice, which turns the access into a CFG_ACCESS to the ACD and answers when the CFG_ACK returns. These are fctl, ddtp[31:0], iocountovf, iocountinh, iohpmctr1 to 31, iohpmevt1 to 31, the debug translation registers and the three ACD registers. A read returns the value that the ACD gives in the CFG_ACK, except for iocountovf, iohpmctr1 to 31 and iohpmevt1 to 31 (see <<tab-registers>>) and the debug translation registers, whose values the ACD-link slice holds itself.
+. *Shadowed registers*: Forwarded registers of which the walk slice also keeps a copy for the Table Walk block, by watching the same writes: fctl, ddtp[31:0], iocountinh, iohpmctr1 to 31 and iohpmevt1 to 31.
+. *Broadcast write*: A write of ipsr clears the cause in the CQ, FQ or PQ engine, in the walk slice (pmip) and in the ACD.
+
+[[sec-register-special]]
+==== Special Cases
+
+The register page has the following special behaviours:
+
+. The two local slices update their storage on every write, whether they claim the offset or not; claiming only decides which slice returns the response.
+. The base registers keep LOG2SZ-1 in bits [4:0] and the PPN in bits [53:10]. The head and tail registers that software writes are stored as full 32-bit values, and the engines mask them to the size of the queue only when they compare them.
+. No register is legalised: ddtp.mode, fctl, icvec and the MSI addresses keep any value that is written.
+. The write-1-to-clear bits of cqcsr, fqcsr, pqcsr and ipsr follow the write data in every cycle of a write to their offset, keep their value during a write to another offset, and are 0 when no write is in progress. A 1 therefore clears the flag or cause for the whole access: 4 cycles for cqcsr, fqcsr and pqcsr, and 10 cycles for ipsr (see <<tab-apb-latency>>). The status bits that software reads come from the engines, not from the stored values.
+. Offset 0x2B0 accepts a write with no effect and returns PSLVERR on a read; offset 0x2B4 returns PSLVERR on a write and on a read.footnote:[See <<sec-known-issues,known issue 24>>.]
+
+[[sec-atd-registers]]
+==== Registers Used by the Table Walk Block
+
+The walk slice gives the Table Walk block the 64-bit capabilities value, the ddtp mode (4 bits) and PPN (44 bits), and 12 bits of fctl. The Table Walk block uses fctl.BE and fctl.GXL; fctl.WSI is not used anywhere. The walk slice also keeps its own copies of iocountinh, iohpmcycles, iohpmctr1 to 31 and iohpmevt1 to 31, and of the ipsr.pmip clear. It claims only the offsets 0x000, 0x004, 0x014, 0x060 and 0x064 for reads.
+
+[[sec-acd-registers]]
+==== Registers Held in the ACD
+
+The registers held in the ACD are part of the ACD Registers of the Configuration and Control block (see <<sec-config-control>>). The ACD keeps its own copies of fctl, of which it uses only GXL, and of ddtp, of which it uses only the mode and of which it holds only the low word. It also keeps the ipsr.pmip clear, iocountinh, iohpmctr1 to 31 and iohpmevt1 to 31 at their usual offsets. In addition, it has the three registers listed in <<tab-acd-registers>>.
+
+[[tab-acd-registers]]
+.ACD Registers
+[cols="7,10,18,10,55",options="header"]
+|===
+|S.No. |Offset |Register |Reset |Fields
+
+|1 |0x280 |ACD_FAULT_CTRL |0x2 a|The register has the following fields:
+
+. Bit 0, fault-buffer overflow: Cleared by a write with bit 0 = 1, and set only by a write with bit 0 = 0 while the fault-buffer overflow is present.footnote:[The overflow is recorded only when software writes the register (see <<sec-known-issues,known issue 14>>).]
+. Bit 1, self-defined fault report enable: Stored, and not used.
+. Bit 2, multi-hit check enable: Enables multi-hit checking in the Micro TLB (see <<sec-micro-tlb>>).
+. Bits [31:3]: Read as 0.
+
+A write to 0x280 also clears every interrupt-status bit whose write-data bit is 1. A write of all ones therefore reads back as 0x6.
+|2 |0x290 |ACD_INT_EN |0x7 a|All 32 bits are stored. The used bits are the following:
+
+. Bit 0: Enables the performance-overflow status bit.
+. Bit 1: Enables the fault-overflow status bit.
+. Bit 2: Enables the invalidation-overflow status bit.
+. Bit 3: Enables the multi-hit status bit.
+. Bits 4 and 5: Enable the two ECC status bits.
+|3 |0x298 |ACD_INT_ST |0x0 a|Status bits in the same positions as the interrupt-enable bits, each set by its enabled source (see <<sec-acd-interrupts>>). A write to 0x298 is accepted with no effect; the bits are cleared through 0x280.
+|===
+
+[[sec-cq]]
+=== Command Queue
+
+The CQ engine carries out one command at a time and does not fetch ahead. Each command is 16 bytes, and the engine reads it from cqb.PPN × 4096 + (head masked to the queue size) × 16. Each fetch is one 32-byte read beat with read ID 2, aligned down to 32 bytes, and the engine keeps the upper or lower 16 bytes according to address bit 4.
+
+The CQ engine is a state machine with seven states, shown in <<fig-cq-flow>>.
+
+[[fig-cq-flow]]
+.Command Queue Engine States
+image::ch12/fig-12-02-cq-flow.svg[Command Queue Engine States,pdfwidth=100%]
+
+The states and their exits are listed in <<tab-cq-states>>.
+
+[[tab-cq-states]]
+.CQ Engine States
+[cols="7,15,38,40",options="header"]
+|===
+|S.No. |State |Action |Next state
+
+|1 |IDLE |Accepts a DVM message on the snoop channel. |DVM_SYNC on a DVM Sync, which has priority; FETCH when the CQ has been enabled for at least one cycle and cqt differs from the masked head.
+|2 |FETCH |Raises the command read when the Invalidation Engine, the ACD Command FIFO and the ATS FIFO can all take a command, and holds it until it is accepted. |DECODE when the read is accepted.
+|3 |DECODE |Accepts the read beat and checks its response, opcode and reserved fields (see <<tab-cq-checks>>). |IDLE for IOTINVAL, IODIR and ATS; IOFENCE_END for IOFENCE.C; ERROR for an illegal command, an unknown opcode or a failed read.
+|4 |IOFENCE_END |Waits for the fence to complete and, if AV = 1, for the IOFENCE FIFO to take the completion write. |IDLE when the fence is complete and either AV = 0 or the FIFO has taken the entry.
+|5 |ERROR |Accepts and drops read data, and sets the internal fetch pointer to 0. |IDLE when software writes 1 to cqmf, cmd_to, cmd_ill or fence_w_ip.
+|6 |DVM_SYNC |Waits for the ATD and the ACD to report the sync done. |DVM_COMP when both are done.
+|7 |DVM_COMP |Issues one read request as the DVM completion step. |IDLE when the request is accepted.
+|===
+
+A fetched command is carried out as follows; each step names the state of <<fig-cq-flow>> in which it happens:
+
+. *Tail write*: In IDLE, the CQ engine sees at once the new value that software has written to cqt.
+. *Fetch*: In IDLE, the engine latches the address of the entry and moves to FETCH. In FETCH, the read is raised only when all three destinations have room, so a fetched command always has room downstream.footnote:[The present design differs for the ATS FIFO: its room is checked when the read is raised, but the command is written two stages after DECODE, so one ATS command more than the FIFO can hold is fetched, and its write is lost (see <<sec-known-issues,known issue 39>>).]
+. *Decode*: In DECODE, the engine checks the command (see <<tab-cq-checks>>).
+. *Hand-on*: In the cycle after DECODE (in IDLE, or in IOFENCE_END for an IOFENCE.C), if the command is good, the engine writes the 128-bit command to the Invalidation Engine and to the ACD Command FIFO at the same time. The ATS Link sees the same write and keeps only the ATS commands (opcode 4) (see <<sec-ats-link>>).
+. *Head update*: In DECODE, for every command other than IOFENCE.C, the engine increments the head as soon as the command is decoded and returns to IDLE without waiting for the invalidation to finish.
+
+The fence request goes to the Invalidation Engine and to the ATS Link, which takes it as its SYNC_REQ trigger.
+
+The commands that the CQ engine recognises, and the checks it makes on them, are listed in <<tab-cq-checks>>.
+
+[[tab-cq-checks]]
+.Commands and Command Checks
+[cols="7,9,22,62",options="header"]
+|===
+|S.No. |Opcode |Command |Illegal when
+
+|1 |0 |None |Always.
+|2 |1 |IOTINVAL (func3 0 = VMA, 1 = GVMA) |A reserved field is not 0, or the command is GVMA with PSCV = 1.
+|3 |2 |IOFENCE.C |A reserved field is not 0.
+|4 |3 |IODIR (func3 0 = INVAL_DDT, 1 = INVAL_PDT) |A reserved field is not 0, INVAL_DDT has a non-zero PID, or INVAL_PDT has DV = 0.
+|5 |4 |ATS (func3 0 = INVAL, 1 = PRGR) |A reserved or must-be-zero field of the INVAL or PRGR layout, selected by func3, is not 0.footnote:[The present design checks the fields of the PRGR layout for every ATS command, so an ATS.INVAL with a page address, or with G or S set, is rejected as illegal (see <<sec-known-issues,known issue 40>>).]
+|6 |5 to 127 |None |Not flagged by the checks, but the engine goes to ERROR.
+|===
+
+The func3 field is not checked for any opcode.
+
+Writing cqen from 0 to 1 sets the head to 0, clears the four error flags and sets cqon. cqon is cleared when cqen is 0 and the engine is in IDLE. cqcsr.busy is 1 only in the one cycle after cqen changes.
+
+The first command is read 4 cycles after the write to cqt, and each further command takes the read latency of the table-walk port plus 5 cycles. With a read latency of 20 cycles, an IOFENCE.C on its own writes its completion data 45 cycles after the write to cqt, an IOTINVAL.VMA followed by an IOFENCE.C 70 cycles after it, and six IOTINVAL.VMA commands followed by an IOFENCE.C 195 cycles after it.
+
+[[sec-cq-fence]]
+==== IOFENCE.C
+
+An IOFENCE.C command is carried out as follows; each step names the state of <<fig-cq-flow>> in which it happens:
+
+. *Fence request*: On entering IOFENCE_END from DECODE, the engine writes the fence into the ACD Command FIFO, which the ACD Link sends as a FENCE_REQ, and raises a fence request to the Invalidation Engine and to the ATS Link. It then waits in IOFENCE_END.
+. *ATD done*: In IOFENCE_END, the ATD side reports done when the Invalidation Engine holds no command (see <<sec-atd-inval-fence>>).
+. *ACD done*: In IOFENCE_END, the ACD side reports done with the FENCE_ACK (see <<sec-acd-fence>>).
+. *Completion*: In IOFENCE_END, the fence is complete when the ATD and the ACD have reported done and, while the ATS port is connected, the ATS Link has received the INV_ACK of every earlier ATS.INVAL and the SYNC_ACK of the fence.footnote:[The present design differs: the fence waits only for the ATD and the ACD, so it does not cover the invalidation of device ATCs, and it completes even before the INV_REQ has left the ATS port (see <<sec-known-issues,known issue 6>> and <<sec-known-issues,known issue 38>>).]
+. *Head update*: In IOFENCE_END, if AV = 0, then the head is incremented and the engine returns to IDLE. If AV = 1, then the engine offers the address ({ADDR, 2'b00}, reduced to 56 bits) and DATA to the IOFENCE FIFO of the MSI engine; the head is incremented, and the engine returns to IDLE, when the FIFO takes the entry, before the memory write is done.
+
+The following also hold for IOFENCE.C:
+
+. PR and PW are decoded but not used.
+. WSI = 1 has no effect, and fence_w_ip is never set, since wired interrupts are not supported.
+. An IOFENCE.C waits until a walk that is in progress has completed.footnote:[The result of that walk can still be cached after the invalidation (see <<sec-known-issues,known issue 19>> and <<sec-known-issues,known issue 21>>).]
+
+[[sec-cq-errors]]
+==== Errors
+
+The CQ engine handles errors as follows:
+
+. If a command read returns a response other than OKAY, then the engine sets cqmf and also cmd_ill, and goes to ERROR.
+. If a command is illegal or has an unknown opcode, then the engine sets cmd_ill and goes to ERROR.
+. cmd_to is set when a command that has started, such as an IOFENCE.C that waits for ATS invalidation completions, does not complete within the time-out. Back-pressure from the destinations only stalls the fetch. When cmd_to is set, the engine stops fetching, and cqh points at the command that timed out.footnote:[The present design differs: while the CQ is enabled, cmd_to is set whenever the ATS FIFO or the ACD Command FIFO is full, or the Invalidation Engine cannot take a command, and the engine goes on processing commands (see <<sec-known-issues,known issue 4>>).]
+. The engine leaves ERROR only when software writes 1 to cqmf, cmd_to, cmd_ill or fence_w_ip.
+
+The head is incremented in DECODE even for an illegal command or a failed read, except when the entry read has the IOFENCE.C opcode. After an error, cqh therefore points past the entry that failed, or, for an IOFENCE.C, at the entry, which is read again when the error is cleared.footnote:[See <<sec-known-issues,known issue 5>>.]
+
+The CQ interrupt cause (cip) is set when cie = 1 and any of cqmf, cmd_to, cmd_ill or fence_w_ip is set, and is cleared by writing 1 to ipsr.cip.
+
+[[sec-cq-dvm]]
+==== DVM Messages
+
+The CQ engine receives DVM messages from the ACE5-Lite snoop channel of the table-walk port, and accepts a message only in IDLE. It answers every DVM message (snoop type 4'b1111) on the snoop response channel with one response of 0.footnote:[The present design differs: a DVM message gets no response when the snoop response channel is ready as the message arrives, and when the channel is not ready, the response is held valid for ever (see <<sec-known-issues,known issue 42>>).] It handles the DVM messages as follows:
+
+. A DVM TLB invalidate (message type 0) becomes an IOTINVAL command, with PSCID from the ASID, GSCID from the VMID and the address from the VA. It is a VMA command when the hypervisor field and the stage field are both 2'b10, and a GVMA command otherwise. A message that comes in two parts is joined first.
+. A DVM Sync (message type 4) becomes a fence command (opcode 2 with func3 2), moves the engine to DVM_SYNC and raises the same fence request as an IOFENCE.C, so the ATS Link also sends a SYNC_REQ.
+. In DVM_SYNC, the engine waits until both the ATD and the ACD report the sync done, and then moves to DVM_COMP.
+. In DVM_COMP, the engine issues one read request on its read port as the DVM Complete step, with the DVM Complete snoop type and a shareable domain, accepts and discards its read data, and returns to IDLE.footnote:[The present design differs: since the ACD never reports the sync done, the engine stays in DVM_SYNC, never reaches DVM_COMP and never issues this read, and the Command Queue stops processing commands (see <<sec-known-issues,known issue 10>>).]
+
+Each DVM message becomes one command in the DVM FIFO.footnote:[The present design writes the message into the DVM FIFO in every cycle in which ACVALID is high, so a message that waits is written more than once (see <<sec-known-issues,known issue 45>>).] These commands go to the same destinations as fetched commands, when those have room and the engine is not writing a fetched command.footnote:[The present design reads the DVM FIFO once more after it has become empty, so each DVM Sync is sent to the ACD as two FENCE_REQ messages (see <<sec-known-issues,known issue 41>>).]
+
+[[sec-fq]]
+=== Fault Queue
+
+The FQ engine has one input FIFO for each source of fault records: the ACD Link, the CDW and the PTW. A source sees ready while its FIFO is not full. A record that arrives while fqen = 0 is dropped, but the source still sees ready. The FQ engine writes the 32-byte records exactly as the sources made them.
+
+The FQ engine is a state machine with nine states, shown in <<fig-fq-states>> and listed in <<tab-fq-states>>.
+
+[[fig-fq-states]]
+.FQ Engine States
+image::ch12/fig-12-03-fq-states.svg[FQ Engine States,pdfwidth=100%]
+
+[[tab-fq-states]]
+.FQ Engine States
+[cols="7,20,35,38",options="header"]
+|===
+|S.No. |State |Action |Next state
+
+|1 |IDLE |Checks for a waiting record, with the priority ACD Link, then PTW, then CDW, and latches the write address fqb.PPN × 4096 + tail × 32. |ERROR if a record is waiting while the queue is full; otherwise the AW_REQ state of the selected source when the queue is enabled and an input FIFO is not empty.
+|2 |ACD_AW_REQ, PTW_AW_REQ, CDW_AW_REQ |Raises the write request: one 32-byte beat with write ID 0. |The matching W_DATA state when the request is accepted.
+|3 |ACD_W_DATA, PTW_W_DATA, CDW_W_DATA |Drives the record with all 32 byte strobes set, and pops it from its FIFO when the beat is accepted. |B_RESP when the beat is accepted.
+|4 |B_RESP |Waits for the write response. On OKAY, increments the tail with wrap and sets a "record written" flag. |IDLE on OKAY; ERROR on any other response.
+|5 |ERROR |Sets fqof (queue full) or fqmf (write error). |IDLE when software writes 1 to fqmf or fqof.
+|===
+
+A fault record is handled as follows:
+
+. *Push*: A source pushes a 256-bit record into its input FIFO.
+. *Write*: The engine writes the record to the next fault-queue entry, as listed in <<tab-fq-states>>.
+. *Tail update*: On an OKAY response, the tail is incremented and the "record written" flag is set.
+. *Interrupt*: The FQ interrupt cause (fip) is set when fie = 1 and any of fqmf, fqof or "record written" is set, and the MSI engine sends the MSI (see <<sec-interrupts>>).
+. *Clear*: Software writes 1 to ipsr.fip, which clears fip and the "record written" flag. If fqmf or fqof is still set and fie = 1, then fip is set again.
+
+The queue is full when the masked tail equals the masked value of fqh - 1. If a record is waiting while the queue is full, then the engine sets fqof and goes to ERROR. The waiting records stay in the input FIFOs and are written once the queue has room.footnote:[The specification expects records to be dropped on overflow. When an input FIFO is also full, the CDW drops its record, the PTW stops, and the input FIFO of the ACD overflows (see <<sec-known-issues,known issue 7>>).] If a write returns a response other than OKAY, then the engine sets fqmf and leaves the tail unchanged. That record has already been popped and is lost.footnote:[See <<sec-known-issues,known issue 28>>.]
+
+Writing fqen from 0 to 1 sets the tail to 0 and clears fqmf, fqof and the "record written" flag. fqcsr.busy is 1 only in the one cycle after fqen changes.
+
+For a device read that faults in a walk, with a table-walk read latency of 20 cycles, the fault record is written 148 cycles after the address handshake of the read, the device receives its DECERR response at 159 cycles, and the fault MSI is written at 178 cycles.
+
+[[sec-pq]]
+=== Page Request Queue
+
+The PQ engine has one input FIFO, which the CDW fills, and the CDW sees "full" directly from it. Page requests that arrive while pqen = 0 are dropped. The PQ engine is a state machine with the five states listed in <<tab-pq-states>>. It has the shape of the FQ engine of <<fig-fq-states>> with a single source, so it has one AW_REQ and one W_DATA state, and it writes with write ID 1.
+
+[[tab-pq-states]]
+.PQ Engine States
+[cols="7,15,40,38",options="header"]
+|===
+|S.No. |State |Action |Next state
+
+|1 |IDLE |Checks for a waiting page request and latches the write address pqb.PPN × 4096 + tail × 32.footnote:[Since the PQ engine never writes a record, the tail stays at 0 (see <<sec-known-issues,known issue 13>>).] |ERROR if a request is waiting while the queue is full; otherwise AW_REQ when the queue is enabled and the FIFO is not empty.
+|2 |AW_REQ |Raises the write request: one 32-byte beat with write ID 1. |W_DATA when the request is accepted.
+|3 |W_DATA |Drives the 128-bit request in the low 16 bytes, with only the low 16 byte strobes set, and pops it when the beat is accepted.footnote:[The write-data arbiter of the table-walk port never grants this beat, so a page request write does not complete (see <<sec-known-issues,known issue 13>>).] |B_RESP when the beat is accepted.
+|4 |B_RESP |Waits for the write response. On OKAY, increments the tail with wrap and sets a "record written" flag. |IDLE on OKAY; ERROR on any other response.
+|5 |ERROR |Sets pqof (queue full) or pqmf (write error). |IDLE when software writes 1 to pqmf or pqof.
+|===
+
+The full check, overflow, memory faults, the tail update and the PQ interrupt cause (pip) follow the same rules as in the FQ engine. Unlike the FQ engine, the PQ engine does not clear its "record written" flag when pqen goes from 0 to 1.

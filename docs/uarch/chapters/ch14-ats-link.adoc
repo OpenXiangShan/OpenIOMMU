@@ -1,0 +1,127 @@
+[[sec-ats-link]]
+== ATS Link
+
+The ATS Link (block J in <<fig-atd-blocks>>) is the end point of the ATD for the ATS port, which connects OpenIOMMU to a PCIe root complex through the ATS Bypass Responder (see <<sec-ats-bypass>>). The port is a pair of 64-bit AXI4-Stream channels, one in each direction, that carry Arm DTI-ATS messages. It recognises the DTI-ATS protocol versions v1, v2 and v3 (version codes 0, 1 and 2). The structure of the ATS Link is shown in <<fig-ats-link>>.
+
+The numbered connections of <<fig-ats-link>> are named in its Key. In addition, the following hold for them:
+
+. The receiver writes each TRANS_REQ as one 192-bit record into the ATS Request FIFO of the CDW, and each PAGE_REQ as one 128-bit record into the Page Request FIFO of the CDW, which also sets the PAGE_ACK flag of the sender.
+. Of the commands of the Command Queue, the sender keeps only the ATS commands, and it reports back when it is full (see <<sec-ats-commands>>).
+. The fence request of the Command Queue sets the SYNC_REQ flag, and the ATS Link reports "ATC fence done" back.
+. Inside the ATS Link, the receiver gives the sender the connected flag, the translation token count, and the INV_ACK and PAGE_RESPACK indications.
+
+The ATS Link is made up of the following blocks:
+
+. *Receiver*: Decodes the inbound messages, keeps the connected flag and the translation token count, and assembles the beats of each request in its beat registers before writing it to the CDW (see <<sec-ats-receiver>>).
+. *Sender*: Holds the outbound messages in four FIFOs and two flags, and sends one message at a time with a fixed priority (see <<sec-ats-sender>>).
+
+[page-layout=landscape]
+<<<
+
+[[fig-ats-link]]
+.ATS Link
+image::ch14/fig-14-01-ats-link.svg[ATS Link,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+The DTI-ATS messages that the ATS Link uses, and their lengths in 64-bit beats, are listed in <<tab-ats-codes>>.
+
+[[tab-ats-codes]]
+.DTI-ATS Messages
+[cols="8,10,30,10,30,12",options="header"]
+|===
+|S.No. |Code |Inbound (from the root complex) |Beats |Outbound (to the root complex) |Beats
+
+|1 |4'h0 |CONDIS_REQ |1 |CONDIS_ACK |1
+|2 |4'h1 | | |TRANS_FAULT |1
+|3 |4'h2 |TRANS_REQ |2 or 3 |TRANS_RESP |3
+|4 |4'h8 |PAGE_REQ |2 |PAGE_ACK |1
+|5 |4'h9 |PAGE_RESPACK |1 |PAGE_RESP |2
+|6 |4'hC |INV_ACK |1 |INV_REQ |3
+|7 |4'hD |SYNC_ACK |1 |SYNC_REQ |1
+|===
+
+[[sec-ats-receiver]]
+=== Receiver
+
+The receiver is a state machine with six states, listed in <<tab-ats-r2t-states>>. Each WAIT state waits for the beat with TLAST of the message that was started in IDLE.
+
+[[tab-ats-r2t-states]]
+.Receiver States
+[cols="7,20,41,32",options="header"]
+|===
+|S.No. |State |Action |Next state
+
+|1 |IDLE |Decodes the first beat. Takes a CONDIS_REQ and sets or clears the connected flag from its state bit. Takes the first beat of a TRANS_REQ or a PAGE_REQ when the matching CDW FIFO is not full. Takes a one-beat INV_ACK, SYNC_ACK or PAGE_RESPACK and pulses its indication. |While connected: WAIT_TRANS_LAST or WAIT_PAGE_LAST after the first beat of a request; WAIT_ILAST, WAIT_SLAST or WAIT_PLAST if an acknowledgement does not end in this beat; otherwise IDLE.
+|2 |WAIT_TRANS_LAST |Takes only a beat with TLAST, and stores the beats of the TRANS_REQ.footnote:[After the first beat, the receiver accepts only a beat with TLAST, so the second beat of a 3-beat TRANS_REQ is never accepted and the port stops (see <<sec-known-issues,known issue 30>>).] |IDLE on the beat with TLAST.
+|3 |WAIT_PAGE_LAST |Stores the second beat of the PAGE_REQ. |IDLE on the beat with TLAST.
+|4 |WAIT_ILAST, WAIT_SLAST, WAIT_PLAST |Takes the remaining beats of an acknowledgement. |IDLE on the beat with TLAST.
+|===
+
+A request is handled as follows:
+
+. *First beat*: In IDLE, the receiver takes the first beat when the CDW FIFO for that request is not full.footnote:[The receiver also takes requests while disconnected (see <<sec-known-issues,known issue 31>>).]
+. *Last beat*: In the WAIT state, the receiver takes the beat with TLAST and stores it in its beat registers.
+. *Write*: In the cycle after the last beat, the receiver writes the request to the CDW: a TRANS_REQ as a 192-bit record of its beats, and a PAGE_REQ as a 128-bit record of its two beats.
+
+The receiver takes a new request every 2 cycles, and the CDW takes one ATS request from its FIFO about every 7 cycles. With back-to-back requests, the CDW FIFO fills and the receiver stops taking requests until it has room.footnote:[The present design checks for room at the first beat but writes the FIFO one cycle after the last beat, so a burst of requests can overflow the FIFO (see <<sec-known-issues,known issue 32>>).]
+
+The connection is opened by a CONDIS_REQ with the state bit set, and the sender answers with a one-beat CONDIS_ACK 1 cycle after the receiver has taken the request. No CONDIS_ACK is sent for a disconnection, or for a CONDIS_REQ while connected.footnote:[The CONDIS_ACK is sent without waiting for TREADY, and its token field is 0 (see <<sec-known-issues,known issue 31>>).]
+
+[[sec-ats-sender]]
+=== Sender
+
+The sender holds its outbound messages in the four FIFOs listed in <<tab-ats-fifos>>, and in two flags: the SYNC_REQ flag, set by the fence request of the Command Queue, and the PAGE_ACK flag, set by the write of a page request to the CDW.
+
+[[tab-ats-fifos]]
+.ATS Link Outbound FIFOs
+[cols="8,30,18,14,30",options="header"]
+|===
+|S.No. |FIFO |Entries × width |Storage |Comment
+
+|1 |TRANS_RESP FIFO |16 × 114 bits |Flops |Translation responses.
+|2 |TRANS_FAULT FIFO |8 × 16 bits |Flops |Translation faults.
+|3 |INV_REQ FIFO |8 × 128 bits |Flops |From ATS.INVAL commands.
+|4 |PAGE_RESP FIFO |8 × 80 bits |Flops |From ATS.PRGR commands and from the CDW.
+|===
+
+The registers of the receiver are also flops: the beat registers (two 64-bit beats for a TRANS_REQ and one for a PAGE_REQ), and the record registers that hold the 192-bit TRANS_REQ record and the 128-bit PAGE_REQ record for one cycle on their way to the CDW. The sender holds the INV_REQ that it is sending in a 128-bit read register.
+
+The sender is a state machine with 11 states, listed in <<tab-ats-t2r-states>>.
+
+[[tab-ats-t2r-states]]
+.Sender States
+[cols="7,26,37,30",options="header"]
+|===
+|S.No. |State |Action |Next state
+
+|1 |IDLE |Waits while not connected. On the cycle in which the connection opens, sends the CONDIS_ACK. Otherwise selects the next message with the fixed priority INV_REQ, TRANS_FAULT, TRANS_RESP, PAGE_RESP, SYNC_REQ, PAGE_ACK, when TREADY is high. |The RD state of a FIFO message; SYNC_LAST or PG_ACK_LAST for a flag message.
+|2 |INV_RD, FAULT_RD, ATS_RD, PRI_RD |Drives the first beat until TREADY is high, and pops the FIFO.footnote:[The present design differs: the first beat of an INV_REQ or a PAGE_RESP, and the whole of a one-beat message, is driven for one cycle without checking TREADY, so the beat is lost if TREADY is low, and the root complex receives the rest of the message without its header (see <<sec-known-issues,known issue 36>>).] |The matching LAST state.
+|3 |INV_LAST, ATS_LAST, PRI_LAST |Drives the remaining beats, the last one with TLAST. |IDLE after the last beat.
+|4 |FAULT_LAST, SYNC_LAST, PG_ACK_LAST |Ends a one-beat message; SYNC_LAST and PG_ACK_LAST drive the beat and clear their flag. |IDLE.
+|===
+
+Every outbound beat has all TSTRB and TKEEP bits set and TID = 0. The fields of the outbound messages are built as follows:
+
+. *INV_REQ*: Three beats: the message code with an 8-bit index, then the two halves of the 128-bit ATS.INVAL command.footnote:[The index comes from a counter that decrements every cycle while connected, so it does not identify the invalidation (see <<sec-known-issues,known issue 37>>).]
+. *TRANS_RESP*: Three beats, made from the 114-bit FIFO entry.
+. *TRANS_FAULT*: One beat, made from the 16-bit FIFO entry.
+. *PAGE_RESP*: Two beats, which carry the PRG index, the device ID, the PASID and its valid bit, and the response code of an ATS.PRGR command.footnote:[The present design differs: a PAGE_RESP carries neither the PRG index nor the response code of its command; its second beat is taken from the next entry of the PAGE_RESP FIFO (see <<sec-known-issues,known issue 43>>).]
+. *SYNC_REQ* and *PAGE_ACK*: One beat each. A PAGE_REQ is answered with a PAGE_ACK 3 cycles after its last beat.
+
+Each INV_ACK from the receiver retires the INV_REQ with the same index, and each PAGE_RESPACK retires the PAGE_RESP that it acknowledges.footnote:[The present design differs: the INV_ACK and PAGE_RESPACK indications are accepted and not used, so an invalidation sent to the device is never confirmed (see <<sec-known-issues,known issue 38>>).]
+
+[[sec-ats-commands]]
+=== ATS Commands and Synchronisation
+
+Of the commands that the Command Queue writes, the ATS Link keeps only the ATS commands (opcode 4), with the following four rules:
+
+. ATS.INVAL goes into the INV_REQ FIFO.
+. ATS.PRGR is reformatted from 128 to 80 bits and goes into the PAGE_RESP FIFO. It shares the input register of that FIFO with the page responses of the CDW, and wins when both arrive in the same cycle.
+. In the cycle in which the Command Queue writes any command, the PAGE_RESP FIFO reports full to the CDW.
+. The Command Queue sees "full" when either the INV_REQ FIFO or the PAGE_RESP FIFO is full.
+
+When the Command Queue carries out an IOFENCE.C or a DVM Sync, the ATS Link sets its SYNC_REQ flag, and reports the SYNC_ACK back to the Command Queue as "ATC fence done", a registered one-cycle pulse, while connected. The Command Queue waits for it before the fence completes (see <<sec-cq-fence>>).footnote:[The present design differs: the Command Queue does not wait for "ATC fence done" (see <<sec-known-issues,known issue 38>>).]
+
+No TRANS_RESP or TRANS_FAULT is ever sent, since the CDW does not send ATS translation requests to the PTW (see <<sec-cdw-walk>>).footnote:[An ATS translation request is therefore never answered (see <<sec-known-issues,known issue 49>>).] The CDW starts the device-context read of an ATS request 16 cycles after its last beat. If the device context has EN_ATS = 0, then the CDW writes a fault record of cause 260 (transaction type disallowed) and sends nothing on the ATS port.

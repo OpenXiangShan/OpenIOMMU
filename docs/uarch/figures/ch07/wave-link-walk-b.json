@@ -1,0 +1,75 @@
+{
+ "signal": [
+  {
+   "name": "clk",
+   "wave": "p..........."
+  },
+  {
+   "name": "cycle",
+   "wave": "222222222222",
+   "data": [
+    "70",
+    "71",
+    "72",
+    "73",
+    "74",
+    "75",
+    "76",
+    "77",
+    "78",
+    "79",
+    "80",
+    "81"
+   ]
+  },
+  {
+   "name": "ptw_wfifo_wen",
+   "wave": "010........."
+  },
+  {
+   "name": "T2C message",
+   "wave": "x..4....x...",
+   "data": [
+    "PTW_ACK"
+   ]
+  },
+  {
+   "name": "t2c_tvalid",
+   "wave": "0..1....0..."
+  },
+  {
+   "name": "t2c_tready",
+   "wave": "1..........."
+  },
+  {
+   "name": "t2c_tlast",
+   "wave": "0......10..."
+  },
+  {
+   "name": "t2c_tdata",
+   "wave": "x..44444x...",
+   "data": [
+    "index 0",
+    "context",
+    "PPN",
+    "notice",
+    "padding"
+   ]
+  },
+  {
+   "name": "walk credits",
+   "wave": "5........5..",
+   "data": [
+    "14",
+    "15"
+   ]
+  },
+  {
+   "name": "ptw_ack_valid",
+   "wave": "0.........10"
+  }
+ ],
+ "config": {
+  "hscale": 1
+ }
+}

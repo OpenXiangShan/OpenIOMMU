@@ -1,0 +1,61 @@
+[[sec-list-figures]]
+== Figures
+
+[cols="93,7",width=100%,frame=none,grid=none,role=front-list]
+|===
+|<<fig-context,Figure 4-1: OpenIOMMU and its Neighbours>> >|12
+|<<fig-oiommu-blocks,Figure 4-2: OpenIOMMU Block Diagram>> >|16
+|<<fig-acd-blocks,Figure 4-3: ACD Blocks and Buffers>> >|18
+|<<fig-atd-blocks,Figure 4-4: ATD Blocks and Buffers>> >|20
+|<<fig-atd-cache,Figure 5-1: Cache Organisation>> >|24
+|<<fig-lookup-cabin,Figure 5-2: Lookup Cabin: Index Generation and Result Collection>> >|26
+|<<fig-bank-pipeline,Figure 5-3: Bank Pipeline>> >|28
+|<<fig-cache-compare,Figure 5-4: Compare Paths of One Way>> >|30
+|<<fig-cache-write,Figure 5-5: Write Stage>> >|31
+|<<fig-path-lookup,Figure 5-6: Path of a Lookup>> >|33
+|<<fig-path-update,Figure 5-7: Path of an Update>> >|34
+|<<fig-path-invalidation,Figure 5-8: Path of an Invalidation>> >|35
+|<<fig-plru-tree,Figure 5-9: Tree-PLRU of an 8-Way Set>> >|37
+|<<fig-bus-handler,Figure 6-1: Bus Handler Internal Structure>> >|40
+|<<fig-tq-entry,Figure 6-2: Transaction Queue Entry States>> >|43
+|<<fig-mrif-flow,Figure 6-3: MRIF Agent Write Flow>> >|46
+|<<fig-translate-unit,Figure 7-1: Translate Unit Internal Structure>> >|50
+|<<fig-tlb-queue-entry,Figure 7-2: TLB Queue Entry States>> >|52
+|<<fig-tlbq-flow,Figure 7-3: TLB Queue Entry Request Flow>> >|54
+|<<fig-main-tlb,Figure 7-4: Main TLB Structure>> >|58
+|<<wave-utlb-hit-read,Figure 7-5: Read Hitting in the Micro TLB>> >|60
+|<<fig-config-walk,Figure 8-1: Configuration and Control: Walk Interface, Walk-Result Filter and Invalidation Entries>> >|61
+|<<fig-config-regs,Figure 8-2: Configuration and Control: ACD Registers, Interrupt Sender and Fault FIFO>> >|62
+|<<fig-link,Figure 8-3: ACD to ATD Link>> >|64
+|<<wave-link-inv,Figure 8-4: Invalidation Token Limiting the Commands Sent to the ACD>> >|68
+|<<wave-link-connect,Figure 8-5: Link Connection after Reset>> >|70
+|<<wave-tlb-miss-walk,Figure 8-6: Read Missing in the ACD TLB, with One PTE Line Read from Memory>> >|73
+|<<wave-link-walk,Figure 8-7: Two Walk Requests and Their Walk Results, Beat by Beat>> >|75
+|<<fig-register-forwarder,Figure 8-8: Register Forwarder States>> >|78
+|<<wave-apb-forwarded-read,Figure 8-9: Register Read Forwarded to the ACD>> >|78
+|<<fig-acd-c2t-states,Figure 8-10: ACD C2T Sender States>> >|82
+|<<fig-atd-c2t-states,Figure 8-11: ATD C2T Receiver States>> >|84
+|<<fig-atd-t2c-states,Figure 8-12: ATD T2C Sender States>> >|86
+|<<fig-hpm,Figure 9-1: Performance Monitor in the ACD and the ATD>> >|89
+|<<fig-debug-translation,Figure 9-2: Debug Translation>> >|91
+|<<fig-table-walk-cdw,Figure 10-1: Table Walk: Context Walker Side>> >|94
+|<<fig-table-walk-ptw,Figure 10-2: Table Walk: Page-Table Walker Side>> >|95
+|<<fig-cdw-flow,Figure 10-3: Context Walk Flow>> >|99
+|<<fig-ptw-lookup-states,Figure 11-1: PTW States: Lookup>> >|104
+|<<fig-ptw-walk-states,Figure 11-2: PTW States: Level Walk and D-Bit Write>> >|105
+|<<fig-ptw-nested,Figure 11-3: Two-Stage Walk Order>> >|107
+|<<fig-software-interface,Figure 13-1: Software Interface: Register Page, FQ Engine and PQ Engine>> >|117
+|<<fig-si-engines,Figure 13-2: Software Interface: CQ Engine and MSI Engine>> >|118
+|<<fig-cq-flow,Figure 13-3: Command Queue Engine States>> >|124
+|<<fig-fq-states,Figure 13-4: FQ Engine States>> >|128
+|<<fig-invalidation,Figure 14-1: Invalidation Paths>> >|132
+|<<fig-acd-inv-states,Figure 14-2: ACD Invalidation Entry States>> >|133
+|<<fig-atd-inv-states,Figure 14-3: Invalidation Engine Entry States>> >|135
+|<<wave-iotinval-iofence,Figure 14-4: IOTINVAL.VMA Followed by IOFENCE.C>> >|137
+|<<fig-interrupt-logic,Figure 15-1: Interrupt Causes and ipsr Clear>> >|140
+|<<fig-msi-flow,Figure 15-2: MSI Engine Flow>> >|141
+|<<fig-msi-pending-logic,Figure 15-3: MSI Engine Pending and ipsr Logic>> >|144
+|<<fig-ats-link,Figure 16-1: ATS Link>> >|147
+|<<fig-table-walk-port,Figure 17-1: Table-Walk Port Arbiter>> >|151
+|<<fig-integration,Figure 18-1: Top-Level Wrapper>> >|156
+|===

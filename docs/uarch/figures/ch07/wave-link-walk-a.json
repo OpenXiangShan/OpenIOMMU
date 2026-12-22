@@ -1,0 +1,80 @@
+{
+ "signal": [
+  {
+   "name": "clk",
+   "wave": "p..........."
+  },
+  {
+   "name": "cycle",
+   "wave": "222222222222",
+   "data": [
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21"
+   ]
+  },
+  {
+   "name": "ptw_req_valid",
+   "wave": "0.1...0....."
+  },
+  {
+   "name": "ptw_req_ready",
+   "wave": "1..0.10.1..."
+  },
+  {
+   "name": "C2T message",
+   "wave": "x...3.x3.x..",
+   "data": [
+    "PTW_REQ",
+    "PTW_REQ"
+   ]
+  },
+  {
+   "name": "c2t_tvalid",
+   "wave": "0...1.01.0.."
+  },
+  {
+   "name": "c2t_tready",
+   "wave": "0...1.01.0.."
+  },
+  {
+   "name": "c2t_tlast",
+   "wave": "0....10.10.."
+  },
+  {
+   "name": "c2t_tdata",
+   "wave": "x...33x33x..",
+   "data": [
+    "index 0",
+    "IOVA",
+    "index 1",
+    "IOVA"
+   ]
+  },
+  {
+   "name": "walk credits",
+   "wave": "5....5..5...",
+   "data": [
+    "16",
+    "15",
+    "14"
+   ]
+  },
+  {
+   "name": "cdw_rfifo_wen",
+   "wave": "0.....10.10."
+  }
+ ],
+ "config": {
+  "hscale": 1
+ }
+}

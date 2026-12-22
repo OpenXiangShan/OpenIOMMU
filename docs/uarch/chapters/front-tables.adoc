@@ -1,0 +1,79 @@
+[[sec-list-tables]]
+== Tables
+
+[cols="93,7",width=100%,frame=none,grid=none,role=front-list]
+|===
+|<<tab-revisions,Table 1-1: Revision History>> >|1
+|<<tab-open-questions,Table 2-1: Open Questions>> >|2
+|<<tab-known-issues,Table 2-2: Known Issues>> >|3
+|<<tab-axuser,Table 4-1: Request Identity in the Device-Port User Field>> >|13
+|<<tab-config,Table 4-2: Configuration Options>> >|14
+|<<tab-main-paths,Table 4-3: Main Paths through OpenIOMMU>> >|21
+|<<tab-concurrency,Table 4-4: Concurrency of the Main Parts>> >|21
+|<<tab-cache-keys,Table 5-1: Lookup Keys>> >|27
+|<<tab-bank-pipeline,Table 5-2: Work Done in Each Main TLB Bank Stage>> >|29
+|<<tab-cyc-hit,Table 5-3: Main TLB Hit>> >|35
+|<<tab-cyc-b2b,Table 5-4: Two Lookups to One Bank>> >|36
+|<<tab-cyc-upd-lkp,Table 5-5: Updates Followed by a Lookup to the Same Set>> >|36
+|<<tab-cyc-sweep,Table 5-6: Invalidation of Every Set>> >|37
+|<<tab-cache-replacement,Table 5-7: Replacement Policy>> >|38
+|<<tab-bh-buffers,Table 6-1: Bus Handler Buffers>> >|41
+|<<tab-tq-entry,Table 6-2: Transaction Queue Entry Contents>> >|42
+|<<tab-tq-states,Table 6-3: Transaction Queue Entry States>> >|43
+|<<tab-tlbq-entry,Table 7-1: TLB Queue Entry Contents>> >|51
+|<<tab-tlbq-states,Table 7-2: TLB Queue Entry States>> >|52
+|<<tab-tu-causes,Table 7-3: Fault Causes Raised by the Translate Unit>> >|55
+|<<tab-size-codes,Table 7-4: Page-Size Codes of the Translation Response>> >|56
+|<<tab-main-tlb-entry,Table 7-5: Main TLB Entry Contents>> >|59
+|<<tab-acd-latency,Table 7-6: Translation Latency of the ACD>> >|59
+|<<tab-link-buffers,Table 8-1: Link Buffers>> >|65
+|<<tab-link-messages,Table 8-2: Link Messages>> >|65
+|<<tab-link-acks,Table 8-3: One-Beat Acknowledgement Layouts>> >|66
+|<<tab-link-credits,Table 8-4: Link Credits>> >|67
+|<<tab-connect-req,Table 8-5: CONNECT_REQ Layout>> >|69
+|<<tab-ptw-req,Table 8-6: PTW_REQ Layout>> >|70
+|<<tab-ptw-ack,Table 8-7: PTW_ACK Layout>> >|72
+|<<tab-inv-req,Table 8-8: INV_REQ and FENCE_REQ Layout>> >|76
+|<<tab-cfg-msgs,Table 8-9: CFG_ACCESS and CFG_ACK Layouts>> >|76
+|<<tab-cfg-forward,Table 8-10: Register Offsets Forwarded to the ACD>> >|77
+|<<tab-fault-rpt,Table 8-11: FAULT_RPT Layout>> >|79
+|<<tab-interrupt-msg,Table 8-12: INTERRUPT Layout>> >|79
+|<<tab-dbg-msgs,Table 8-13: DBG Request and DBG Response Layouts>> >|80
+|<<tab-acd-c2t-states,Table 8-14: ACD C2T Sender States>> >|80
+|<<tab-atd-c2t-states,Table 8-15: ATD C2T Receiver States>> >|83
+|<<tab-atd-t2c-states,Table 8-16: ATD T2C Sender States>> >|84
+|<<tab-hpm-events,Table 9-1: Performance Monitor Events>> >|88
+|<<tab-debug-timing,Table 9-2: Debug Translation Time>> >|92
+|<<tab-table-walk-buffers,Table 10-1: Table Walk Buffers>> >|96
+|<<tab-cdw-states,Table 10-2: CDW States>> >|97
+|<<tab-cdw-index,Table 10-3: Device and Process Directory Levels>> >|100
+|<<tab-cdw-causes,Table 10-4: Fault Causes Raised by the CDW>> >|101
+|<<tab-ptw-states,Table 11-1: PTW States>> >|103
+|<<tab-ptw-causes,Table 11-2: Fault Causes Raised by the PTW>> >|109
+|<<tab-walk-latency,Table 11-3: Latency of Walks That Read Memory>> >|109
+|<<tab-atd-cache-rams,Table 12-1: RAMs of the ATD Caches>> >|111
+|<<tab-atd-ecc,Table 12-2: ECC Check Widths of the ATD Caches>> >|112
+|<<tab-dtc-entries,Table 12-3: DDTC and PDTC Data>> >|113
+|<<tab-ptc-entries,Table 12-4: S1PTC and S2PTC Tag and Data>> >|113
+|<<tab-ptc-latency,Table 12-5: ACD Miss Latency Served from the S1PTC>> >|115
+|<<tab-si-buffers,Table 13-1: Software Interface Buffers>> >|119
+|<<tab-apb-latency,Table 13-2: APB Access Length>> >|119
+|<<tab-registers,Table 13-3: Register Page>> >|120
+|<<tab-acd-registers,Table 13-4: ACD Registers>> >|122
+|<<tab-cq-states,Table 13-5: CQ Engine States>> >|124
+|<<tab-cq-checks,Table 13-6: Commands and Command Checks>> >|125
+|<<tab-fq-states,Table 13-7: FQ Engine States>> >|128
+|<<tab-pq-states,Table 13-8: PQ Engine States>> >|129
+|<<tab-acd-inval-rules,Table 14-1: Entries Hit by an Invalidation in the ACD TLBs>> >|133
+|<<tab-msi-states,Table 15-1: MSI Engine States>> >|142
+|<<tab-msi-writes,Table 15-2: MSI Engine Writes>> >|142
+|<<tab-ats-codes,Table 16-1: DTI-ATS Messages>> >|148
+|<<tab-ats-r2t-states,Table 16-2: Receiver States>> >|148
+|<<tab-ats-fifos,Table 16-3: ATS Link Outbound FIFOs>> >|149
+|<<tab-ats-t2r-states,Table 16-4: Sender States>> >|149
+|<<tab-port-requesters,Table 17-1: Table-Walk Port Requesters>> >|152
+|<<tab-arb-cycles,Table 17-2: Grants of the 4-Input AW Arbiter>> >|153
+|<<tab-port-buffers,Table 17-3: Table-Walk Port Arbiter Storage>> >|153
+|<<tab-port-attributes,Table 17-4: Table-Walk Port Request Attributes>> >|154
+|<<tab-apb-pages,Table 18-1: APB Pages>> >|157
+|===

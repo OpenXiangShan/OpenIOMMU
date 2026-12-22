@@ -1,0 +1,29 @@
+# Publishes the rendered micro-architecture specification (docs/uarch/build) to the gh-pages branch.
+# One-time setup by a repository admin: Settings > Pages > Build and deployment > Source:
+# "Deploy from a branch", Branch: gh-pages, folder: / (root).
+name: uarch-pages
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'docs/uarch/build/**'
+      - '.github/workflows/uarch-pages.yml'
+  workflow_dispatch:
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble site
+        run: |
+          mkdir -p site
+          cp docs/uarch/build/OpenIOMMU-uArch-Specification.html site/index.html
+          cp docs/uarch/build/OpenIOMMU-uArch-Specification.pdf site/
+          touch site/.nojekyll
+      - uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          force_orphan: true

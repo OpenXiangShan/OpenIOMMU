@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="577.1" height="328.1" viewBox="-26.4 -2.5 577.1 328.1">
+<rect data-bg="1" x="-26.4" y="-2.5" width="577.1" height="328.1" fill="#ffffff"/>
+<circle cx="70.0" cy="160.0" r="36.8" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="70.0" y="163.4" font-family="Carlito" font-size="9.751434034416826" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">IDLE</text>
+<circle cx="215.0" cy="50.0" r="36.8" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="215.0" y="53.4" font-family="Carlito" font-size="9.751434034416826" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">WAIT_RDY</text>
+<circle cx="380.0" cy="50.0" r="36.8" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="380.0" y="53.4" font-family="Carlito" font-size="9.751434034416826" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">WAIT_ACK</text>
+<circle cx="500.0" cy="160.0" r="36.8" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="500.0" y="163.4" font-family="Carlito" font-size="9.751434034416826" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">ACK</text>
+<circle cx="285.0" cy="275.0" r="36.8" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="285.0" y="278.4" font-family="Carlito" font-size="9.751434034416826" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">WAIT_FENCE</text>
+<path d="M9.2,160.0 L30.2,160.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="33.2,160.0 27.2,157.4 27.2,162.6" fill="#000000"/>
+<text x="6.2" y="163.2" font-family="Carlito" font-size="9.177820267686425" font-weight="normal" font-style="normal" fill="#000" text-anchor="end">reset</text>
+<path d="M78.3,124.2 Q93.5,59.0 171.3,53.2" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="178.3,52.7 171.5,56.0 171.1,50.4" fill="#000000"/>
+<text x="100.8" y="59.6" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-35.6 100.8 59.6)">INV_REQ written</text>
+<text x="106.8" y="67.9" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-35.6 106.8 67.9)">into the entry</text>
+<path d="M248.7,35.1 Q296.5,14.0 339.8,32.7" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="346.2,35.4 338.7,35.2 340.9,30.1" fill="#000000"/>
+<text x="297.0" y="17.5" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.2 297.0 17.5)">granted to the Main TLB</text>
+<path d="M416.7,52.8 Q496.0,59.0 498.3,116.2" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="498.5,123.2 495.5,116.3 501.1,116.1" fill="#000000"/>
+<text x="488.1" y="60.4" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(40.7 488.1 60.4)">TLBs done</text>
+<text x="481.5" y="68.1" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(40.7 481.5 68.1)">(acknowledged)</text>
+<path d="M84.5,193.8 Q122.5,282.5 241.2,277.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="248.2,276.7 241.4,279.8 241.1,274.2" fill="#000000"/>
+<text x="138.6" y="270.5" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(26.8 138.6 270.5)">FENCE_REQ written</text>
+<text x="134.0" y="279.5" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(26.8 134.0 279.5)">into the entry</text>
+<path d="M321.8,276.7 Q447.5,282.5 482.7,200.3" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="485.5,193.8 485.3,201.4 480.2,199.2" fill="#000000"/>
+<text x="431.4" y="270.5" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-26.8 431.4 270.5)">older commands and recorded</text>
+<text x="436.0" y="279.5" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-26.8 436.0 279.5)">bus transactions done</text>
+<path d="M463.3,162.7 Q285.0,176.0 113.7,163.3" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="106.7,162.7 113.9,160.5 113.5,166.0" fill="#000000"/>
+<text x="285.0" y="182.4" font-family="Carlito" font-size="8.604206500956023" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 285.0 182.4)">INV_ACK or FENCE_ACK accepted</text>
+<rect x="-25.4" y="-1.5" width="575.1" height="326.1" fill="none" stroke="#002060" stroke-width="1"/>
+</svg>

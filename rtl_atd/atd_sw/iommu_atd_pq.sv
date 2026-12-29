@@ -42,6 +42,7 @@ module iommu_atd_pq #(
     output  [7:0]                   pq_awlen_o,
     output                          pq_wvalid_o,
     input                           pq_wready_i,
+    output  [3:0]                   pq_wid_o,
     output                          pq_wlast_o,
     output  [31:0]                  pq_wstrb_o,
     output  [255:0]                 pq_wdata_o,
@@ -57,12 +58,14 @@ module iommu_atd_pq #(
 
     // FSM states
     enum logic [2:0] {
-    IDLE    ,
-    AW_REQ  ,
-    W_DATA  ,
-    B_RESP  ,
-    ERROR
-    } pq_cs,pq_ns;
+    PQ_CTRL_IDLE,
+    PQ_CTRL_ON,
+    PQ_AW_REQ,
+    PQ_W_DATA,
+    PQ_B_RESP,
+    PQ_CTRL_ERROR_HOLD,
+    PQ_CTRL_RFIFO_RESET
+    } pq_ctrl_cs,pq_ctrl_ns;
 
     localparam logic [31:0]     RO_REG_FQT  = 32'd0;
     //----------------------------
@@ -99,7 +102,6 @@ module iommu_atd_pq #(
     // To mask the input tail index according to the size of the CQ
     logic [31:0]            masked_tail;
     logic [31:0]            masked_head;
-//    assign          masked_tail = pq_tail_i & ~({32{1'b1}} << (iommu_pqb_size_i+1));
 
     pq_entry_t              pq_entry_q;
 
@@ -107,6 +109,25 @@ module iommu_atd_pq #(
     logic                   pq_rfifo_ren;
     logic [127:0]           pq_rfifo_dout;
 
+    logic                   pq_accept_en;
+    logic [1:0]             pq_rfifo_flush_cnt;
+    logic                   pq_rfifo_rstn_pre;
+    logic                   pq_rfifo_rstn;
+
+    logic                   pq_mf_clr_d;
+    logic                   pq_of_clr_d;
+    logic                   iommu_pip_clr;
+    logic [43:0]            iommu_pqb_ppn;
+    logic [4:0]             iommu_pqb_size;
+
+
+////////**********************************************************************************************************///////
+////////pq sync fifo and AXI interface
+////////**********************************************************************************************************/////// 
+assign pq_accept_en = pq_en && (((pq_ctrl_cs == PQ_CTRL_ON) && !(!pq_rfifo_empty && (masked_tail == masked_head))) ||
+                                 (pq_ctrl_cs == PQ_AW_REQ) ||
+                                 (pq_ctrl_cs == PQ_W_DATA) ||
+                                ((pq_ctrl_cs == PQ_B_RESP) && !(pq_bvalid_i && (pq_bresp_i != RESP_OKAY))));
 
 atd_sync_fifo
     #(
@@ -117,8 +138,8 @@ atd_sync_fifo
     )
 u0_pq_rfifo(
            .clk       (iommu_clk),
-           .rstn      (iommu_rstn),
-           .wen       (pq_pri_wen_i && pq_en),
+           .rstn      (pq_rfifo_rstn),
+           .wen       (pq_pri_wen_i && !pq_pri_full_o && pq_accept_en),
            .ren       (pq_rfifo_ren ),
            .din       (pq_pri_wdata_i),
            .dout      (pq_rfifo_dout),
@@ -131,33 +152,39 @@ u0_pq_rfifo(
 // AXI parameters
 // AW
 assign pq_awid_o = 4'b0001;
-assign pq_awaddr_o = {pq_pptr_q[RISCV_PLEN-1:5],5'd0};
-assign pq_awlen_o  = 8'd0;         // FQ records are 32-bytes wide
+assign pq_awaddr_o = {pq_pptr_q[RISCV_PLEN-1:5],5'd0}; // Align to 32-byte AXI data bus boundary; WSTRB selects the 16-byte PQ record
+assign pq_awlen_o  = 8'd0;         // Each 16-byte PQ record is written in a single AXI beat
 
-assign pq_awvalid_o = pq_cs == AW_REQ;
+assign pq_awvalid_o = pq_ctrl_cs == PQ_AW_REQ;
 assign pq_wdata_o = pq_wdata;
 // W
 // Must be set on each transfer
 
 
-assign pq_rfifo_ren = (pq_cs == W_DATA) && pq_wready_i;
+assign pq_rfifo_ren = (pq_ctrl_cs == PQ_W_DATA) && pq_wready_i;
 
-always@(*) begin
-    if (pq_rfifo_ren)
-        pq_wdata = {128'd0,pq_rfifo_dout};
-    else
-        pq_wdata = 256'd0;
+always @(*) begin
+    case (pq_ctrl_cs)
+        PQ_W_DATA: pq_wdata = pq_pptr_q[4] ? {pq_rfifo_dout,128'd0} : {128'd0,pq_rfifo_dout}; // Select the high or low 128 bits of WDATA based on address bit 4
+        default: pq_wdata = 256'd0;
+    endcase
 end
 
-assign pq_wstrb_o = 32'h0000ffff;
+assign pq_wid_o = 4'b0001;
+assign pq_wstrb_o = pq_pptr_q[4] ? 32'hffff0000 : 32'h0000ffff;
 // Must be set in the last transfer
-assign pq_wlast_o = pq_rfifo_ren;
+assign pq_wlast_o = pq_wvalid_o;
 
 // Send data through W channel
-assign pq_wvalid_o = pq_cs == W_DATA;
+assign pq_wvalid_o = pq_ctrl_cs == PQ_W_DATA;
 
 // B
-assign pq_bready_o = ((pq_cs == B_RESP) && pq_bvalid_i);
+assign pq_bready_o = ((pq_ctrl_cs == PQ_B_RESP) && pq_bvalid_i);
+
+
+////////**********************************************************************************************************///////
+////////pq csr register input
+////////**********************************************************************************************************///////  
 
 //pq input signals register
 always@(posedge iommu_clk or negedge iommu_rstn) begin
@@ -173,10 +200,48 @@ assign pq_ie = pq_csr[1];// CQ interrupt enable bit from cqcsr, handled by SW
 assign pq_mf_clr = pq_csr[2];
 assign pq_of_clr = pq_csr[3];
 
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        pq_mf_clr_d <= 1'b0;
+    else
+        pq_mf_clr_d <= pq_mf_clr;
+end
 
-assign pq_busy = (pq_en || pq_on) && !pq_en_d;
-assign iommu_pqcsr_o = {pq_busy,pq_on,pq_of,pq_mf};
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        pq_of_clr_d <= 1'b0;
+    else
+        pq_of_clr_d <= pq_of_clr;
+end
 
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        iommu_pip_clr <= 1'b0;
+    else
+        iommu_pip_clr <= iommu_pip_clr_i;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        iommu_pqb_ppn <= 44'd0;
+    else if (pq_en && !pq_en_d)
+        iommu_pqb_ppn <= iommu_pqb_ppn_i;
+    else
+        iommu_pqb_ppn <= iommu_pqb_ppn;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        iommu_pqb_size <= 5'd0;
+    else if (pq_en && !pq_en_d)
+        iommu_pqb_size <= iommu_pqb_size_i;
+    else
+        iommu_pqb_size <= iommu_pqb_size;
+end
+
+////////**********************************************************************************************************///////
+////////fq main fsm
+////////**********************************************************************************************************///////
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         pq_en_d <= 1'b0;
@@ -186,69 +251,107 @@ end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
-        pq_on <= 1'b0;
-    else if (!pq_en && (pq_cs == IDLE))
-        pq_on <= 1'b0;
-    else if (pq_en && !pq_en_d)
-        pq_on <= 1'b1;
+        pq_ctrl_cs <= PQ_CTRL_IDLE;
     else
-        pq_on <= pq_on;
+        pq_ctrl_cs <= pq_ctrl_ns;
 end
-
-//assign  error_vector = (pq_mf_i | pq_of_i);
-assign masked_tail = pq_tail & ~({32{1'b1}} << (iommu_pqb_size_i+1));
-assign masked_head = (iommu_pqh_i - 1) & ~({32{1'b1}} << (iommu_pqb_size_i+1));
-
-always@(posedge iommu_clk or negedge iommu_rstn) begin
-    if (!iommu_rstn)
-        pq_cs <= IDLE;
-    else
-        pq_cs <= pq_ns;
-end
-
 
 always@(*) begin
-    case (pq_cs)
-        IDLE:   // CQ fetch is automatically triggered when head != tail and CQ is enabled
-            if (pq_en_d && !pq_rfifo_empty && (masked_tail == masked_head))
-                pq_ns = ERROR;
-            else if (pq_en_d && (!pq_rfifo_empty))
-                pq_ns = AW_REQ;
+    case (pq_ctrl_cs)
+        PQ_CTRL_IDLE:
+            if (pq_en && !pq_en_d)
+                pq_ctrl_ns = PQ_CTRL_RFIFO_RESET;
             else
-                pq_ns = IDLE;
-        AW_REQ:
+                pq_ctrl_ns = PQ_CTRL_IDLE;
+        PQ_CTRL_ON:
+            if (!pq_en)
+                pq_ctrl_ns = PQ_CTRL_IDLE;
+            else if (!pq_rfifo_empty && (masked_tail == masked_head))
+                pq_ctrl_ns = PQ_CTRL_ERROR_HOLD;
+            else if (!pq_rfifo_empty)
+                pq_ctrl_ns = PQ_AW_REQ;
+            else
+                pq_ctrl_ns = PQ_CTRL_ON;
+        PQ_AW_REQ:
             if (pq_awready_i)
-                pq_ns = W_DATA;
+                pq_ctrl_ns = PQ_W_DATA;
             else
-                pq_ns = AW_REQ;
-        W_DATA:
+                pq_ctrl_ns = PQ_AW_REQ;
+        PQ_W_DATA:
             if (pq_wready_i)
-                pq_ns = B_RESP;
+                pq_ctrl_ns = PQ_B_RESP;
             else
-                pq_ns = W_DATA;
-        B_RESP:
-            if (pq_bvalid_i && (pq_bresp_i != RESP_OKAY))
-                pq_ns = ERROR;
-            else if (pq_bvalid_i && (pq_bresp_i == RESP_OKAY))
-                pq_ns = IDLE;
+                pq_ctrl_ns = PQ_W_DATA;
+        PQ_B_RESP:
+            if (!pq_bvalid_i)
+                pq_ctrl_ns = PQ_B_RESP;
+            else if (!pq_en)
+                pq_ctrl_ns = PQ_CTRL_IDLE;
+            else if (pq_bresp_i != RESP_OKAY)
+                pq_ctrl_ns = PQ_CTRL_ERROR_HOLD;
             else
-                pq_ns = B_RESP;
-        ERROR:
-            if (pq_mf_clr || pq_of_clr)
-                pq_ns = IDLE;
+                pq_ctrl_ns = PQ_CTRL_ON;
+        PQ_CTRL_ERROR_HOLD:
+            if (!pq_en)
+                pq_ctrl_ns = PQ_CTRL_IDLE;
+            else if ((pq_mf && (pq_mf_clr && !pq_mf_clr_d)) || (pq_of && (pq_of_clr && !pq_of_clr_d)))
+                pq_ctrl_ns = PQ_CTRL_RFIFO_RESET;
             else
-                pq_ns = ERROR;
+                pq_ctrl_ns = PQ_CTRL_ERROR_HOLD;
+        PQ_CTRL_RFIFO_RESET:
+            if (!pq_en && (pq_rfifo_flush_cnt == 2'd3))
+                pq_ctrl_ns = PQ_CTRL_IDLE;
+            else if (pq_rfifo_flush_cnt == 2'd3)
+                pq_ctrl_ns = PQ_CTRL_ON;
+            else
+                pq_ctrl_ns = PQ_CTRL_RFIFO_RESET;
         default:
-             pq_ns = IDLE;
+            pq_ctrl_ns = PQ_CTRL_IDLE;
     endcase
 end
 
 
+////////**********************************************************************************************************///////
+////////reset rfifo keep 3 clock cycle
+////////**********************************************************************************************************///////
+
+always @(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        pq_rfifo_flush_cnt <= 2'd0;
+    else if (pq_ctrl_cs == PQ_CTRL_RFIFO_RESET)
+        pq_rfifo_flush_cnt <= pq_rfifo_flush_cnt + 1'b1;
+    else
+        pq_rfifo_flush_cnt <= 2'd0;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        pq_rfifo_rstn_pre <= 1'b0;
+    else if ((pq_ctrl_cs == PQ_CTRL_RFIFO_RESET) && (pq_rfifo_flush_cnt == 2'd0))
+        pq_rfifo_rstn_pre <= 1'b0;
+    else
+        pq_rfifo_rstn_pre <= 1'b1;
+end
+
+atd_sync2_rstn u_pq_fifo_reset_sync(
+    .clk   (iommu_clk),
+    .rst_n (pq_rfifo_rstn_pre),
+    .so    (pq_rfifo_rstn)
+);
+
+////////**********************************************************************************************************///////
+////////fq address and memory ring management
+////////**********************************************************************************************************///////
+
+//assign  error_vector = (pq_mf_i | pq_of_i);
+assign masked_tail = pq_tail & ~({32{1'b1}} << (iommu_pqb_size + 6'd1));
+assign masked_head = (iommu_pqh_i - 1) & ~({32{1'b1}} << (iommu_pqb_size + 6'd1));
+
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         pq_pptr_q <= 'd0;
-    else if ((pq_cs == IDLE) && pq_en_d && (!pq_rfifo_empty) && (masked_tail != masked_head))
-        pq_pptr_q <= ({iommu_pqb_ppn_i, 12'b0}) | ({19'd0,masked_tail, 5'b0});
+    else if (((pq_ctrl_cs == PQ_CTRL_ON) && pq_en) && (!pq_rfifo_empty) && (masked_tail != masked_head))
+        pq_pptr_q <= ({iommu_pqb_ppn, 12'b0}) | ({20'd0, masked_tail, 4'b0}); //Each "Page Request" message is 16 bytes
     else
         pq_pptr_q <= pq_pptr_q;
 end
@@ -258,48 +361,82 @@ assign iommu_pqt_o = pq_tail;
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         pq_tail <= RO_REG_FQT;
-    else if (!pq_en_d && pq_en)//rising_edge
+    else if ((pq_ctrl_cs == PQ_CTRL_IDLE) && (pq_en && !pq_en_d))//rising_edge
         pq_tail <= RO_REG_FQT;
-    else if ((pq_cs == B_RESP) && pq_bvalid_i && (pq_bresp_i != RESP_OKAY))
+    else if ((pq_ctrl_cs == PQ_B_RESP) && pq_bvalid_i && (pq_bresp_i != RESP_OKAY))
         pq_tail <= pq_tail;
-    else if ((pq_cs == B_RESP) && pq_bvalid_i)
-        pq_tail <= (pq_tail + 1'b1) & ~({32{1'b1}} << (iommu_pqb_size_i+1'b1));    // Increment pqt
+    else if ((pq_ctrl_cs == PQ_B_RESP) && pq_bvalid_i)
+        pq_tail <= (pq_tail + 1'b1) & ~({32{1'b1}} << (iommu_pqb_size + 6'd1));    // Increment pqt
     else
         pq_tail <= pq_tail;
 end
 
+
+////////**********************************************************************************************************///////
+////////fq fqcsr register output
+////////**********************************************************************************************************///////
+
+assign iommu_pqcsr_o = {pq_busy,pq_on,pq_of,pq_mf};
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
-        pq_mf <= 1'b0;
-    else if (pq_mf_clr || (pq_en && !pq_en_d))//rising_edge
-        pq_mf <= 1'b0;
-    else if ((pq_cs == B_RESP) && pq_bvalid_i && (pq_bresp_i != RESP_OKAY))
-        pq_mf <= 1'b1;
+        pq_busy <= 1'b0;
+    else if ((pq_ctrl_cs == PQ_CTRL_IDLE) && (pq_en && !pq_en_d) ||
+             (pq_ctrl_cs == PQ_CTRL_RFIFO_RESET) || 
+             ((pq_ctrl_cs == PQ_CTRL_ERROR_HOLD) && ((pq_mf && (pq_mf_clr && !pq_mf_clr_d)) || (pq_of && (pq_of_clr && !pq_of_clr_d)))) ||
+             (!pq_en && (pq_ctrl_cs != PQ_CTRL_IDLE)))
+        pq_busy <= 1'b1;
     else
-        pq_mf <= pq_mf;
+        pq_busy <= 1'b0;
 end
 
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        pq_on <= 1'b0;
+    else if (pq_en && (pq_ctrl_cs == PQ_CTRL_ON))
+        pq_on <= 1'b1;
+    else if (!pq_en && (pq_ctrl_cs == PQ_CTRL_IDLE))
+        pq_on <= 1'b0;
+    else
+        pq_on <= pq_on;
+end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         pq_of <= 1'b0;
-    else if (pq_of_clr || (pq_en && !pq_en_d))//rising_edge
+    else if ((pq_ctrl_cs == PQ_CTRL_IDLE) && (pq_en && !pq_en_d))//rising_edge
         pq_of <= 1'b0;
     // If a fault that must be reported occurs and the FQ is full, set pq_of and signal error
-    else if ((pq_cs == IDLE) && pq_en_d && !pq_rfifo_empty && (masked_tail == masked_head))
+    else if (((pq_ctrl_cs == PQ_CTRL_ON) && pq_en) && (!pq_rfifo_empty && (masked_tail == masked_head)))
         pq_of <= 1'b1;
+    else if (pq_of && (pq_of_clr && !pq_of_clr_d))//rising_edge
+        pq_of <= 1'b0;
     else
         pq_of <= pq_of;
 end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
+        pq_mf <= 1'b0;
+    else if ((pq_ctrl_cs == PQ_CTRL_IDLE) && (pq_en && !pq_en_d))//rising_edge
+        pq_mf <= 1'b0;
+    else if ((pq_ctrl_cs == PQ_B_RESP) && pq_bvalid_i && (pq_bresp_i != RESP_OKAY))
+        pq_mf <= 1'b1;
+    else if (pq_mf && (pq_mf_clr && !pq_mf_clr_d))//rising_edge
+        pq_mf <= 1'b0;
+    else
+        pq_mf <= pq_mf;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
         pq_msi_int <= 1'b0;
-    else if (iommu_pip_clr_i)
+    else if (((pq_ctrl_cs == PQ_CTRL_IDLE) && (pq_en && !pq_en_d)))
         pq_msi_int <= 1'b0;
-    else if ((pq_cs == B_RESP) && pq_bvalid_i && (pq_bresp_i == RESP_OKAY))
+    else if (pq_ie && (pq_ctrl_cs == PQ_B_RESP) && pq_bvalid_i && (pq_bresp_i == RESP_OKAY))
         pq_msi_int <= 1'b1;
+    else if ((iommu_pip_clr_i && !iommu_pip_clr) && iommu_pip_en)
+        pq_msi_int <= 1'b0;
     else
         pq_msi_int <= pq_msi_int;
 end
@@ -310,13 +447,13 @@ assign iommu_pip_en_o = iommu_pip_en;
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         iommu_pip_en <= 1'b0;
-    else if (iommu_pip_clr_i)
+    else if (iommu_pip_clr_i && !iommu_pip_clr)
         iommu_pip_en <= 1'b0;
-    else if (pq_ie && (pq_mf || pq_of || pq_msi_int))
+    else if (!((pq_ctrl_cs == PQ_CTRL_IDLE) && pq_en && !pq_en_d) &&  //Prevent old events setting PIP when enable pq_en
+             pq_ie && (pq_mf || pq_of || pq_msi_int))
         iommu_pip_en <= 1'b1;
     else
         iommu_pip_en <= iommu_pip_en;
 end
-
 
 endmodule

@@ -75,13 +75,7 @@ typedef struct packed {
     
 assign  iohpmevt = atd_hpmevt_i;
 
-always@(*) begin
-    pid_mask_bits = 20'hfffff;
-    for(int unsigned i=20; i>0; i--) begin
-        if(iohpmevt.dmask & (iohpmevt.pid_pscid[i-1]==1'b0))
-            pid_mask_bits = 20'hfffff << i;
-    end
-end
+assign pid_mask_bits = 20'hfffff;
 
 always@(*) begin
     did_mask_bits = 24'hffffff;
@@ -108,7 +102,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     else
         case ({iohpmevt.idt,iohpmevt.dv_gscv,iohpmevt.pv_pscv})
         3'b000,3'b100:
-            if ((ddt_walk_i && (iohpmevt.eventID == DDTW)) || (pdt_walk_i && cdw_pv_i && (iohpmevt.eventID == PDTW)) ||
+            if ((!iohpmevt.idt && ddt_walk_i && (iohpmevt.eventID == DDTW)) ||
+                (!iohpmevt.idt && pdt_walk_i && cdw_pv_i && (iohpmevt.eventID == PDTW)) ||
                 (ptw_s1_walk_i && (iohpmevt.eventID == S1_PTW)) || (ptw_s2_walk_i && (iohpmevt.eventID == S2_PTW)))
                 atd_hpmctr_en <= 1'b1;
             else
@@ -172,7 +167,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         atd_hpm_rvalid <= 1'b0;
     else if ((iohpmevt.eventID == DDTW) || (iohpmevt.eventID == PDTW) || (iohpmevt.eventID == S1_PTW) || (iohpmevt.eventID == S2_PTW))
         atd_hpm_rvalid <= 1'b1;
-    else
+    else if (iohpmevt.eventID != 15'd0)
         atd_hpm_rvalid <= 1'b0;
     end
 

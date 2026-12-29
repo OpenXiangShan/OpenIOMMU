@@ -273,7 +273,7 @@ endgenerate
     assign lookup_req_ready_o = (mtlb_update_req_valid_i | update_req_valid_i | inv_req_valid_i) ? 1'b0 : lookup_ack_ready;
     // when update with all entry valid, an entry will be swapout and refilled to maintlb, if maintlb updcabin is full, backpressure as ready
     assign all_entry_valid = &entry_valid_o;
-    assign entry_update_req_ready = all_entry_valid ? mtlb_refill_req_ready_i : 1'b1;
+    assign entry_update_req_ready = !mtlb_refill_req_valid_o || mtlb_refill_req_ready_i;
     assign mtlb_update_req_ready_o= entry_update_req_ready;
 
 //=== mtlb refill

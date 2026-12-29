@@ -206,7 +206,7 @@ module iommu_atd_ddtc_top #(
     assign ram_initial_done_o = ram_initial_done;
 
 //=== ftlb2mtlb cont
-    assign ftlb_lookup_ack_ready_i      = mtlb_lookup_ack_valid_o ? 1'b0 : 1'b1;
+    assign ftlb_lookup_ack_ready_i      = ~mtlb_lookup_ack_valid_demux[0];
 
     acd_mtlb_ready_mux u0_mtlb_lookup_ack_demux(
     .clk                                (clk                        ),

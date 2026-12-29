@@ -956,9 +956,9 @@ module iommu_acd_tlb_queue_entry #(
 
 //=== invalid
     assign dirty_check_fail =   (cs == S_LOOKUP) &
-                                lookup_ack_valid_i &
-                                ((lookup_ack_i.S1MODE!='d0 & ~lookup_ack_i_S1_D & wr & lookup_ack_i.SADE) |
-                                 (lookup_ack_i.S2MODE!='d0 & ~lookup_ack_i_S2_D & wr & lookup_ack_i.GADE)) &
+                                lookup_ack_valid_i & lookup_ack_i.hit &
+                                ((lookup_ack_i.S1MODE!='d0 & lookup_ack_i.S1_PERM[1] & ~lookup_ack_i_S1_D & wr & lookup_ack_i.SADE) |
+                                 (lookup_ack_i.S2MODE!='d0 & lookup_ack_i.S2_PERM[1] & ~lookup_ack_i_S2_D & wr & lookup_ack_i.GADE)) &
                                  1'b1;
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin

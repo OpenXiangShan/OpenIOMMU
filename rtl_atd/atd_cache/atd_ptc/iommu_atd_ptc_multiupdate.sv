@@ -116,11 +116,11 @@ generate
     if(CACHE_TYPE==0) begin : s2_update_pte_positioin_gen
         assign update_req_gpa_i    = update_req_va_i;
         assign update_req_gpa_ff   = update_req_va_ff;
-        assign update_pte_position = (cs==S_IDLE) ? ((update_req_lvl_i =='d4) ? {update_req_gpa_ff[50:48]} :
-                                                     (update_req_lvl_i =='d3) ? {update_req_gpa_ff[41:39]} :
-                                                     (update_req_lvl_i =='d2) ? {update_req_gpa_ff[32:30]} :
-                                                     (update_req_lvl_i =='d1) ? (csr_fctl_gxl_i==1'b1 ? {update_req_gpa_ff[24:22]} : {update_req_gpa_ff[23:21]}) :
-                                                     (update_req_lvl_i =='d0) ? {update_req_gpa_ff[14:12]} : 3'b0
+        assign update_pte_position = (cs==S_IDLE) ? ((update_req_lvl_i =='d4) ? {update_req_gpa_i[50:48]} :
+                                                     (update_req_lvl_i =='d3) ? {update_req_gpa_i[41:39]} :
+                                                     (update_req_lvl_i =='d2) ? {update_req_gpa_i[32:30]} :
+                                                     (update_req_lvl_i =='d1) ? (csr_fctl_gxl_i==1'b1 ? {update_req_gpa_i[24:22]} : {update_req_gpa_i[23:21]}) :
+                                                     (update_req_lvl_i =='d0) ? {update_req_gpa_i[14:12]} : 3'b0
                                                     ) :
                                                     ((update_req_lvl_ff=='d4) ? {update_req_gpa_ff[50:48]} :
                                                      (update_req_lvl_ff=='d3) ? {update_req_gpa_ff[41:39]} :
@@ -211,8 +211,8 @@ genvar a;
 generate
     for(a=0; a<8; a++) begin : pte_valid_check_gen
         iommu_atd_ptc_multiupdate_ptecheck U_update_pte_valid_raw(update_pte[a], update_req_lvl, update_pte_valid_raw[a]);
-        assign update_pte_valid[a] = (update_pte_is_svnapot) ? ((a==update_pte_position) ? 1'b1 : 1'b0) :
-                                                               update_pte_valid_raw[a];
+        assign update_pte_valid[a] = update_pte_valid_raw[a] &&
+                                     (!update_pte_is_svnapot || (a == update_pte_position));
     end
 endgenerate
 
@@ -532,9 +532,11 @@ module iommu_atd_ptc_multiupdate_ptecheck #(
 );
 //    generate
 //        if(CACHE_TYPE==0) begin : s1ptc_valid_check_gen
-//            //                               v!=0       a!=0        reserve=0             not_w_only/[wxr]-all-0   [ad]-all-0           [u]=0
-              assign valid_o = (lvl_i=='d0) ? (pte_i[0] & pte_i[6] & (pte_i[60:54]=='d0) & ~(pte_i[2] & ~pte_i[1])                                          ) :
-                                              (pte_i[0] &            (pte_i[60:54]=='d0) & (pte_i[3:1]==3'b000)   & (pte_i[7:6]==2'b0) & (pte_i[4]==1'b0) );
+    // A 64 KiB Svnapot leaf has PPN[3:0] = 4'b1000.
+    assign valid_o = (lvl_i == 'd0) ?
+                     (pte_i[0] && pte_i[6] && (pte_i[60:54] == '0) && !(pte_i[2] && !pte_i[1]) &&
+                      (!pte_i[63] || ((pte_i[13:10] == 4'b1000) && (pte_i[62:61] != 2'b11) && (pte_i[3] || pte_i[1])))) :
+                     (pte_i[0] && (pte_i[63:54] == '0) && (pte_i[3:1] == '0) && (pte_i[7:6] == '0) && !pte_i[4]);
 //        end
 //        else begin : s2ptc_valid_check_gen
 //            //               v!=0       a!=-0      reserve=0             not_w_only             & g

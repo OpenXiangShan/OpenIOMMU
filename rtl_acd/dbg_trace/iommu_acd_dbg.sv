@@ -46,6 +46,7 @@ module iommu_acd_dbg #(
 
     logic [3:0]         ns, cs;
     logic [63:12]       work_ppn;
+    logic               is_superpage;
 
     logic                                               tr_req_got;
     logic [3:0]                                         incnt;
@@ -189,7 +190,9 @@ module iommu_acd_dbg #(
     end
 
 //=== translate_ack
-    assign work_ppn = (dbg_translate_ack_i.trange==3'b000) ?  dbg_translate_ack_i.pa                                                : // 4K
+    assign is_superpage = !dbg_translate_ack_i.mrif && (dbg_translate_ack_i.trange != 3'b000) &&
+                          (dbg_translate_ack_i.trange != 3'b111);
+    assign work_ppn = !is_superpage ? dbg_translate_ack_i.pa :
                       (dbg_translate_ack_i.trange==3'b100) ? {dbg_translate_ack_i.pa[63:16],                               4'b0111} : // 64K
                       (dbg_translate_ack_i.trange==3'b001) ? {dbg_translate_ack_i.pa[63:21],                        9'b0_1111_1111} : // 2M
                       (dbg_translate_ack_i.trange==3'b101) ? {dbg_translate_ack_i.pa[63:22],                      10'b01_1111_1111} : // 4M
@@ -200,7 +203,7 @@ module iommu_acd_dbg #(
                             4'd0,                                               // custom
                             6'd0,                                               // reserved
                             work_ppn[55:12],                                    // PPN
-                            {dbg_translate_ack_i.trange==3'b000 ? 1'b0 : 1'b1},  // S
+                            is_superpage,                                       // S
                             dbg_translate_ack_i.pbmt,                           // PBMT
                             6'd0,                                               // reserved
                             {dbg_translate_ack_i.resp==2'b11 ? 1'b1 : 1'b0}     // fault

@@ -164,7 +164,7 @@ generate
 					bus_grant   = 3'b000;	
                 end
                 begin
-					if (bus_req[0])   
+					if (bus_req[0])
 						arb_araddr = bus_araddr[1*pDATA_W-1:0*pDATA_W];
 					else if (bus_req[1]) 
 						arb_araddr = bus_araddr[2*pDATA_W-1:1*pDATA_W];
@@ -181,7 +181,7 @@ generate
 						arb_arid= bus_arid[3*pARID_W-1:2*pARID_W];
 					else
 						arb_arid = 'b0;
-		
+
 					if (bus_req[0])
 						arb_mid = 'd0;
 					else if (bus_req[1]) 
@@ -190,7 +190,7 @@ generate
 						arb_mid=  'd2;
 					else
 						arb_mid = 'd0;
-		
+
 					if (bus_req[0])
 						bus_grant =  3'b001;
 					else if (bus_req[1])
@@ -198,7 +198,7 @@ generate
 					else if (bus_req[2]) 
 						bus_grant =  3'b100;	
 					else
-						bus_grant = 3'b000;																
+						bus_grant = 3'b000;
 				end
         end
 	end
@@ -221,7 +221,7 @@ generate
 						arb_araddr = bus_araddr[4*pDATA_W-1:3*pDATA_W];	
 					else
 						arb_araddr  = 'b0;
-		
+
 					if (bus_req[0])
 						arb_arid = bus_arid[1*pARID_W-1:0*pARID_W];
 					else if (bus_req[1]) 
@@ -232,7 +232,7 @@ generate
 						arb_arid = bus_arid[4*pARID_W-1:3*pARID_W];
 					else
 						arb_arid = 'b0;
-		
+
 					if (bus_req[0])
 						arb_mid = 'd0;
 					else if (bus_req[1]) 
@@ -243,7 +243,7 @@ generate
 						arb_mid=  'd3;
 					else
 						arb_mid = 'd0;
-		
+
 					if (bus_req[0])
 						bus_grant =  4'b0001;
 					else if (bus_req[1])
@@ -253,7 +253,7 @@ generate
 					else if (bus_req[3]) 
 						bus_grant =  4'b1000;
 					else
-						bus_grant = 4'b0000;																
+						bus_grant = 4'b0000;
 				end
         end
 	end
@@ -309,9 +309,7 @@ end
           .full     (buffer_full),
           .empty    (buffer_empty)
   );
- 
 
 
-  
 endmodule
 

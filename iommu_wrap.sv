@@ -636,7 +636,7 @@ assign iommu_pready_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_pre
                                       iommu_paddr_i[15:12]=='hf ? axi_mon_pready  : 1'b0;
 assign iommu_pslverr_o              = iommu_paddr_i[15:12]=='d0 ? iommu_inst_pslverr :
                                       iommu_paddr_i[15:12]=='d1 ? iommu_test_pslverr :
-                                      iommu_paddr_i[15:12]=='hf ? axi_mon_pslverr : 1'b0;
+                                      iommu_paddr_i[15:12]=='hf ? axi_mon_pslverr : 1'b1;
 assign iommu_test_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]=='d1);
 assign iommu_inst_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]==0);
 assign iommu_test_pslverr         = traffic_window ? traffic_pslverr : gen_pslverr;
@@ -772,12 +772,12 @@ iommu_axi4_traffic u1_iommu_axi4_traffic(
     assign src_slv_aridunq          = device_dma_or_trafficgen ? 1'd0                          : iommu_slv_aridunq;
     assign src_slv_arloop           = device_dma_or_trafficgen ? 1'd0                          : iommu_slv_arloop;
 
-    assign traffic_axi_awready      = device_dma_or_trafficgen ? src_slv_awready : 1'b1;
-    assign traffic_axi_arready      = device_dma_or_trafficgen ? src_slv_arready : 1'b1;
-    assign traffic_axi_wready       = device_dma_or_trafficgen ? src_slv_wready  : 1'b1;
-    assign iommu_slv_awready        = ~device_dma_or_trafficgen ? src_slv_awready : 1'b1;
-    assign iommu_slv_arready        = ~device_dma_or_trafficgen ? src_slv_arready : 1'b1;
-    assign iommu_slv_wready         = ~device_dma_or_trafficgen ? src_slv_wready  : 1'b1;
+    assign traffic_axi_awready      = device_dma_or_trafficgen ? src_slv_awready : 1'b0;
+    assign traffic_axi_arready      = device_dma_or_trafficgen ? src_slv_arready : 1'b0;
+    assign traffic_axi_wready       = device_dma_or_trafficgen ? src_slv_wready  : 1'b0;
+    assign iommu_slv_awready        = ~device_dma_or_trafficgen ? src_slv_awready : 1'b0;
+    assign iommu_slv_arready        = ~device_dma_or_trafficgen ? src_slv_arready : 1'b0;
+    assign iommu_slv_wready         = ~device_dma_or_trafficgen ? src_slv_wready  : 1'b0;
 
     assign traffic_axi_bid          = device_dma_or_trafficgen ? src_slv_bid[3:0]       : 'd0;
     assign traffic_axi_bresp        = device_dma_or_trafficgen ? src_slv_bresp [1 :0]   : 'd0;

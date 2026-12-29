@@ -114,7 +114,7 @@ for(top_e_id = 0; top_e_id < 1; top_e_id = top_e_id + 1) begin : top_op_0
             top_e_araddr[pDATA_W*top_e_id+:pDATA_W] <= port_araddr;
             top_e_arid[pARID_W*top_e_id+:pARID_W] <= port_arid;
         end
-    end     
+    end
 
     //control 
     always@(posedge clk or negedge rstn) begin
@@ -129,7 +129,7 @@ for(top_e_id = 0; top_e_id < 1; top_e_id = top_e_id + 1) begin : top_op_0
                 top_e_full[top_e_id] <= 1'b0;       
             end
         end
-    end     
+    end
 end
 
 for(top_e_id = 1; top_e_id < TOP_BUF_SIZE; top_e_id = top_e_id + 1) begin : top_op
@@ -139,7 +139,7 @@ for(top_e_id = 1; top_e_id < TOP_BUF_SIZE; top_e_id = top_e_id + 1) begin : top_
             top_e_araddr[pDATA_W*top_e_id+:pDATA_W] <= port_araddr;
             top_e_arid[pARID_W*top_e_id+:pARID_W] <= port_arid;
         end
-    end     
+    end
 
     //control
     always@(posedge clk or negedge rstn) begin
@@ -172,7 +172,7 @@ for(bot_e_id = 0; bot_e_id < 1; bot_e_id = bot_e_id + 1) begin : bot_op_0
             bot_e_araddr[pDATA_W*bot_e_id+:pDATA_W] <= top_e_port_araddr;
             bot_e_arid[pARID_W*bot_e_id+:pARID_W] <= top_e_port_arid;
         end
-    end     
+    end
 
     //control
     always@(posedge clk or negedge rstn) begin
@@ -187,7 +187,7 @@ for(bot_e_id = 0; bot_e_id < 1; bot_e_id = bot_e_id + 1) begin : bot_op_0
                 bot_e_full[bot_e_id] <= 1'b0;
             end
         end
-    end     
+    end
 end
 
 for(bot_e_id = 1; bot_e_id < BOT_BUF_SIZE; bot_e_id = bot_e_id + 1) begin : bot_op
@@ -197,7 +197,7 @@ for(bot_e_id = 1; bot_e_id < BOT_BUF_SIZE; bot_e_id = bot_e_id + 1) begin : bot_
             bot_e_araddr[pDATA_W*bot_e_id+:pDATA_W] <= top_e_port_araddr;
             bot_e_arid[pARID_W*bot_e_id+:pARID_W] <= top_e_port_arid;
         end
-    end     
+    end
 
     //control
     always@(posedge clk or negedge rstn) begin
@@ -212,7 +212,7 @@ for(bot_e_id = 1; bot_e_id < BOT_BUF_SIZE; bot_e_id = bot_e_id + 1) begin : bot_
                 bot_e_full[bot_e_id] <= 1'b0;
             end
         end
-    end     
+    end
 end
 
 endgenerate
@@ -231,7 +231,7 @@ if (pPORT_NUM == 2 && pRMID_W == 1) begin
 			        	1'b1:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b10;		
 			        	default:begin 
 			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b01;
-			        		
+
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
                                 	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
@@ -243,7 +243,7 @@ if (pPORT_NUM == 2 && pRMID_W == 1) begin
 		            endcase
 	            end
 	        end
-	    end     
+	    end
 	end
 	
 	for(bot_e_id = 1; bot_e_id < BOT_BUF_SIZE; bot_e_id = bot_e_id + 1) begin : bot_op_rmid
@@ -254,11 +254,11 @@ if (pPORT_NUM == 2 && pRMID_W == 1) begin
 	        end else begin 
 	            if(!bot_e_take[bot_e_id] && (&bot_e_take[bot_e_id-1:0]) && load && BOT_BUF_VALID[bot_e_id]) begin
 			        case(top_e_port_rmid)
-			        	1'b0:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b01;		
-			        	1'b1:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b10;		
+			        	1'b0:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b01;
+			        	1'b1:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b10;
 			        	default:begin 
 			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b01;
-			        		
+
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
                                 	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
@@ -270,9 +270,9 @@ if (pPORT_NUM == 2 && pRMID_W == 1) begin
 			        endcase
 	            end
 	        end
-	    end     
+	    end
 	end
-	
+
 end else if (pPORT_NUM == 3 && pRMID_W == 2) begin
 	for(bot_e_id = 0; bot_e_id < 1; bot_e_id = bot_e_id + 1) begin : bot_op_rmid_0
 	    //control
@@ -287,7 +287,7 @@ end else if (pPORT_NUM == 3 && pRMID_W == 2) begin
 			        	2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b100;		
 			        	default:begin 
 			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b001;
-			        		
+
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
                                 	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
@@ -299,9 +299,9 @@ end else if (pPORT_NUM == 3 && pRMID_W == 2) begin
 			        endcase
 	            end
 	        end
-	    end     
+	    end
 	end
-	
+
 	for(bot_e_id = 1; bot_e_id < BOT_BUF_SIZE; bot_e_id = bot_e_id + 1) begin : bot_op_rmid
 	    //control
 	    always@(posedge clk or negedge rstn) begin
@@ -310,12 +310,12 @@ end else if (pPORT_NUM == 3 && pRMID_W == 2) begin
 	        end else begin 
 	            if(!bot_e_take[bot_e_id] && (&bot_e_take[bot_e_id-1:0]) && load && BOT_BUF_VALID[bot_e_id]) begin
 			        case(top_e_port_rmid)
-			        	2'b00:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b001;		
-			        	2'b01:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b010;		
-			        	2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b100;		
+			        	2'b00:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b001;
+			        	2'b01:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b010;
+			        	2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b100;
 			        	default:begin 
 			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b001;
-			        		
+
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
                                 	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
@@ -327,9 +327,9 @@ end else if (pPORT_NUM == 3 && pRMID_W == 2) begin
 			        endcase
 	            end
 	        end
-	    end     
+	    end
 	end
-	
+
 end else if (pPORT_NUM == 4 && pRMID_W == 2) begin
 	for(bot_e_id = 0; bot_e_id < 1; bot_e_id = bot_e_id + 1) begin : bot_op_rmid_0
 	    //control
@@ -345,7 +345,7 @@ end else if (pPORT_NUM == 4 && pRMID_W == 2) begin
 			        	2'b11:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;		
 			        	default:begin 
 			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
-			        		
+
                             `ifdef DEGUG_INFO_ON
                             //synopsys translate_off
                             	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
@@ -357,9 +357,9 @@ end else if (pPORT_NUM == 4 && pRMID_W == 2) begin
 			        endcase
 	            end
 	        end
-	    end     
+	    end
 	end
-	
+
 	for(bot_e_id = 1; bot_e_id < BOT_BUF_SIZE; bot_e_id = bot_e_id + 1) begin : bot_op_rmid
 	    //control
 	    always@(posedge clk or negedge rstn) begin
@@ -368,13 +368,13 @@ end else if (pPORT_NUM == 4 && pRMID_W == 2) begin
 	        end else begin 
 	            if(!bot_e_take[bot_e_id] && (&bot_e_take[bot_e_id-1:0]) && load && BOT_BUF_VALID[bot_e_id]) begin
 			        case(top_e_port_rmid)
-			        	2'b00:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;		
-			        	2'b01:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0010;		
-			        	2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0100;		
-			        	2'b11:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;		
+			        	2'b00:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
+			        	2'b01:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0010;
+			        	2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0100;
+			        	2'b11:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;
 			        	default:begin 
 			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
-			        		
+
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
                                 	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
@@ -386,9 +386,9 @@ end else if (pPORT_NUM == 4 && pRMID_W == 2) begin
 			        endcase
 	            end
 	        end
-	    end     
+	    end
 	end
-	
+
 end else if(pPORT_NUM == 4 && pRMID_W == 3) begin
 	for(bot_e_id = 0; bot_e_id < 1; bot_e_id = bot_e_id + 1) begin : bot_op_rmid_0
 	    //control
@@ -398,13 +398,13 @@ end else if(pPORT_NUM == 4 && pRMID_W == 3) begin
 	        end else begin 
 	            if(!bot_e_take[bot_e_id] && load && BOT_BUF_VALID[bot_e_id]) begin
 			        case(top_e_port_rmid)
-			        	3'b000:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;		
-			        	3'b001:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0010;		
-			        	3'b010:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0100;		
-			        	3'b011:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;		
+			        	3'b000:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
+			        	3'b001:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0010;
+			        	3'b010:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0100;
+			        	3'b011:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;
 			        	default:begin 
 			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
-			        		
+
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
                                 	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
@@ -416,9 +416,9 @@ end else if(pPORT_NUM == 4 && pRMID_W == 3) begin
 			        endcase
 	            end
 	        end
-	    end     
+	    end
 	end
-	
+
 	for(bot_e_id = 1; bot_e_id < BOT_BUF_SIZE; bot_e_id = bot_e_id + 1) begin : bot_op_rmid
 	    //control
 	    always@(posedge clk or negedge rstn) begin
@@ -433,7 +433,7 @@ end else if(pPORT_NUM == 4 && pRMID_W == 3) begin
 			        	3'b011:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;		
 			        	default:begin 
 			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
-			        		
+
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
                                 	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
@@ -445,8 +445,8 @@ end else if(pPORT_NUM == 4 && pRMID_W == 3) begin
 			        endcase
 	            end
 	        end
-	    end     
-	end		
+	    end
+	end
 end
 endgenerate
 
@@ -462,139 +462,139 @@ always@(*) begin
         begin
                 if(top_take[0] && load_allowed && load && TOP_BUF_VALID[0]) begin
                         top_e_port_araddr = top_e_araddr[pDATA_W*0+:pDATA_W];
-                        top_e_port_arid = top_e_arid[pARID_W*0+:pARID_W];               
-                        top_e_port_rmid = top_e_rmid[pRMID_W*0+:pRMID_W];                       
+                        top_e_port_arid = top_e_arid[pARID_W*0+:pARID_W];
+                        top_e_port_rmid = top_e_rmid[pRMID_W*0+:pRMID_W];
                 end else if(top_take[1] && (!(|top_take[1-1:0])) && load_allowed && load && TOP_BUF_VALID[1]) begin
                         top_e_port_araddr = top_e_araddr[pDATA_W*1+:pDATA_W];
-                        top_e_port_arid = top_e_arid[pARID_W*1+:pARID_W];               
-                        top_e_port_rmid = top_e_rmid[pRMID_W*1+:pRMID_W];                       
+                        top_e_port_arid = top_e_arid[pARID_W*1+:pARID_W];
+                        top_e_port_rmid = top_e_rmid[pRMID_W*1+:pRMID_W];
                 end else if(top_take[2] && (!(|top_take[2-1:0])) && load_allowed && load && TOP_BUF_VALID[2]) begin
                         top_e_port_araddr = top_e_araddr[pDATA_W*2+:pDATA_W];
-                        top_e_port_arid = top_e_arid[pARID_W*2+:pARID_W];               
-                        top_e_port_rmid = top_e_rmid[pRMID_W*2+:pRMID_W];               
+                        top_e_port_arid = top_e_arid[pARID_W*2+:pARID_W];
+                        top_e_port_rmid = top_e_rmid[pRMID_W*2+:pRMID_W];
                 end else if(top_take[3] && (!(|top_take[3-1:0])) && load_allowed && load && TOP_BUF_VALID[3]) begin
                         top_e_port_araddr = top_e_araddr[pDATA_W*3+:pDATA_W];
-                        top_e_port_arid = top_e_arid[pARID_W*3+:pARID_W];               
-                        top_e_port_rmid = top_e_rmid[pRMID_W*3+:pRMID_W];               
+                        top_e_port_arid = top_e_arid[pARID_W*3+:pARID_W];
+                        top_e_port_rmid = top_e_rmid[pRMID_W*3+:pRMID_W];
                 end else if(top_take[4] && (!(|top_take[4-1:0])) && load_allowed && load && TOP_BUF_VALID[4]) begin
                         top_e_port_araddr = top_e_araddr[pDATA_W*4+:pDATA_W];
-                        top_e_port_arid = top_e_arid[pARID_W*4+:pARID_W];               
-                        top_e_port_rmid = top_e_rmid[pRMID_W*4+:pRMID_W];               
+                        top_e_port_arid = top_e_arid[pARID_W*4+:pARID_W];
+                        top_e_port_rmid = top_e_rmid[pRMID_W*4+:pRMID_W];
                 end else if(top_take[5] && (!(|top_take[5-1:0])) && load_allowed && load && TOP_BUF_VALID[5]) begin
                         top_e_port_araddr = top_e_araddr[pDATA_W*5+:pDATA_W];
-                        top_e_port_arid = top_e_arid[pARID_W*5+:pARID_W];               
-                        top_e_port_rmid = top_e_rmid[pRMID_W*5+:pRMID_W];                       
+                        top_e_port_arid = top_e_arid[pARID_W*5+:pARID_W];
+                        top_e_port_rmid = top_e_rmid[pRMID_W*5+:pRMID_W];
                 end else if(top_take[6] && (!(|top_take[6-1:0])) && load_allowed && load && TOP_BUF_VALID[6]) begin
                         top_e_port_araddr = top_e_araddr[pDATA_W*6+:pDATA_W];
-                        top_e_port_arid = top_e_arid[pARID_W*6+:pARID_W];               
-                        top_e_port_rmid = top_e_rmid[pRMID_W*6+:pRMID_W];               
+                        top_e_port_arid = top_e_arid[pARID_W*6+:pARID_W];
+                        top_e_port_rmid = top_e_rmid[pRMID_W*6+:pRMID_W];
                 end else if(top_take[7] && (!(|top_take[7-1:0])) && load_allowed && load && TOP_BUF_VALID[7]) begin
                         top_e_port_araddr = top_e_araddr[pDATA_W*7+:pDATA_W];
-                        top_e_port_arid = top_e_arid[pARID_W*7+:pARID_W];               
-                        top_e_port_rmid = top_e_rmid[pRMID_W*7+:pRMID_W];               
+                        top_e_port_arid = top_e_arid[pARID_W*7+:pARID_W];
+                        top_e_port_rmid = top_e_rmid[pRMID_W*7+:pRMID_W];
                 //end else if(top_take[8] && (!(|top_take[8-1:0])) && load_allowed && load && TOP_BUF_VALID[8]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*8+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*8+:pARID_W];               
-                //        top_e_port_rmid = top_e_rmid[pRMID_W*8+:pRMID_W];               
+                //        top_e_port_arid = top_e_arid[pARID_W*8+:pARID_W];
+                //        top_e_port_rmid = top_e_rmid[pRMID_W*8+:pRMID_W];
                 //end else if(top_take[9] && (!(|top_take[9-1:0])) && load_allowed && load && TOP_BUF_VALID[9]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*9+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*9+:pARID_W];               
-                //        top_e_port_rmid = top_e_rmid[pRMID_W*9+:pRMID_W];               
+                //        top_e_port_arid = top_e_arid[pARID_W*9+:pARID_W];
+                //        top_e_port_rmid = top_e_rmid[pRMID_W*9+:pRMID_W];
                 //end else if(top_take[10] && (!(|top_take[10-1:0])) && load_allowed && load && TOP_BUF_VALID[10]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*10+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*10+:pARID_W];              
-                //        top_e_port_rmid = top_e_rmid[pRMID_W*10+:pRMID_W];                      
+                //        top_e_port_arid = top_e_arid[pARID_W*10+:pARID_W];
+                //        top_e_port_rmid = top_e_rmid[pRMID_W*10+:pRMID_W];
                 //end else if(top_take[11] && (!(|top_take[11-1:0])) && load_allowed && load && TOP_BUF_VALID[11]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*11+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*11+:pARID_W];              
-                //        top_e_port_rmid = top_e_rmid[pRMID_W*11+:pRMID_W];  
+                //        top_e_port_arid = top_e_arid[pARID_W*11+:pARID_W];
+                //        top_e_port_rmid = top_e_rmid[pRMID_W*11+:pRMID_W];
                 //end else if(top_take[12] && (!(|top_take[12-1:0])) && load_allowed && load && TOP_BUF_VALID[12]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*12+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*12+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*12+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*12+:pRMID_W];
                 //end else if(top_take[13] && (!(|top_take[13-1:0])) && load_allowed && load && TOP_BUF_VALID[13]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*13+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*13+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*13+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*13+:pRMID_W];
                 //end else if(top_take[14] && (!(|top_take[14-1:0])) && load_allowed && load && TOP_BUF_VALID[14]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*14+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*14+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*14+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*14+:pRMID_W];
                 //end else if(top_take[15] && (!(|top_take[15-1:0])) && load_allowed && load && TOP_BUF_VALID[15]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*15+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*15+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*15+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*15+:pRMID_W];
                 //end else if(top_take[16] && (!(|top_take[16-1:0])) && load_allowed && load && TOP_BUF_VALID[16]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*16+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*16+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*16+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*16+:pRMID_W];
                 //end else if(top_take[17] && (!(|top_take[17-1:0])) && load_allowed && load && TOP_BUF_VALID[17]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*17+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*17+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*17+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*17+:pRMID_W];
                 //end else if(top_take[18] && (!(|top_take[18-1:0])) && load_allowed && load && TOP_BUF_VALID[18]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*18+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*18+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*18+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*18+:pRMID_W];
                 //end else if(top_take[19] && (!(|top_take[19-1:0])) && load_allowed && load && TOP_BUF_VALID[19]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*19+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*19+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*19+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*19+:pRMID_W];
                 //end else if(top_take[20] && (!(|top_take[20-1:0])) && load_allowed && load && TOP_BUF_VALID[20]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*20+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*20+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*20+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*20+:pRMID_W];
                 //end else if(top_take[21] && (!(|top_take[21-1:0])) && load_allowed && load && TOP_BUF_VALID[21]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*21+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*21+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*21+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*21+:pRMID_W];
                 //end else if(top_take[22] && (!(|top_take[22-1:0])) && load_allowed && load && TOP_BUF_VALID[22]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*22+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*22+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*22+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*22+:pRMID_W];
                 //end else if(top_take[23] && (!(|top_take[23-1:0])) && load_allowed && load && TOP_BUF_VALID[23]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*23+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*23+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*23+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*23+:pRMID_W];
                 //end else if(top_take[24] && (!(|top_take[24-1:0])) && load_allowed && load && TOP_BUF_VALID[24]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*24+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*24+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*24+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*24+:pRMID_W];
                 //end else if(top_take[25] && (!(|top_take[25-1:0])) && load_allowed && load && TOP_BUF_VALID[25]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*25+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*25+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*25+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*25+:pRMID_W];
                 //end else if(top_take[26] && (!(|top_take[26-1:0])) && load_allowed && load && TOP_BUF_VALID[26]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*26+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*26+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*26+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*26+:pRMID_W];
                 //end else if(top_take[27] && (!(|top_take[27-1:0])) && load_allowed && load && TOP_BUF_VALID[27]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*27+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*27+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*27+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*27+:pRMID_W];
                 //end else if(top_take[28] && (!(|top_take[28-1:0])) && load_allowed && load && TOP_BUF_VALID[28]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*28+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*28+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*28+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*28+:pRMID_W];
                 //end else if(top_take[29] && (!(|top_take[29-1:0])) && load_allowed && load && TOP_BUF_VALID[29]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*29+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*29+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*29+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*29+:pRMID_W];
                 //end else if(top_take[30] && (!(|top_take[30-1:0])) && load_allowed && load && TOP_BUF_VALID[30]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*30+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*30+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*30+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*30+:pRMID_W];
                 //end else if(top_take[31] && (!(|top_take[31-1:0])) && load_allowed && load && TOP_BUF_VALID[31]) begin
                 //        top_e_port_araddr = top_e_araddr[pDATA_W*31+:pDATA_W];
-                //        top_e_port_arid = top_e_arid[pARID_W*31+:pARID_W];              
+                //        top_e_port_arid = top_e_arid[pARID_W*31+:pARID_W];
                 //        top_e_port_rmid = top_e_rmid[pRMID_W*31+:pRMID_W];
                 end else begin
                         top_e_port_araddr = 0;
                         top_e_port_arid = 0;
-                        top_e_port_rmid = 0;            
+                        top_e_port_rmid = 0;
                 end
         end
-end     
+end
 //========================================
 
 
@@ -741,72 +741,72 @@ assign buffer_req = e_req[pPORT_NUM*0+:pPORT_NUM] |
                                         //| e_req[pPORT_NUM*24+:pPORT_NUM] | e_req[pPORT_NUM*25+:pPORT_NUM] | e_req[pPORT_NUM*26+:pPORT_NUM] | e_req[pPORT_NUM*27+:pPORT_NUM]
                                         //| e_req[pPORT_NUM*28+:pPORT_NUM] | e_req[pPORT_NUM*29+:pPORT_NUM] | e_req[pPORT_NUM*30+:pPORT_NUM] | e_req[pPORT_NUM*31+:pPORT_NUM];
 
-assign buffer_araddr = e_araddr_req[pPORT_NUM*pDATA_W*0+:pPORT_NUM*pDATA_W] | 
-						e_araddr_req[pPORT_NUM*pDATA_W*1+:pPORT_NUM*pDATA_W] | 
-						e_araddr_req[pPORT_NUM*pDATA_W*2+:pPORT_NUM*pDATA_W] | 
-						e_araddr_req[pPORT_NUM*pDATA_W*3+:pPORT_NUM*pDATA_W] | 
-						e_araddr_req[pPORT_NUM*pDATA_W*4+:pPORT_NUM*pDATA_W] | 
-						e_araddr_req[pPORT_NUM*pDATA_W*5+:pPORT_NUM*pDATA_W] | 
-						e_araddr_req[pPORT_NUM*pDATA_W*6+:pPORT_NUM*pDATA_W] | 
-						e_araddr_req[pPORT_NUM*pDATA_W*7+:pPORT_NUM*pDATA_W];// | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*8+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*9+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*10+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*11+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*12+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*13+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*14+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*15+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*16+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*17+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*18+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*19+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*20+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*21+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*22+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*23+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*24+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*25+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*26+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*27+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*28+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*29+:pPORT_NUM*pDATA_W] | 
-						//e_araddr_req[pPORT_NUM*pDATA_W*30+:pPORT_NUM*pDATA_W] | 
+assign buffer_araddr = e_araddr_req[pPORT_NUM*pDATA_W*0+:pPORT_NUM*pDATA_W] |
+						e_araddr_req[pPORT_NUM*pDATA_W*1+:pPORT_NUM*pDATA_W] |
+						e_araddr_req[pPORT_NUM*pDATA_W*2+:pPORT_NUM*pDATA_W] |
+						e_araddr_req[pPORT_NUM*pDATA_W*3+:pPORT_NUM*pDATA_W] |
+						e_araddr_req[pPORT_NUM*pDATA_W*4+:pPORT_NUM*pDATA_W] |
+						e_araddr_req[pPORT_NUM*pDATA_W*5+:pPORT_NUM*pDATA_W] |
+						e_araddr_req[pPORT_NUM*pDATA_W*6+:pPORT_NUM*pDATA_W] |
+						e_araddr_req[pPORT_NUM*pDATA_W*7+:pPORT_NUM*pDATA_W];// |
+						//e_araddr_req[pPORT_NUM*pDATA_W*8+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*9+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*10+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*11+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*12+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*13+:pPORT_NUM*pDATA_W] 
+						//e_araddr_req[pPORT_NUM*pDATA_W*14+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*15+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*16+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*17+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*18+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*19+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*20+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*21+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*22+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*23+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*24+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*25+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*26+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*27+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*28+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*29+:pPORT_NUM*pDATA_W] |
+						//e_araddr_req[pPORT_NUM*pDATA_W*30+:pPORT_NUM*pDATA_W] |
 						//e_araddr_req[pPORT_NUM*pDATA_W*31+:pPORT_NUM*pDATA_W];
-assign buffer_arid = e_arid_req[pPORT_NUM*pARID_W*0+:pPORT_NUM*pARID_W] | 
-						e_arid_req[pPORT_NUM*pARID_W*1+:pPORT_NUM*pARID_W] | 
-						e_arid_req[pPORT_NUM*pARID_W*2+:pPORT_NUM*pARID_W] | 
-						e_arid_req[pPORT_NUM*pARID_W*3+:pPORT_NUM*pARID_W] | 
-						e_arid_req[pPORT_NUM*pARID_W*4+:pPORT_NUM*pARID_W] | 
-						e_arid_req[pPORT_NUM*pARID_W*5+:pPORT_NUM*pARID_W] | 
-						e_arid_req[pPORT_NUM*pARID_W*6+:pPORT_NUM*pARID_W] | 
-						e_arid_req[pPORT_NUM*pARID_W*7+:pPORT_NUM*pARID_W];// | 
-						//e_arid_req[pPORT_NUM*pARID_W*8+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*9+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*10+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*11+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*12+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*13+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*14+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*15+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*16+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*17+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*18+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*19+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*20+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*21+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*22+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*23+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*24+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*25+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*26+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*27+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*28+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*29+:pPORT_NUM*pARID_W] | 
-						//e_arid_req[pPORT_NUM*pARID_W*30+:pPORT_NUM*pARID_W] | 
+assign buffer_arid = e_arid_req[pPORT_NUM*pARID_W*0+:pPORT_NUM*pARID_W] |
+						e_arid_req[pPORT_NUM*pARID_W*1+:pPORT_NUM*pARID_W] |
+						e_arid_req[pPORT_NUM*pARID_W*2+:pPORT_NUM*pARID_W] |
+						e_arid_req[pPORT_NUM*pARID_W*3+:pPORT_NUM*pARID_W] |
+						e_arid_req[pPORT_NUM*pARID_W*4+:pPORT_NUM*pARID_W] |
+						e_arid_req[pPORT_NUM*pARID_W*5+:pPORT_NUM*pARID_W] |
+						e_arid_req[pPORT_NUM*pARID_W*6+:pPORT_NUM*pARID_W] |
+						e_arid_req[pPORT_NUM*pARID_W*7+:pPORT_NUM*pARID_W];// |
+						//e_arid_req[pPORT_NUM*pARID_W*8+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*9+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*10+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*11+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*12+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*13+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*14+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*15+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*16+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*17+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*18+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*19+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*20+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*21+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*22+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*23+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*24+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*25+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*26+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*27+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*28+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*29+:pPORT_NUM*pARID_W] |
+						//e_arid_req[pPORT_NUM*pARID_W*30+:pPORT_NUM*pARID_W] |
 						//e_arid_req[pPORT_NUM*pARID_W*31+:pPORT_NUM*pARID_W];
-                                                                                                                           
-`ifdef DEGUG_INFO_ON                                         
+
+`ifdef DEGUG_INFO_ON
 //synopsys translate_off
 
 generate

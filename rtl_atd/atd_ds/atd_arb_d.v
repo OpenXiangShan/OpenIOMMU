@@ -61,7 +61,7 @@ wire [pPORT_N*pDATA_W-1:0]   bus_rdata        = buffer_rdata;
 wire [pPORT_N-1:0]           req_in           = buffer_rvalid;
 //assign                       buffer_rready     = bus_grant_d;
 assign                       buffer_rready     = bus_grant&{pPORT_N{buffer_wen}};
-wire                         grant_from_input = port_rready;                        
+wire                         grant_from_input = port_rready;
 //mask last grant result
 wire [pPORT_N-1:0]           req_mask        = ~bus_grant_d;
 
@@ -202,7 +202,7 @@ assign                       {port_rid,port_rdata} = buffer_dout;
 //arbiter main logic
 //-----------------------------------------------------------
 generate		
-    if ( pPORT_N==3 ) begin : ARB_3TO1     
+    if ( pPORT_N==3 ) begin : ARB_3TO1
         always @(*) begin
             begin
                 arb_rdata  = 'b0;
@@ -237,10 +237,9 @@ generate
 					bus_grant =  3'b100;
 				else
 					bus_grant = 3'b000;
-				
-            end                                 
-        end    
-	end		
+            end
+        end
+	end
 	else if ( pPORT_N==4 ) begin : ARB_4TO1     
         always @(*) begin
             begin
@@ -260,7 +259,7 @@ generate
 					arb_rdata = bus_rdata[4*pDATA_W-1:3*pDATA_W];
 				else
 					arb_rdata = 'b0;
-				
+
 				if (bus_req[0])
 					arb_arid = bus_arid[1*pARID_W-1:0*pARID_W];
 				else if (bus_req[1]) 
@@ -278,16 +277,13 @@ generate
 					bus_grant =  4'b0010;
 				else if (bus_req[2])
 					bus_grant =  4'b0100;
-				else if (bus_req[2])
+				else if (bus_req[3])
 					bus_grant =  4'b1000;
 				else
 					bus_grant = 4'b0000;
-				
-            end                                 
-        end    
-	end		
-		
-   
+            end
+        end
+	end
 endgenerate
 
 //--------------------------------      
@@ -361,8 +357,6 @@ always @ (posedge clk or negedge rstn) begin
           assert_err[0] <= 'b1;
           $display("%m: at time %t ERROR: high and low could not been request at the same time.",$time);
       end
-
-
    end
 end
 

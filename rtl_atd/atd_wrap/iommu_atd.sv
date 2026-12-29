@@ -272,6 +272,7 @@ module iommu_atd #(
     logic [7:0]                     fq_awlen;
     logic                           fq_wvalid;
     logic                           fq_wready;
+    logic [3:0]                     fq_wid;
     logic                           fq_wlast;
     logic [31:0]                    fq_wstrb;
     logic [255:0]                   fq_wdata;
@@ -287,6 +288,7 @@ module iommu_atd #(
     logic [7:0]                     pq_awlen;
     logic                           pq_wvalid;
     logic                           pq_wready;
+    logic [3:0]                     pq_wid;
     logic                           pq_wlast;
     logic [31:0]                    pq_wstrb;
     logic [255:0]                   pq_wdata;
@@ -305,6 +307,7 @@ module iommu_atd #(
     logic [3:0]                     msi_awcache;
     logic                           msi_wvalid;
     logic                           msi_wready;
+    logic [3:0]                     msi_wid;
     logic                           msi_wlast;
     logic [31:0]                    msi_wstrb;
     logic [255:0]                   msi_wdata;
@@ -320,6 +323,7 @@ module iommu_atd #(
     logic [7:0]                     ptw_awlen;
     logic                           ptw_wvalid;
     logic                           ptw_wready;
+    logic [3:0]                     ptw_wid;
     logic                           ptw_wlast;
     logic [31:0]                    ptw_wstrb;
     logic [255:0]                   ptw_wdata;
@@ -743,6 +747,7 @@ u2_iommu_atd_tw
     .ptw_awlen_o                    (ptw_awlen),
     .ptw_wvalid_o                   (ptw_wvalid),
     .ptw_wready_i                   (ptw_wready),
+    .ptw_wid_o                      (ptw_wid),
     .ptw_wlast_o                    (ptw_wlast),
     .ptw_wstrb_o                    (ptw_wstrb),
     .ptw_wdata_o                    (ptw_wdata),
@@ -862,6 +867,7 @@ u3_iommu_atd_sw
     .fq_awlen_o                     (fq_awlen),
     .fq_wvalid_o                    (fq_wvalid),
     .fq_wready_i                    (fq_wready),
+    .fq_wid_o                       (fq_wid),
     .fq_wlast_o                     (fq_wlast),
     .fq_wstrb_o                     (fq_wstrb),
     .fq_wdata_o                     (fq_wdata),
@@ -878,6 +884,7 @@ u3_iommu_atd_sw
     .pq_awlen_o                     (pq_awlen),
     .pq_wvalid_o                    (pq_wvalid),
     .pq_wready_i                    (pq_wready),
+    .pq_wid_o                       (pq_wid),
     .pq_wlast_o                     (pq_wlast),
     .pq_wstrb_o                     (pq_wstrb),
     .pq_wdata_o                     (pq_wdata),
@@ -897,6 +904,7 @@ u3_iommu_atd_sw
     .msi_awcache_o                  (msi_awcache),
     .msi_wvalid_o                   (msi_wvalid),
     .msi_wready_i                   (msi_wready),
+    .msi_wid_o                      (msi_wid),
     .msi_wlast_o                    (msi_wlast),
     .msi_wstrb_o                    (msi_wstrb),
     .msi_wdata_o                    (msi_wdata),
@@ -969,6 +977,7 @@ iommu_atd_ds u4_iommu_atd_ds
     .fq_awlen                       (fq_awlen),
     .fq_wvalid                      (fq_wvalid),
     .fq_wready                      (fq_wready),
+    .fq_wid                         (fq_wid),
     .fq_wlast                       (fq_wlast),
     .fq_wstrb                       (fq_wstrb),
     .fq_wdata                       (fq_wdata),
@@ -984,6 +993,7 @@ iommu_atd_ds u4_iommu_atd_ds
     .pq_awlen                       (pq_awlen),
     .pq_wvalid                      (pq_wvalid),
     .pq_wready                      (pq_wready),
+    .pq_wid                         (pq_wid),
     .pq_wlast                       (pq_wlast),
     .pq_wstrb                       (pq_wstrb),
     .pq_wdata                       (pq_wdata),
@@ -1002,6 +1012,7 @@ iommu_atd_ds u4_iommu_atd_ds
     .msi_awcache                    (msi_awcache),
     .msi_wvalid                     (msi_wvalid),
     .msi_wready                     (msi_wready),
+    .msi_wid                        (msi_wid),
     .msi_wlast                      (msi_wlast),
     .msi_wstrb                      (msi_wstrb),
     .msi_wdata                      (msi_wdata),
@@ -1017,6 +1028,7 @@ iommu_atd_ds u4_iommu_atd_ds
     .ptw_awlen                      (ptw_awlen),
     .ptw_wvalid                     (ptw_wvalid),
     .ptw_wready                     (ptw_wready),
+    .ptw_wid                        (ptw_wid),
     .ptw_wlast                      (ptw_wlast),
     .ptw_wstrb                      (ptw_wstrb),
     .ptw_wdata                      (ptw_wdata),

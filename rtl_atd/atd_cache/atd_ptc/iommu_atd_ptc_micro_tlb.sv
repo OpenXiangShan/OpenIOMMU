@@ -275,7 +275,7 @@ endgenerate
     assign lookup_req_ready_o = (mtlb_update_req_valid_i | update_req_valid_i | inv_req_valid_i) ? 1'b0 : lookup_ack_ready;
     // when update with all entry valid, an entry will be swapout and refilled to maintlb, if maintlb updcabin is full, backpressure as ready
     assign all_entry_valid = &entry_valid_o;
-    assign entry_update_req_ready = all_entry_valid ? mtlb_refill_req_ready_i : 1'b1;
+    assign entry_update_req_ready = !mtlb_refill_req_valid_o || mtlb_refill_req_ready_i;
     assign mtlb_update_req_ready_o= entry_update_req_ready;
 
 //=== mtlb refill
@@ -309,7 +309,7 @@ endgenerate
 
 generate
     if(CACHE_TYPE==0) begin : s2ptc_mtlb_refill_req_o_con
-        assign mtlb_refill_req_o.idx                = {3'b000, 1'b1, TLB_QIDX_WIDTH'(0)};
+        assign mtlb_refill_req_o.idx                = {3'b000, 1'b1, {(TLB_QIDX_WIDTH-3){1'b0}}};
         assign mtlb_refill_req_o.lvl                = mtlb_refill_content_or_t.lvl;
         assign mtlb_refill_req_o.prefetched         = 1'b0;
         assign mtlb_refill_req_o.addr               = mtlb_refill_tag_or_t.addr;
@@ -323,7 +323,7 @@ generate
         assign mtlb_refill_req_o.V                  = mtlb_refill_content_or_t.V;
     end
     else begin : s1ptc_mtlb_refill_req_o_con
-        assign mtlb_refill_req_o.idx                = {3'b000, 1'b1, TLB_QIDX_WIDTH'(0)};
+        assign mtlb_refill_req_o.idx                = {3'b000, 1'b1, {(TLB_QIDX_WIDTH-3){1'b0}}};
         assign mtlb_refill_req_o.lvl                = mtlb_refill_content_or_t.lvl;
         assign mtlb_refill_req_o.prefetched         = 1'b0;
         assign mtlb_refill_req_o.addr               = mtlb_refill_tag_or_t.addr;

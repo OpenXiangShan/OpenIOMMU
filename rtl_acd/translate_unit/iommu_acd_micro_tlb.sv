@@ -213,7 +213,7 @@ endgenerate
         end
     end
 
-    assign mtlb_refill_req_o.idx                = {1'b0, TLB_QIDX_WIDTH'(0)};
+    assign mtlb_refill_req_o.idx                = {1'b1, TLB_QIDX_WIDTH'(0)};
     assign mtlb_refill_req_o.is_translated      = mtlb_refill_tag_or_t.is_translated;
     assign mtlb_refill_req_o.process_id_valid   = mtlb_refill_tag_or_t.process_id_valid;
     assign mtlb_refill_req_o.PBMT               = mtlb_refill_content_or_t.PBMT     ;

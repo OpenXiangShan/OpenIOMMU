@@ -198,7 +198,7 @@ module iommu_acd_bus_handler_slv_err  #(
                 slv_rvalid_o        <= 1'b0;
                 slv_rpayld_o.rlast  <= 1'b0;
             end
-            else if((rns == RS_RESP) & (arlen == 'd1)) begin
+            else if((rcs == RS_RESP) & slv_rvalid_o & slv_rready_i & (arlen == 'd1)) begin
                 slv_rpayld_o.rlast  <= 1'b1;
             end
 

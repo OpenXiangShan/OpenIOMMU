@@ -189,7 +189,7 @@ assign pslverr_o='d0;
 
 // addr: 'h0
 // [0]      :   dostart, 1: enable axi-info-store, 0:disable axi-info-store
-// [5:1]    :   mode
+// [31:27]    :   mode
 //              0: just follow dostart
 //              1: slv_aw_cnt = mode_value
 //              2: slv_ar_cnt = mode_value
@@ -1083,7 +1083,7 @@ always@(posedge clk or negedge rstn) begin
     else begin
         if(psel_i & ~pwrite_i) begin
             case(paddr_i[7:0])
-            'h0: cfg_prdata <= {26'd0, mode, dostart};
+            'h0: cfg_prdata <= {mode, 26'd0, dostart};
             'h4: cfg_prdata <= {mode_value};
             'h8: cfg_prdata <= {16'd0, rd_sel, rd_shifth, rd_shiftv};
             'hc: cfg_prdata <= {mode_value1};

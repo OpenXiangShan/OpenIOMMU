@@ -127,9 +127,9 @@ module iommu_paf_tag_hit #(
     assign s1_sv57                  = ptw_ack_i.SXL      ? 1'b0              : ptw_ack_i.S1MODE=='d10;
     assign s2_bare                  = ptw_ack_i.S2MODE=='d0;
     assign s2_sv32x4                = csr_fctl_gxl_i ? ptw_ack_i.S2MODE=='d8 : 1'b0;
-    assign s2_sv39x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d0;
-    assign s2_sv48x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d0;
-    assign s2_sv57x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d0;
+    assign s2_sv39x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d8;
+    assign s2_sv48x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d9;
+    assign s2_sv57x4                = csr_fctl_gxl_i ? 1'b0              : ptw_ack_i.S2MODE=='d10;
 //=== size
     assign s1_2m                    = ptw_ack_i.S1SIZE == 'b01;
     assign s2_2m                    = ptw_ack_i.S2SIZE == 'b01;
@@ -232,7 +232,12 @@ module iommu_paf_tag_hit #(
             inv_vpn4_hit = ((s2_sv32x4 | s2_sv39x4 | s2_sv48x4)                     | (inv_vpn4_sv57x4 == inv_tag_gpa[58:48]));
         end
         else if(vma_i & ~s1_bare) begin
-            inv_vpn0_hit = ((s1_sv32   & (inv_vpn0_sv32   == hit_tag_va[21:12]))    | (inv_vpn0_sv39 == hit_tag_va[20:12]));
+            if (ptw_ack_i.N)
+                inv_vpn0_hit = s1_sv32 ? (inv_vpn0_sv32[21:16] == hit_tag_va[21:16]) :
+                                         (inv_vpn0_sv39[20:16] == hit_tag_va[20:16]);
+            else
+                inv_vpn0_hit = s1_sv32 ? (inv_vpn0_sv32 == hit_tag_va[21:12]) :
+                                         (inv_vpn0_sv39 == hit_tag_va[20:12]);
             inv_vpn1_hit = ((s1_sv32   & (inv_vpn1_sv32   == hit_tag_va[31:22]))    | (inv_vpn1_sv39 == hit_tag_va[29:21]));
             inv_vpn2_hit = ( s1_sv32                                                | (inv_vpn2_sv39 == hit_tag_va[38:30]));
             inv_vpn3_hit = ((s1_sv32   | s1_sv39)                                   | (inv_vpn3_sv48 == hit_tag_va[47:39]));
@@ -242,7 +247,7 @@ module iommu_paf_tag_hit #(
     assign addr_inv_hit = (inv_vpn0_hit & inv_vpn1_hit & inv_vpn2_hit & inv_vpn3_hit & inv_vpn4_hit);
     assign inv_hit      = inv_req_valid_i & (
                               (vma_i       & gscid_inv_hit     & pscid_inv_hit & (~inv_av_i | addr_inv_hit) )   // when AV==1, only invalid entries contains first-stage leaf PTE, but there's only leaf PTE in ACD
-                            | (gvma_i      & gscid_inv_hit                     & (~inv_av_i | addr_inv_hit) )   // when AV==1, only invlaid leaf second PTE, but there's only leaf PTE in ACD
+                            | (gvma_i      & gscid_inv_hit                     & (~inv_gv_i | ~inv_av_i | addr_inv_hit) )   // when AV==1, only invlaid leaf second PTE, but there's only leaf PTE in ACD
                             | (inval_ddt_i & (~inv_dv_i | device_id_inv_hit)                                )   // if DV==0, invalid all DDT and PDT for all devices; if DV==1, invalid leaf level DDT identified by DID, but there's only leaf DDT in ACD
                             | (inval_pdt_i & device_id_inv_hit & process_id_inv_hit                         )
                           );  // if INVALD_PDT, invalid leaf PDT for the specified  PID & DID, but there's only leaf PDT in ACD

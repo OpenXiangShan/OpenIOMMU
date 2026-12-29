@@ -19,8 +19,10 @@ module iommu_atd_t2r
     input                           iommu_rstn,
 
     //DTI_ATS_CONDIS_REQ
-    input                           atd_t2r_connected_i,
+    input                           atd_t2r_connecting_i,
+    output                          atd_t2r_link_up_o,
     input   [7:0]                   atd_t2r_tok_trans_req_i,
+    input   [4:0]                   atd_t2r_tok_inv_gnt_i,
 
     //DTI_ATS_TRANS_RESP
     //ats_ptw_result:ptw -> pcie-rc
@@ -47,9 +49,10 @@ module iommu_atd_t2r
     input                           ats_sync_req_i,
     //pulse signal,calc timeout//from r2t
     input                           ats_sync_ack_i,
+    output                          ats_sync_done_o,
 
     //DTI_ATS_PAGE_RESP
-    //ats_pq_result:pq -> pcie-rc
+    //ats_pri_fault_result:cdw -> pcie-rc
     input                           pri_resp_wen_i,
     input   [79:0]                  pri_resp_wdata_i,
     output                          pri_resp_full_o,
@@ -72,7 +75,7 @@ module iommu_atd_t2r
     localparam  logic   [3:0]   DTI_ATSv1   = 4'b0000;
     localparam  logic   [3:0]   DTI_ATSv2   = 4'b0001;
     localparam  logic   [3:0]   DTI_ATSv3   = 4'b0010;
-    localparam  logic   [3:0]   DTI_ATSv1_OAS   = 4'b0000;//4GB
+    localparam  logic   [3:0]   DTI_ATSv1_OAS   = 4'b0010;//1TB
 
     localparam  logic   [3:0]   CONDIS_ACK  = 4'b0000;
     localparam  logic   [3:0]   TRANS_FAULT = 4'b0001;
@@ -82,20 +85,25 @@ module iommu_atd_t2r
     localparam  logic   [3:0]   PAGE_ACK    = 4'b1000;
     localparam  logic   [3:0]   PAGE_RESP   = 4'b1001;
 
+    localparam  logic   [7:0]   MAX_TRANS_TOK_ENC = 8'd15;
 
    // FSM states
     enum logic [3:0] {
-    IDLE        ,
+    IDLE,
+    T2R_CONDIS_ACK,
+    T2R_CONNECTED,
     T2R_INV_RD,
     T2R_FAULT_RD,
     T2R_ATS_RD,
+    T2R_PRI_PRGR_RD,
     T2R_PRI_RD,
     T2R_INV_LAST,
-    T2R_FAULT_LAST,
-    T2R_ATS_LAST ,
+    T2R_ATS_LAST,
+    T2R_PRI_PRGR_LAST,
     T2R_PRI_LAST,
     T2R_SYNC_LAST,
-    T2R_PG_ACK_LAST
+    T2R_PG_ACK_LAST,
+    T2R_DISCON_ACK
     } t2r_cs,t2r_ns;
 
 
@@ -108,34 +116,62 @@ module iommu_atd_t2r
     logic                       ats_inv_ren;
     logic   [127:0]             ats_inv_dout;
 
+    logic                       pri_prgr_pv;
+    logic   [19:0]              pri_prgr_pid;
+    logic   [23:0]              pri_prgr_did;
+    logic   [8:0]               pri_prgr_prg_index;
+    logic   [1:0]               pri_prgr_resp;
+
+    logic                       pri_prgr_full;
+    logic                       pri_prgr_empty;
+    logic                       pri_prgr_wen;
+    logic   [79:0]              pri_prgr_wdata;
+    logic                       pri_prgr_ren;
+    logic   [79:0]              pri_prgr_dout;
+    logic   [15:0]              pri_prgr_rdata;
+
     logic                       pri_resp_full;
     logic                       pri_resp_empty;
-    logic                       pri_resp_wen;
-    logic   [79:0]              pri_resp_wdata;
     logic                       pri_resp_ren;
     logic   [79:0]              pri_resp_dout;
-
-    logic                       resp_pv;
-    logic   [19:0]              resp_pid;
-    logic   [23:0]              resp_did;
-    logic   [8:0]               resp_prg_index;
+    logic   [15:0]              pri_resp_rdata;
 
     logic                       ats_resp_empty;
     logic                       ats_resp_ren;
     logic   [113:0]             ats_resp_dout;
+    logic   [95:0]              ats_resp_rdata;
+
+    logic                       ats_inv_pv;
+    logic                       ats_inv_dsv;
+    logic                       ats_inv_g;
+    logic   [19:0]              ats_inv_pid;
+    logic   [15:0]              ats_inv_rid;
+    logic   [7:0]               ats_inv_dseg;
+    logic   [51:0]              ats_inv_addr;
+    logic   [5:0]               ats_inv_range;
+    logic   [7:0]               ats_inv_operation;
+    logic   [19:0]              ats_inv_ssid;
+    logic   [23:0]              ats_inv_sid;
+//    logic   [127:0]             ats_inv_data;
+
     logic                       ats_inv_wen;
     logic   [127:0]             ats_inv_wdata;
-    logic   [127:0]             ats_inv_rdata;
-//  logic   [255:0]             ats_resp_rdata;
+    logic   [63:0]              ats_inv_rdata;
 
-    logic                       t2r_inv_end;
+    logic                       atd_t2r_link_up;
     logic                       t2r_ats_end;
-    logic                       atd_t2r_connected;
+    logic   [7:0]               atd_t2r_tkeep;
     logic                       atd_t2r_tvalid;
     logic                       atd_t2r_tlast;
     logic   [63:0]              atd_t2r_tdata;
-    logic   [7:0]               inv_req_idx;
+    logic   [7:0]               tok_trans_gnt;
+    logic                       inv_req_en;
+    logic                       inv_ack_en;
+    logic   [4:0]               inv_outstanding_cnt;
+    logic                       inv_token_available;
+    logic                       ats_sync_done;
     logic                       ats_sync_req_valid;
+    logic                       ats_sync_pending;
     logic                       ats_page_ack_valid;
 
 ////////************************************************************************///////
@@ -162,8 +198,8 @@ u0_t2r_ats_resp_wfifo(
 atd_sync_fifo
     #(
     .FIFO_WID       (16),
-    .FIFO_DEPTH_WID (3),
-    .FIFO_DEPTH     (8),
+    .FIFO_DEPTH_WID (4),
+    .FIFO_DEPTH     (16),
     .REG_OUT        (0)
     )
 u1_t2r_ats_fault_wfifo(
@@ -180,21 +216,34 @@ u1_t2r_ats_fault_wfifo(
 ////////************************************************************************///////
 //ats invalid signals to acd
 ////////************************************************************************///////
-always@(posedge iommu_clk or negedge iommu_rstn) begin
+assign ats_inv_wen = ats_inv_wen_i && (ats_inv_wdata_i[9:7] == 3'd0) && (ats_inv_wdata_i[6:0] == 7'd4);
+
+assign ats_inv_pv = ats_inv_wdata_i[32];
+assign ats_inv_dsv = ats_inv_wdata_i[33];
+assign ats_inv_g = ats_inv_wdata_i[64];
+assign ats_inv_pid = ats_inv_wdata_i[31:12];
+assign ats_inv_rid  = ats_inv_wdata_i[55:40];
+assign ats_inv_dseg = ats_inv_wdata_i[63:56];
+assign ats_inv_addr = ats_inv_wdata_i[127:76];
+// PCIe S=1: number of trailing one bits in VA[63:12] plus one.
+// Low VA bits covered by RANGE are ignored by DTI. Saturate at all addresses.
+always@(*) begin
     if (!iommu_rstn)
-        ats_inv_wen <= 1'b0;
-    else if (ats_inv_wen_i && (ats_inv_wdata_i[9:7] == 3'd0) && (ats_inv_wdata_i[6:0] == 7'd4))
-        ats_inv_wen <= 1'b1;
-    else
-        ats_inv_wen <= 1'b0;
+        ats_inv_range = 6'd0;
+    else if (!ats_inv_wdata_i[75])
+        ats_inv_range = 6'd0;
+    else begin
+        ats_inv_range = 6'd52;
+        for (int i = 50; i >= 0; i--)
+            if (!ats_inv_addr[i])
+                ats_inv_range = 6'(i + 1);
+    end
 end
 
-always@(posedge iommu_clk or negedge iommu_rstn) begin
-    if (!iommu_rstn)
-        ats_inv_wdata <= 128'd0;
-    else
-        ats_inv_wdata <= ats_inv_wdata_i;
-end
+assign ats_inv_operation = !ats_inv_pv ? 8'h31 : ats_inv_g  ? 8'h33 : 8'h39;
+assign ats_inv_ssid = (ats_inv_pv && !ats_inv_g) ? ats_inv_pid : 20'd0;
+assign ats_inv_sid = {ats_inv_dsv ? ats_inv_dseg : 8'd0, ats_inv_rid};
+assign ats_inv_wdata = {ats_inv_addr[51:0],6'd0,ats_inv_range[5:0],8'd0,ats_inv_sid,ats_inv_ssid[19:0],ats_inv_operation[7:0],INV_REQ};
 
 atd_sync_fifo
     #(
@@ -215,41 +264,32 @@ u1_t2r_ats_inv_wfifo(
    );
 
 
-assign ats_inv_full_o = ats_inv_full || pri_resp_full;
+assign ats_inv_full_o = (atd_t2r_link_up && !atd_t2r_connecting_i) ||
+                        ((ats_inv_wdata_i[9:7] == 3'd1) && pri_prgr_full) ||
+                        ((ats_inv_wdata_i[9:7] != 3'd1) && ats_inv_full);
 ////////***********************************************************************///////
 //pri_resp signals to acd
 ////////***********************************************************************///////
-//maybe two ways signal are not the same time coming
+assign pri_prgr_wen = ats_inv_wen_i && (ats_inv_wdata_i[9:7] == 3'd1) && (ats_inv_wdata_i[6:0] == 7'd4);
+assign pri_prgr_pv = ats_inv_wdata_i[32];
+assign pri_prgr_pid = pri_prgr_pv ? ats_inv_wdata_i[31:12] : 20'd0;
+assign pri_prgr_did = {ats_inv_wdata_i[33] ? ats_inv_wdata_i[63:56] : 8'd0,ats_inv_wdata_i[55:40]};
+assign pri_prgr_prg_index = ats_inv_wdata_i[104:96];
 
-always@(posedge iommu_clk or negedge iommu_rstn) begin
+always@(*) begin
     if (!iommu_rstn)
-        pri_resp_wen <= 1'b0;
-    else if (ats_inv_wen_i && (ats_inv_wdata_i[9:7] == 3'd1) && (ats_inv_wdata_i[6:0] == 7'd4))
-        pri_resp_wen <= 1'b1;
-    else if (pri_resp_wen_i)
-        pri_resp_wen <= 1'b1;
-    else
-        pri_resp_wen <= 1'b0;
+        pri_prgr_resp = 2'b00;
+    else case (ats_inv_wdata_i[111:108])
+        4'h0:    pri_prgr_resp = 2'b10;
+        4'h1:    pri_prgr_resp = 2'b01;
+        4'hf:    pri_prgr_resp = 2'b00;
+        default: pri_prgr_resp = 2'b00;
+    endcase
 end
 
+assign pri_prgr_wdata = {2'd0,pri_prgr_resp,3'd0,pri_prgr_prg_index,8'd0,pri_prgr_did,pri_prgr_pid,pri_prgr_pv,7'd0,PAGE_RESP};
 
-assign resp_pv = ats_inv_wdata_i[32];
-assign resp_pid = ats_inv_wdata_i[31:12];
-assign resp_did = ats_inv_wdata_i[63:40];
-assign resp_prg_index = ats_inv_wdata_i[104:96];
-
-always@(posedge iommu_clk or negedge iommu_rstn) begin
-    if (!iommu_rstn)
-        pri_resp_wdata <= 80'd0;
-    else if (ats_inv_wen_i && (ats_inv_wdata_i[9:7] == 3'd1) && (ats_inv_wdata_i[6:0] == 7'd4))
-        pri_resp_wdata <= {7'd0,resp_prg_index,8'd0,resp_did,resp_pid,resp_pv,7'd0,4'd9};
-    else if (pri_resp_wen_i)
-        pri_resp_wdata <= pri_resp_wdata_i;
-end
-
-assign pri_resp_full_o = pri_resp_full || ats_inv_wen_i;
-
-
+//pri resp from cq ats invalid prgr_resp
 atd_sync_fifo
     #(
     .FIFO_WID       (80),
@@ -257,14 +297,33 @@ atd_sync_fifo
     .FIFO_DEPTH     (8),
     .REG_OUT        (0)
     )
-u1_t2r_pri_resp_wfifo(
+u2_t2r_ats_prgr_wfifo(
     .clk                (iommu_clk),
     .rstn               (iommu_rstn),
-    .wen                (pri_resp_wen),
+    .wen                (pri_prgr_wen),
+    .ren                (pri_prgr_ren),
+    .din                (pri_prgr_wdata),
+    .dout               (pri_prgr_dout),
+    .full               (pri_prgr_full),
+    .empty              (pri_prgr_empty)
+   );
+
+//pri resp fault
+atd_sync_fifo
+    #(
+    .FIFO_WID       (80),
+    .FIFO_DEPTH_WID (3),
+    .FIFO_DEPTH     (8),
+    .REG_OUT        (0)
+    )
+u3_t2r_pri_resp_wfifo(
+    .clk                (iommu_clk),
+    .rstn               (iommu_rstn),
+    .wen                (pri_resp_wen_i),
     .ren                (pri_resp_ren),
-    .din                (pri_resp_wdata),
+    .din                (pri_resp_wdata_i),
     .dout               (pri_resp_dout),
-    .full               (pri_resp_full),
+    .full               (pri_resp_full_o),
     .empty              (pri_resp_empty)
    );
 
@@ -272,12 +331,19 @@ u1_t2r_pri_resp_wfifo(
 ////////***********************************************************************///////
 //
 ////////***********************************************************************///////
+// A legal disconnect completes invalidations. In IDLE there is no live ATC.
+// Do not bypass work queued before the initial connection.
+assign ats_sync_done_o = ats_sync_done;
+assign ats_sync_done = (ats_sync_pending && ats_sync_ack_i) ||
+                         ((ats_sync_pending || ats_sync_req_valid) && (t2r_cs == IDLE) &&
+                          !atd_t2r_connecting_i && ats_inv_empty && pri_prgr_empty && (inv_outstanding_cnt == 5'd0));
+
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         ats_sync_req_valid <= 1'b0;
-    else if (ats_sync_req_i)
+    else if (ats_inv_wen_i && ats_inv_wdata_i[9:0] == 10'd2)
         ats_sync_req_valid <= 1'b1;
-    else if (t2r_cs == T2R_SYNC_LAST)
+    else if (ats_sync_done || ((t2r_cs == T2R_SYNC_LAST) && atd_t2r_tready_i))
         ats_sync_req_valid <= 1'b0;
     else
         ats_sync_req_valid <= ats_sync_req_valid;
@@ -285,10 +351,22 @@ end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
+        ats_sync_pending <= 1'b0;
+    else if ((t2r_cs == T2R_SYNC_LAST) && atd_t2r_tready_i && ats_sync_req_valid)
+        ats_sync_pending <= 1'b1;
+    else if (ats_sync_done)
+        ats_sync_pending <= 1'b0;
+    else
+        ats_sync_pending <= ats_sync_pending;
+end
+
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
         ats_page_ack_valid <= 1'b0;
     else if (ats_page_ack_i)
         ats_page_ack_valid <= 1'b1;
-    else if (t2r_cs == T2R_PG_ACK_LAST)
+    else if ((t2r_cs == T2R_PG_ACK_LAST) && atd_t2r_tready_i)
         ats_page_ack_valid <= 1'b0;
     else
         ats_page_ack_valid <= ats_page_ack_valid;
@@ -297,21 +375,66 @@ end
 ////////**********************************************************************************************************///////
 //atd to acd fsm
 ////////**********************************************************************************************************///////
-assign ats_fault_ren = (t2r_cs == T2R_FAULT_RD);
-assign ats_inv_ren = (t2r_cs == T2R_INV_RD);
-assign ats_resp_ren = (t2r_cs == T2R_ATS_RD);
-assign pri_resp_ren = (t2r_cs == T2R_PRI_RD);
-
+assign ats_fault_ren = (t2r_cs == T2R_FAULT_RD) && atd_t2r_tready_i;
+// The disconnect requester guarantees ATCs disabled and invalidated (IHI 0088F 4.1.1).
+assign ats_inv_ren = ((t2r_cs == T2R_INV_RD) && atd_t2r_tready_i) ||
+                     ((t2r_cs == T2R_DISCON_ACK) && !ats_inv_empty);
+assign ats_resp_ren = (t2r_cs == T2R_ATS_RD) && atd_t2r_tready_i;
+assign pri_prgr_ren = (t2r_cs == T2R_PRI_PRGR_RD) && atd_t2r_tready_i;
+assign pri_resp_ren = (t2r_cs == T2R_PRI_RD) && atd_t2r_tready_i;
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
-        ats_inv_rdata <= 128'd0;
-    else if (ats_inv_ren)
-        ats_inv_rdata <= ats_inv_dout;
+        ats_inv_rdata <= 64'd0;
+    else if (ats_inv_ren && atd_t2r_tready_i)
+        ats_inv_rdata <= ats_inv_dout[127:64];
     else
         ats_inv_rdata <= ats_inv_rdata;
 end
 
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        ats_resp_rdata <= 96'd0;
+    else if (ats_resp_ren && atd_t2r_tready_i)
+        ats_resp_rdata <= ats_resp_dout[113:18];
+    else
+        ats_resp_rdata <= ats_resp_rdata;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        pri_prgr_rdata <= 16'd0;
+    else if (pri_prgr_ren && atd_t2r_tready_i)
+        pri_prgr_rdata <= pri_prgr_dout[79:64];
+    else
+        pri_prgr_rdata <= pri_prgr_rdata;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        pri_resp_rdata <= 16'd0;
+    else if (pri_resp_ren && atd_t2r_tready_i)
+        pri_resp_rdata <= pri_resp_dout[79:64];
+    else
+        pri_resp_rdata <= pri_resp_rdata;
+end
+
+assign inv_token_available = (inv_outstanding_cnt < atd_t2r_tok_inv_gnt_i);
+assign inv_req_en = (t2r_cs == T2R_INV_RD) && atd_t2r_tready_i;
+assign inv_ack_en = ats_inv_ack_i && (inv_outstanding_cnt != 5'd0);
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        inv_outstanding_cnt <= 5'd0;
+    else if ((t2r_cs == T2R_DISCON_ACK) && atd_t2r_tvalid && atd_t2r_tready_i)
+        inv_outstanding_cnt <= 5'd0;
+    else if (inv_req_en && !inv_ack_en)
+        inv_outstanding_cnt <= inv_outstanding_cnt + 1'b1;
+    else if (!inv_req_en && inv_ack_en)
+        inv_outstanding_cnt <= inv_outstanding_cnt - 1'b1;
+    else
+        inv_outstanding_cnt <= inv_outstanding_cnt;
+end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
@@ -320,67 +443,132 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         t2r_cs <= t2r_ns;
 end
 
-
 always@(*) begin
-    case (t2r_cs)
+    if (!iommu_rstn)
+        t2r_ns = IDLE;
+    else case (t2r_cs)
         IDLE:
-            if ((!atd_t2r_connected_i) || (atd_t2r_connected_i && !atd_t2r_connected))
-                t2r_ns = IDLE;
-            else if (!ats_inv_empty && atd_t2r_tready_i)
-                t2r_ns = T2R_INV_RD;
-            else if (!ats_fault_empty && atd_t2r_tready_i)
-                t2r_ns = T2R_FAULT_RD;
-            else if (!ats_resp_empty && atd_t2r_tready_i)
-                t2r_ns = T2R_ATS_RD;
-            else if (!pri_resp_empty && atd_t2r_tready_i)
-                t2r_ns = T2R_PRI_RD;
-            else if (ats_sync_req_valid && atd_t2r_tready_i)
-                t2r_ns = T2R_SYNC_LAST;
-            else if (ats_page_ack_valid && atd_t2r_tready_i)
-                t2r_ns = T2R_PG_ACK_LAST;
+            if (atd_t2r_connecting_i)
+                t2r_ns = T2R_CONDIS_ACK;
             else
                 t2r_ns = IDLE;
+        T2R_CONDIS_ACK:
+            if (atd_t2r_tready_i)
+                t2r_ns = T2R_CONNECTED;
+            else
+                t2r_ns = T2R_CONDIS_ACK;
+        T2R_CONNECTED:
+            if (!atd_t2r_connecting_i)
+                t2r_ns = T2R_DISCON_ACK;
+            else if (ats_page_ack_valid)
+                t2r_ns = T2R_PG_ACK_LAST;
+            else if (!ats_inv_empty && inv_token_available)
+                t2r_ns = T2R_INV_RD;
+            else if (ats_sync_req_valid && !pri_prgr_empty)
+                t2r_ns = T2R_PRI_PRGR_RD;
+            else if (ats_sync_req_valid && ats_inv_empty && (inv_outstanding_cnt == 5'd0) && !ats_sync_pending)
+                t2r_ns = T2R_SYNC_LAST;
+            else if (!ats_fault_empty)
+                t2r_ns = T2R_FAULT_RD;
+            else if (!ats_resp_empty)
+                t2r_ns = T2R_ATS_RD;
+            else if (!pri_prgr_empty)
+                t2r_ns = T2R_PRI_PRGR_RD;
+            else if (!pri_resp_empty)
+                t2r_ns = T2R_PRI_RD;
+            else
+                t2r_ns = T2R_CONNECTED;
         T2R_INV_RD:
-            t2r_ns = T2R_INV_LAST;
+            if (atd_t2r_tready_i)
+                t2r_ns = T2R_INV_LAST;
+            else
+                t2r_ns = T2R_INV_RD;
         T2R_FAULT_RD:
-            t2r_ns = T2R_FAULT_LAST;
+            if (atd_t2r_tready_i && !atd_t2r_connecting_i)
+                t2r_ns = T2R_DISCON_ACK;
+            else if (atd_t2r_tready_i)
+                t2r_ns = T2R_CONNECTED;
+            else
+                t2r_ns = T2R_FAULT_RD;
         T2R_ATS_RD:
-            t2r_ns = T2R_ATS_LAST;
+            if (atd_t2r_tready_i)
+                t2r_ns = T2R_ATS_LAST;
+            else
+                t2r_ns = T2R_ATS_RD;
+        T2R_PRI_PRGR_RD:
+            if (atd_t2r_tready_i)
+                t2r_ns = T2R_PRI_PRGR_LAST;
+            else
+                t2r_ns = T2R_PRI_PRGR_RD;
         T2R_PRI_RD:
-            t2r_ns = T2R_PRI_LAST;
+            if (atd_t2r_tready_i)
+                t2r_ns = T2R_PRI_LAST;
+            else
+                t2r_ns = T2R_PRI_RD;
         T2R_INV_LAST:
-            if ((atd_t2r_tready_i && t2r_inv_end) || !atd_t2r_connected_i)
-                t2r_ns = IDLE;
+            if (atd_t2r_tready_i && !atd_t2r_connecting_i)
+                t2r_ns = T2R_DISCON_ACK;
+            else if (atd_t2r_tready_i)
+                t2r_ns = T2R_CONNECTED;
             else
                 t2r_ns = T2R_INV_LAST;
-        T2R_FAULT_LAST,T2R_SYNC_LAST,T2R_PG_ACK_LAST:
-                t2r_ns = IDLE;
         T2R_ATS_LAST:
-            if ((atd_t2r_tready_i && t2r_ats_end) || !atd_t2r_connected_i)
-                t2r_ns = IDLE;
+            if (atd_t2r_tready_i && t2r_ats_end && !atd_t2r_connecting_i)
+                t2r_ns = T2R_DISCON_ACK;
+            else if (atd_t2r_tready_i && t2r_ats_end)
+                t2r_ns = T2R_CONNECTED;
             else
                 t2r_ns = T2R_ATS_LAST;
+        T2R_PRI_PRGR_LAST:
+            if (atd_t2r_tready_i && !atd_t2r_connecting_i)
+                t2r_ns = T2R_DISCON_ACK;
+            else if (atd_t2r_tready_i)
+                t2r_ns = T2R_CONNECTED;
+            else
+                t2r_ns = T2R_PRI_PRGR_LAST;
         T2R_PRI_LAST:
-            if (atd_t2r_tready_i || !atd_t2r_connected_i)
-                t2r_ns = IDLE;
+            if (atd_t2r_tready_i && !atd_t2r_connecting_i)
+                t2r_ns = T2R_DISCON_ACK;
+            else if (atd_t2r_tready_i)
+                t2r_ns = T2R_CONNECTED;
             else
                 t2r_ns = T2R_PRI_LAST;
+        T2R_SYNC_LAST:
+            if (atd_t2r_tready_i && !atd_t2r_connecting_i)
+                t2r_ns = T2R_DISCON_ACK;
+            else if (atd_t2r_tready_i)
+                t2r_ns = T2R_CONNECTED;
+            else
+                t2r_ns = T2R_SYNC_LAST;
+        T2R_PG_ACK_LAST:
+            if (atd_t2r_tready_i && !atd_t2r_connecting_i)
+                t2r_ns = T2R_DISCON_ACK;
+            else if (atd_t2r_tready_i)
+                t2r_ns = T2R_CONNECTED;
+            else
+                t2r_ns = T2R_PG_ACK_LAST;
+        T2R_DISCON_ACK:
+            if (atd_t2r_tvalid && atd_t2r_tready_i)
+                t2r_ns = IDLE;
+            else
+                t2r_ns = T2R_DISCON_ACK;
         default:
             t2r_ns = IDLE;
     endcase
 end
 
+assign atd_t2r_link_up_o = atd_t2r_link_up;
+
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
-        t2r_inv_end <= 1'b0;
-    else if ((t2r_cs == T2R_INV_LAST) && atd_t2r_tready_i)
-        t2r_inv_end <= ~ t2r_inv_end;
-    else if (t2r_cs == IDLE)
-        t2r_inv_end <= 1'b0;
+        atd_t2r_link_up <= 1'b0;
+    else if ((t2r_cs == T2R_CONDIS_ACK) && atd_t2r_tready_i)
+        atd_t2r_link_up <= 1'b1;
+    else if ((t2r_cs == T2R_DISCON_ACK) && atd_t2r_tvalid && atd_t2r_tready_i)
+        atd_t2r_link_up <= 1'b0;
     else
-        t2r_inv_end <= t2r_inv_end;
+        atd_t2r_link_up <= atd_t2r_link_up;
 end
-
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
@@ -394,31 +582,38 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
 end
 
 
-assign atd_t2r_tstrb_o = 8'hff;
-assign atd_t2r_tkeep_o = 8'hff;
+assign atd_t2r_tstrb_o = atd_t2r_tkeep;
+assign atd_t2r_tkeep_o = atd_t2r_tkeep;
 assign atd_t2r_tid_o = 4'd0;
 
-always@(posedge iommu_clk or negedge iommu_rstn) begin
-    if (!iommu_rstn)
-        atd_t2r_connected <= 1'b0;
-    else
-        atd_t2r_connected <= atd_t2r_connected_i;
+always@(*) begin
+    atd_t2r_tkeep = 8'hff;
+    case (t2r_cs)
+        T2R_CONDIS_ACK,T2R_DISCON_ACK,T2R_FAULT_RD,T2R_PRI_PRGR_LAST,T2R_PRI_LAST:
+            atd_t2r_tkeep = 8'h0f;
+        T2R_ATS_LAST:
+            atd_t2r_tkeep = t2r_ats_end ? 8'h0f : 8'hFF;
+        T2R_SYNC_LAST,T2R_PG_ACK_LAST:
+            atd_t2r_tkeep = 8'h01;
+        default:
+            atd_t2r_tkeep = 8'hff;
+    endcase
 end
 
 always@(*) begin
     if (!iommu_rstn)
         atd_t2r_tvalid = 1'b0;
-    else if (!atd_t2r_connected_i)
-        atd_t2r_tvalid = 1'b0;
-    else if (atd_t2r_connected_i && !atd_t2r_connected)//rising_edge
+    else if (t2r_cs == T2R_DISCON_ACK)
+        atd_t2r_tvalid = ats_inv_empty;
+    else if (t2r_cs == T2R_CONDIS_ACK)
         atd_t2r_tvalid = 1'b1;
     else if (t2r_cs == T2R_FAULT_RD)
-        atd_t2r_tvalid = 1'b1;
-    else if (t2r_cs == T2R_INV_RD)
         atd_t2r_tvalid = 1'b1;
     else if ((t2r_cs == T2R_INV_RD) || (t2r_cs == T2R_INV_LAST))
         atd_t2r_tvalid = 1'b1;
     else if ((t2r_cs == T2R_ATS_RD) || (t2r_cs == T2R_ATS_LAST))
+        atd_t2r_tvalid = 1'b1;
+    else if ((t2r_cs == T2R_PRI_PRGR_RD) || (t2r_cs == T2R_PRI_PRGR_LAST))
         atd_t2r_tvalid = 1'b1;
     else if ((t2r_cs == T2R_PRI_RD) || (t2r_cs == T2R_PRI_LAST))
         atd_t2r_tvalid = 1'b1;
@@ -433,21 +628,20 @@ assign atd_t2r_tvalid_o = atd_t2r_tvalid;
 assign atd_t2r_tlast_o = atd_t2r_tlast;
 assign atd_t2r_tdata_o = atd_t2r_tdata;
 
-
 always@(*) begin
     if (!iommu_rstn)
         atd_t2r_tlast = 1'b0;
-    else if (!atd_t2r_connected_i)
-        atd_t2r_tlast = 1'b0;
-    else if (atd_t2r_connected_i && !atd_t2r_connected)//rising_edge
+    else if ((t2r_cs == T2R_CONDIS_ACK) || (t2r_cs == T2R_DISCON_ACK))
         atd_t2r_tlast = 1'b1;
     else if (t2r_cs == T2R_FAULT_RD)
         atd_t2r_tlast = 1'b1;
-    else if ((t2r_cs == T2R_INV_LAST) && t2r_inv_end)
+    else if (t2r_cs == T2R_INV_LAST)
         atd_t2r_tlast = 1'b1;
     else if ((t2r_cs == T2R_ATS_LAST) && t2r_ats_end)
         atd_t2r_tlast = 1'b1;
-    else if ((t2r_cs == T2R_PRI_LAST) && atd_t2r_tready_i)
+    else if (t2r_cs == T2R_PRI_PRGR_LAST)
+        atd_t2r_tlast = 1'b1;
+    else if (t2r_cs == T2R_PRI_LAST)
         atd_t2r_tlast = 1'b1;
     else if ((t2r_cs == T2R_SYNC_LAST) || (t2r_cs == T2R_PG_ACK_LAST))
         atd_t2r_tlast = 1'b1;
@@ -455,45 +649,36 @@ always@(*) begin
         atd_t2r_tlast = 1'b0;
 end
 
-always@(posedge iommu_clk or negedge iommu_rstn) begin
-    if (!iommu_rstn)
-        inv_req_idx <= 8'd0;
-    else if (!atd_t2r_connected_i)
-        inv_req_idx <= 8'd0;
-    else if (atd_t2r_connected_i)
-        inv_req_idx <= inv_req_idx - 1'b1;
-    else if (atd_t2r_connected_i && ats_inv_ren)
-        inv_req_idx <= inv_req_idx + 1'b1;
-    else
-        inv_req_idx <= inv_req_idx;
-end
 
+assign tok_trans_gnt = (atd_t2r_tok_trans_req_i > MAX_TRANS_TOK_ENC) ? MAX_TRANS_TOK_ENC : atd_t2r_tok_trans_req_i;
 
 always@(*) begin
     if (!iommu_rstn)
         atd_t2r_tdata = 64'd0;
-    else if (!atd_t2r_connected_i)
+    else if (t2r_cs == T2R_CONDIS_ACK)
+        atd_t2r_tdata = {32'd0,7'd0,DTI_ATSv1_OAS,1'b1,tok_trans_gnt, DTI_ATSv1,3'd0,1'b1,CONDIS_ACK};
+    else if (t2r_cs == T2R_DISCON_ACK)
         atd_t2r_tdata = 64'd0;
-    else if (atd_t2r_connected_i && !atd_t2r_connected)//rising_edge
-        atd_t2r_tdata = {32'd0,7'd0,DTI_ATSv1_OAS,1'b1,atd_t2r_tok_trans_req_i,DTI_ATSv1,4'd1,4'd0};
     else if (t2r_cs == T2R_FAULT_RD)
-        atd_t2r_tdata = {48'd0,ats_fault_dout};
+        atd_t2r_tdata = {43'd0,ats_fault_dout[15:12],5'd0,ats_fault_dout[11:0]};
     else if (t2r_cs == T2R_INV_RD)
-        atd_t2r_tdata = {52'd0,inv_req_idx,4'b1100};
-    else if ((t2r_cs == T2R_INV_LAST) && t2r_inv_end)
-        atd_t2r_tdata = ats_inv_rdata[127:64];
+        atd_t2r_tdata = ats_inv_dout[63:0];
     else if (t2r_cs == T2R_INV_LAST)
-        atd_t2r_tdata = ats_inv_rdata[63:0];
+        atd_t2r_tdata = ats_inv_rdata;
     else if (t2r_cs == T2R_ATS_RD)
         atd_t2r_tdata = {46'd0,ats_resp_dout[17:0]};
     else if ((t2r_cs == T2R_ATS_LAST) && !t2r_ats_end)
-        atd_t2r_tdata = ats_resp_dout[81:18];
+        atd_t2r_tdata = ats_resp_rdata[63:0];
     else if ((t2r_cs == T2R_ATS_LAST) && t2r_ats_end)
-        atd_t2r_tdata = {32'd0,ats_resp_dout[113:82]};
+        atd_t2r_tdata = {32'd0,ats_resp_rdata[95:64]};
+    else if (t2r_cs == T2R_PRI_PRGR_RD)
+        atd_t2r_tdata = pri_prgr_dout[63:0];
+    else if (t2r_cs == T2R_PRI_PRGR_LAST)
+        atd_t2r_tdata = {48'd0,pri_prgr_rdata};
     else if (t2r_cs == T2R_PRI_RD)
         atd_t2r_tdata = pri_resp_dout[63:0];
     else if (t2r_cs == T2R_PRI_LAST)
-        atd_t2r_tdata = {48'd0,pri_resp_dout[79:64]};
+        atd_t2r_tdata = {48'd0,pri_resp_rdata};
     else if (t2r_cs == T2R_SYNC_LAST)
         atd_t2r_tdata = {60'd0,SYNC_REQ};
     else if (t2r_cs == T2R_PG_ACK_LAST)

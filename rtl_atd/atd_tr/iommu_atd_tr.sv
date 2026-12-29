@@ -18,6 +18,7 @@ module iommu_atd_tr
     input logic                     iommu_clk,
     input logic                     iommu_rstn,
 
+    input                           atd_r2t_ats_caps_i,
     ////////**********************************************************************************************************///////
     //receive pcie-rp
     ////////**********************************************************************************************************///////
@@ -78,8 +79,10 @@ module iommu_atd_tr
     output   [3:0]                  atd_t2r_tid_o
 );
 
-    logic                           atd_c2t_connected;
+    logic                           atd_r2t_connecting;
+    logic                           atd_t2r_link_up;
     logic    [7:0]                  atd_r2t_tok_trans_req;
+    logic    [4:0]                  atd_r2t_tok_inv_gnt;
 
     logic                           atd_fq_ack_ready;
     logic                           acd_fq_valid;
@@ -90,7 +93,7 @@ module iommu_atd_tr
 
 
 assign pri_req_wen_o = pri_req_wen;
-assign ats_sync_ack_o = ats_sync_ack;
+
 ////////**********************************************************************************************************///////
 //module inst
 ////////**********************************************************************************************************///////
@@ -98,6 +101,8 @@ iommu_atd_r2t u0_iommu_atd_r2t
     (
     .iommu_clk                      (iommu_clk),
     .iommu_rstn                     (iommu_rstn),
+
+    .atd_r2t_ats_caps_i             (atd_r2t_ats_caps_i),
     //input from acd
     .atd_r2t_rvalid_i               (atd_r2t_rvalid_i),
     .atd_r2t_rready_o               (atd_r2t_rready_o),
@@ -107,9 +112,10 @@ iommu_atd_r2t u0_iommu_atd_r2t
     .atd_r2t_rlast_i                (atd_r2t_rlast_i),
     .atd_r2t_rid_i                  (atd_r2t_rid_i  ),
 
-    .atd_r2t_connected_o            (atd_r2t_connected),
+    .atd_r2t_connecting_o           (atd_r2t_connecting),
+    .atd_r2t_link_up_i              (atd_t2r_link_up),
     .atd_r2t_tok_trans_req_o        (atd_r2t_tok_trans_req),
-
+    .atd_r2t_tok_inv_gnt_o          (atd_r2t_tok_inv_gnt),
     .ats_req_wen_o                  (ats_req_wen_o  ),
     .ats_req_wdata_o                (ats_req_wdata_o),
     .ats_req_full_i                 (ats_req_full_i ),
@@ -129,8 +135,10 @@ iommu_atd_t2r u1_iommu_atd_t2r
     .iommu_rstn                     (iommu_rstn),
 
     //DTI_ATS_CONDIS_REQ
-    .atd_t2r_connected_i            (atd_r2t_connected),
+    .atd_t2r_connecting_i           (atd_r2t_connecting),
+    .atd_t2r_link_up_o              (atd_t2r_link_up),
     .atd_t2r_tok_trans_req_i        (atd_r2t_tok_trans_req),
+    .atd_t2r_tok_inv_gnt_i          (atd_r2t_tok_inv_gnt),
 
     .ats_resp_wen_i                 (ats_resp_wen_i),
     .ats_resp_wdata_i               (ats_resp_wdata_i),
@@ -147,6 +155,7 @@ iommu_atd_t2r u1_iommu_atd_t2r
     .ats_inv_ack_i                  (ats_inv_ack),
     .ats_sync_req_i                 (ats_sync_req_i),
     .ats_sync_ack_i                 (ats_sync_ack),
+    .ats_sync_done_o                (ats_sync_ack_o),
 
     .pri_resp_wen_i                 (pri_resp_wen_i),
     .pri_resp_wdata_i               (pri_resp_wdata_i),

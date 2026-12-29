@@ -211,7 +211,8 @@ module iommu_atd #(
     logic  [63:0]                   atd_hpmctr[30:0];
     logic  [63:0]                   atd_hpmevt[30:0];
     logic                           atd_pmip_clr;
-    
+    logic                           atd_ats_caps;
+
     //cdw
     logic                           cdw_arvalid;
     logic                           cdw_arready;
@@ -518,6 +519,8 @@ iommu_atd_tr u1_iommu_atd_tr
     .iommu_clk                      (iommu_clk),
     .iommu_rstn                     (iommu_rstn),
 
+    .atd_r2t_ats_caps_i             (atd_ats_caps),
+
     .atd_r2t_rvalid_i               (atd_r2t_rvalid_i),
     .atd_r2t_rready_o               (atd_r2t_rready_o),
     .atd_r2t_rdata_i                (atd_r2t_rdata_i),
@@ -545,8 +548,8 @@ iommu_atd_tr u1_iommu_atd_tr
     .ats_fault_wdata_i              (ats_fault_record),
     .ats_fault_full_o               (ats_fault_full),
 
-    .ats_inv_wen_i                  (cq_acd_fifo_wen),
-    .ats_inv_wdata_i                (cq_acd_fifo_din),
+    .ats_inv_wen_i                  (cq_atd_fifo_wen),
+    .ats_inv_wdata_i                (cq_atd_fifo_din),
     .ats_inv_full_o                 (cq_ats_fifo_full),
 
     .pri_resp_wen_i                 (pri_resp_wen),
@@ -663,6 +666,7 @@ u2_iommu_atd_tw
     .atd_hpmctr_o                   (atd_hpmctr),
     .atd_hpmevt_o                   (atd_hpmevt),
     .atd_pmip_clr_o                 (atd_pmip_clr),
+    .atd_ats_caps_o                 (atd_ats_caps),
 
     //between atd_tw and atd_tc
     .cdw_rfifo_wen_i                (cdw_rfifo_wen  ),

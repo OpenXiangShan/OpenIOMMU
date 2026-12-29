@@ -65,6 +65,7 @@ module iommu_atd_inv #(
 
     logic [6:0]                                         opcode;
     logic [9:7]                                         func3;
+    logic                                               invalid_req_valid;
 
     logic            [FIFO_DEPTH-1:0]                   entry_update_i                 ;
     logic            [FIFO_DEPTH-1:0]                   entry_inv_req_valid_i          ;
@@ -86,6 +87,7 @@ module iommu_atd_inv #(
 //=== MainCode
     assign opcode = invalid_req_i[6:0];
     assign func3  = invalid_req_i[9:7];
+    assign invalid_req_valid = invalid_req_valid_i && (opcode != 7'd4);
 
     assign invalid_req_type_i       = (opcode=='h1) ? ( (func3=='h0) ? 2'b10 : 2'b11) :           // should now have other comb input
                                       (opcode=='h3) ? ( (func3=='h0) ? 2'b00 : 2'b01) :
@@ -144,7 +146,7 @@ module iommu_atd_inv #(
 genvar i;
 generate
     for(i=0; i<FIFO_DEPTH; i++) begin : entry_inst_gen
-        assign entry_inv_req_valid_i[i] = invalid_req_valid_i;
+        assign entry_inv_req_valid_i[i] = invalid_req_valid;
         assign entry_inv_req_i[i]       = {
                                             FIFO_IDX_WIDTH'(i)     ,
                                             invalid_req_type_i     ,
@@ -171,7 +173,7 @@ generate
         .IDX_WIDTH                     (FIFO_IDX_WIDTH)
         ) U_entry_valid_check(
         .valid_i                        (entry_valid_o              ),
-        .update_i                       (invalid_req_valid_i        ),
+        .update_i                       (invalid_req_valid        ),
         .tag_i                          (FIFO_IDX_WIDTH'(i)         ),
         .update_o                       (entry_update_i[i]          )
         );

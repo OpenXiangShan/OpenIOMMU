@@ -106,6 +106,8 @@ module iommu_atd_tw #(
     output  [63:0]                  atd_hpmctr_o[30:0],
     output  [63:0]                  atd_hpmevt_o[30:0],
     output                          atd_pmip_clr_o,
+    output                          atd_ats_caps_o,
+
     //between atd_tw and atd_tc
     input                           cdw_rfifo_wen_i,
     input   [127:0]                 cdw_rfifo_wdata_i,
@@ -333,6 +335,7 @@ assign atd_hpmctr_o = atd_hpmctr;
 assign atd_hpmevt_o = atd_hpmevt;
 assign atd_iocntovf_o = {atd_iocntovf,atd_hpmcnt_cy};
 assign atd_pmip_clr_o = atd_pmip_clr;
+assign atd_ats_caps_o = iommu_caps[25];
 
 iommu_tw_apb u0_iommu_tw_apb
     (

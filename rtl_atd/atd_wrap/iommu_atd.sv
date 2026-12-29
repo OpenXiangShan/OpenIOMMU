@@ -333,7 +333,7 @@ module iommu_atd #(
     logic                           pq_pri_full;
     logic                           ats_fault_valid;
     logic [15:0]                    ats_fault_record;
-    logic                           ats_fault_ready;
+    logic                           ats_fault_full;
     logic                           ats_resp_wen;
     logic [113:0]                   ats_resp_wdata;
     logic                           ats_resp_full;
@@ -543,7 +543,7 @@ iommu_atd_tr u1_iommu_atd_tr
 
     .ats_fault_wen_i                (ats_fault_valid),
     .ats_fault_wdata_i              (ats_fault_record),
-    .ats_fault_full_o               (ats_fault_ready),
+    .ats_fault_full_o               (ats_fault_full),
 
     .ats_inv_wen_i                  (cq_acd_fifo_wen),
     .ats_inv_wdata_i                (cq_acd_fifo_din),
@@ -708,7 +708,7 @@ u2_iommu_atd_tw
 
     .ats_fault_valid_o              (ats_fault_valid),
     .ats_fault_record_o             (ats_fault_record),
-    .ats_fault_ready_i              (ats_fault_ready),
+    .ats_fault_full_i               (ats_fault_full),
 
     .ats_resp_wen_o                 (ats_resp_wen),
     .ats_resp_wdata_o               (ats_resp_wdata),

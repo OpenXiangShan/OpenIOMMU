@@ -254,6 +254,7 @@ module iommu_atd_cdw #(
     logic                   cdw_arvalid;
     logic                   cdw_rready;
 
+    logic                   cdw_rresp_err;
     logic [255:0]           cdw_rdata;
     logic [511:0]           cdw_entry;
 
@@ -284,6 +285,7 @@ module iommu_atd_cdw #(
     logic                   is_translated;
     logic                   is_rx;
     logic                   is_store;
+    logic                   cdw_pri_req;
     logic                   cdw_ats_req;
 
     logic                   ddtc_hit_valid;
@@ -318,6 +320,8 @@ module iommu_atd_cdw #(
     logic [19:0]            cdw_pscid;
 
 //  logic                   pri_prg_index8bit;
+    logic                   pri_read;
+    logic                   pri_write;
     logic                   pri_last;
     logic                   ats_req_InD;
     logic                   cdw_is_error;
@@ -336,6 +340,7 @@ module iommu_atd_cdw #(
     logic [2:0]             cdw_pid_sel_q;
     logic [63:0]            pc_entry;
 
+    logic                   cdw_pv;
     logic                   ddt_walk;
     logic                   pdt_walk;
     logic                   up_dc_valid;
@@ -365,6 +370,7 @@ module iommu_atd_cdw #(
     // Enable MSI DC fields configuration checks
     logic                   en_msi_check;
     logic   [11:0]          cdw_cause_code;
+    logic                   cdw_pri_leaf;
     logic                   pid_wide_error;
     // Signal MSI field config error to main FSM
     logic                   msi_check_error;
@@ -373,6 +379,7 @@ module iommu_atd_cdw #(
     logic                   cdw_fq_valid;
 
     logic [1:0]             pri_resp;
+    logic                   pri_resp_ssv;
     logic                   pri_resp_en;
     logic                   pri_resp_wen;
     logic [79:0]            pri_resp_wdata;
@@ -433,6 +440,17 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         cdw_rdata <= 256'd0;
     else if (cdw_rvalid_i && !cdw_rlast_i)
         cdw_rdata <= cdw_rdata_i;
+    else
+        cdw_rdata <= cdw_rdata;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        cdw_rresp_err <= 1'b0;
+    else if (cdw_rvalid_i && !cdw_rlast_i && cdw_rready  && (cdw_rresp_i != RESP_OKAY))
+        cdw_rresp_err <= 1'b1;
+    else
+        cdw_rresp_err <= cdw_rresp_err;
 end
 
 assign cdw_entry = {cdw_rdata_i,cdw_rdata};
@@ -536,9 +554,12 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cdw_req_data <= 'd0;
     else if (pri_req_ren)
-        cdw_req_data <= {pri_req_rdata[127:76],1'd0,pri_req_rdata[10:7],pri_req_rdata[6],6'd1,ats_req_rdata[55:32],pri_req_rdata[31:12],pri_req_rdata[11],6'd0,pri_req_rdata[72:64],pri_req_rdata[3:0]};
-    else if (ats_req_ren)//52+12+24+20+4+16
-        cdw_req_data <= {ats_req_rdata[159:108],12'd1,ats_req_rdata[55:32],ats_req_rdata[95:76],ats_req_rdata[21],3'd0,ats_req_rdata[19:8],ats_req_rdata[3:0]};
+        cdw_req_data <= {pri_req_rdata[127:76],1'd0,pri_req_rdata[10:7],pri_req_rdata[6],6'd1,pri_req_rdata[55:32],pri_req_rdata[31:12],pri_req_rdata[11],6'd0,pri_req_rdata[72:64],pri_req_rdata[3:0]};
+    else if (ats_req_ren)
+        // Qualify PnU with SSV and preserve the ATS TTYP through the PTW and FQ.
+        cdw_req_data <= {ats_req_rdata[159:108],5'd0,(ats_req_rdata[21] && ats_req_rdata[17]),6'd8,
+                         ats_req_rdata[55:32],ats_req_rdata[95:76],ats_req_rdata[21],3'd0,
+                         ats_req_rdata[19:8],ats_req_rdata[3:0]};
     else if (cdw_rfifo_ren)
         cdw_req_data <= cdw_rfifo_rdata;
 end
@@ -567,12 +588,14 @@ end
 
 assign ptw_req_idx = cdw_req_data[11:4];
 //assign pri_prg_index8bit = cdw_req_data[12];
-assign ats_req_InD = cdw_req_data[18] && cdw_req_data[16];
+assign ats_req_InD = cdw_ats_req && req_pv && cdw_req_data[14];
 assign req_pv = cdw_req_data[19];
-assign req_pid = cdw_req_data[39:20];
+assign req_pid = req_pv ? cdw_req_data[39:20] : 20'd0;
 assign req_did = cdw_req_data[63:40];
 assign trans_type = cdw_req_data[69:64];
 assign priv_lvl = cdw_req_data[70];
+assign pri_read  = cdw_req_data[72];
+assign pri_write = cdw_req_data[73];
 assign pri_last = cdw_req_data[74];
 assign req_iova = cdw_req_data[127:76];
 
@@ -582,8 +605,8 @@ assign is_translated = (!trans_type[3] && trans_type[2]);
 assign is_store = ((&trans_type[1:0] == 1'b1) && (!trans_type[3]));
 assign is_rx = (!trans_type[3] && !trans_type[1] && trans_type[0]);
 assign cdw_ats_req = (cdw_req_mode == 2'd1);
-
-
+assign cdw_pri_req = (cdw_req_mode == 2'd2);
+assign cdw_pv = dc_tc.pdtv && (req_pv || dc_tc.dpe);
 
 ////////**********************************************************************************************************///////
 //regiter input signals
@@ -617,7 +640,9 @@ end
 
 
 always@(*) begin
-    case (cdw_cs)
+    if (!iommu_rstn)
+        cdw_ns = IDLE;
+    else case (cdw_cs)
         IDLE:
             if (!pri_req_empty)
                 cdw_ns = CDW_PRI_REQ;
@@ -648,9 +673,11 @@ always@(*) begin
                     cdw_ns = DC_L2_ENTRY;
                 else if ((ddtc_hit_lvl_i == 2'd1) && ((ddtp_mode_i == 4'd4) || (ddtp_mode_i == 4'd3)))
                     cdw_ns = DC_L1_ENTRY;
-                else if ((ddtc_hit_lvl_i == 2'd0) && dc_tc.pdtv && (req_pv || dc_tc.dpe))
+                else if ((ddtc_hit_lvl_i == 2'd0) && cdw_pri_req)
+                    cdw_ns = CDW_END;
+                else if ((ddtc_hit_lvl_i == 2'd0) && cdw_pv && (dc_fsc.mode != 4'd0))
                     cdw_ns = CDW_LOOKUP_REQ;
-                else if ((ddtc_hit_lvl_i == 2'd0) && !dc_tc.pdtv)
+                else if (ddtc_hit_lvl_i == 2'd0)
                     cdw_ns = CDW_END;
                 else
                     cdw_ns = CDW_LOOKUP_ACK;
@@ -717,14 +744,16 @@ always@(*) begin
         DC_L0_ENTRY:
             if (cdw_error_flag)
                 cdw_ns = ERROR;
-            else if (cdw_rvalid_i && cdw_rlast_i && (dc_iohgatp.mode != 'd0) && dc_tc.pdtv)
+            else if (cdw_pri_req && cdw_rvalid_i && cdw_rlast_i)
+                cdw_ns = CDW_END;
+            else if (cdw_rvalid_i && cdw_rlast_i && (dc_iohgatp.mode != 4'd0) && dc_tc.pdtv)
                 cdw_ns  = GUEST_TR;
             else if (cdw_rvalid_i && cdw_rlast_i)
                 cdw_ns  = DC_UPDATE_ACK;
             else
                 cdw_ns = DC_L0_ENTRY;
         DC_UPDATE_ACK:
-            if (up_dc_ready_i && dc_tc.pdtv)
+            if (up_dc_ready_i && cdw_pv && (dc_fsc.mode != 4'd0))
 //              cdw_ns  = CDW_LOOKUP_ACK;
                 cdw_ns  = CDW_LOOKUP_REQ;
             else if (up_dc_ready_i)
@@ -753,7 +782,7 @@ always@(*) begin
         PC_L1_ENTRY:
             if (cdw_error_flag)
                 cdw_ns = ERROR;
-            else if (cdw_rvalid_i && cdw_rlast_i && (dc_iohgatp.mode != 'd0) && dc_tc.pdtv)
+            else if (cdw_rvalid_i && cdw_rlast_i && (dc_iohgatp.mode != 4'd0) && dc_tc.pdtv)
                 cdw_ns = GUEST_TR;
             else if (cdw_rvalid_i && cdw_rlast_i)
                 cdw_ns = PC_L0_REQ;
@@ -801,16 +830,23 @@ always@(*) begin
         CDW_END:
             if (cdw_error_flag)
                 cdw_ns = ERROR;
+            else if (cdw_pri_req && !pq_pri_full_i)
+                cdw_ns = IDLE;
+            else if (cdw_pri_req)
+                cdw_ns  = CDW_END;
             else if (!ptw_rfifo_full_i)
                 cdw_ns = IDLE;
             else
                 cdw_ns  = CDW_END;
         ERROR:
-            // Check whether we have to wait for AXI transmission to end?????
-            if (!ptw_rfifo_full_i || cdw_fq_ready_i)
-                cdw_ns = IDLE;
-            else
+            if (cdw_fq_valid && !cdw_fq_ready_i)
                 cdw_ns = ERROR;
+            else if (cdw_pri_req && pri_resp_wen && pri_resp_full_i)
+                cdw_ns = ERROR;
+            else if (!cdw_pri_req && ptw_rfifo_full_i)
+                cdw_ns = ERROR;
+            else
+                cdw_ns = IDLE;
         default:
             cdw_ns = IDLE;
     endcase
@@ -837,9 +873,9 @@ assign lookup_dc_did_o = req_did;
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         lookup_pc_valid <= 1'b0;
-    else if (cdw_req_en)
+    else if (cdw_req_en || cdw_pri_req)
         lookup_pc_valid <= 1'b0;
-    else if (((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && dc_tc.pdtv) || (up_dc_valid && dc_tc.pdtv))
+    else if ((cdw_ns == CDW_LOOKUP_REQ) && ((cdw_cs == CDW_LOOKUP_ACK && ddtc_hit_valid_i && ddtc_hit_i) || (cdw_cs == DC_UPDATE_ACK)))
 //  else if (((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && dc_tc.pdtv) || ((up_dc_valid || up_dc_valid_d) && dc_tc.pdtv))
         lookup_pc_valid <= 1'b1;
     else if ((cdw_cs == CDW_LOOKUP_REQ) && lookup_pc_ready_i)
@@ -855,13 +891,13 @@ assign lookup_pc_did_o = req_did;
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         quest_tr_mode <= 2'd0;
-    else if (cdw_error_flag || cdw_req_en)
+    else if (cdw_error_flag || cdw_req_en || cdw_pri_req)
         quest_tr_mode <= 2'd0;
-    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (dc_iohgatp.mode != 'd0) && dc_tc.pdtv)
+    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (dc_iohgatp.mode != 4'd0) && dc_tc.pdtv  && !cdw_pri_req)
         quest_tr_mode <= 2'd1;
-    else if ((cdw_cs == PC_L2_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (dc_iohgatp.mode != 'd0))
+    else if ((cdw_cs == PC_L2_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (dc_iohgatp.mode != 4'd0)  && !cdw_pri_req)
         quest_tr_mode <= 2'd2;
-    else if ((cdw_cs == PC_L1_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (dc_iohgatp.mode != 'd0))
+    else if ((cdw_cs == PC_L1_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (dc_iohgatp.mode != 4'd0)  && !cdw_pri_req)
         quest_tr_mode <= 2'd3;
 end
 
@@ -919,14 +955,14 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         DC_L2_ENTRY:
             if (cdw_error_flag)
                 cdw_pptr_q <= 'd0;
-            else if ((cdw_rvalid_i && cdw_rlast_i) || (ddtc_hit_valid && !ddtc_hit))
+            else if ((cdw_rvalid_i && cdw_rlast_i) || (ddtc_hit_valid && ddtc_hit))
                 cdw_pptr_q <= {entry.ppn, req_did[14:6], 3'b0};
             else
                 cdw_pptr_q <= cdw_pptr_q;
         DC_L1_ENTRY:
             if (cdw_error_flag)
                 cdw_pptr_q <= 'd0;
-            else if ((cdw_rvalid_i && cdw_rlast_i) || (ddtc_hit_valid && !ddtc_hit))
+            else if ((cdw_rvalid_i && cdw_rlast_i) || (ddtc_hit_valid && ddtc_hit))
                 cdw_pptr_q <= {entry.ppn, req_did[5:0], 6'b0};
             else
                 cdw_pptr_q <= cdw_pptr_q;
@@ -992,7 +1028,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         cdw_gppn <= 44'd0;
     else if ((cdw_cs == DC_L0_ENTRY) && ((cdw_rvalid_i && cdw_rlast_i) || (ddtc_hit_valid && ddtc_hit)))
         cdw_gppn <= dc_fsc.ppn;
-    else if (((cdw_cs == PC_L2_ENTRY) || (cdw_cs == PC_L1_ENTRY)) && ((cdw_rvalid_i && cdw_rlast_i) || (pdtc_hit_valid && pdtc_hit)) && (dc_iohgatp.mode != 'd0))
+    else if (((cdw_cs == PC_L2_ENTRY) || (cdw_cs == PC_L1_ENTRY)) && ((cdw_rvalid_i && cdw_rlast_i) || (pdtc_hit_valid && pdtc_hit)) && (dc_iohgatp.mode != 4'd0))
         cdw_gppn <= entry.ppn;
 end
 
@@ -1001,7 +1037,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         cdw_gppn_mode <= 2'd0;
     else if (cdw_req_en)
         cdw_gppn_mode <= 2'd0;
-    else if ((cdw_cs == DC_L0_ENTRY) && ((cdw_rvalid_i && cdw_rlast_i) || (ddtc_hit_valid && ddtc_hit)) && (dc_iohgatp.mode != 'd0))
+    else if ((cdw_cs == DC_L0_ENTRY) && ((cdw_rvalid_i && cdw_rlast_i) || (ddtc_hit_valid && ddtc_hit)) && (dc_iohgatp.mode != 4'd0))
         if (dc_tc.pdtv && (dc_fsc.mode == 4'd3))
             cdw_gppn_mode <= 2'd2;
         else if (dc_tc.pdtv && (dc_fsc.mode == 4'd2))
@@ -1010,9 +1046,9 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
             cdw_gppn_mode <= 2'd0;
         else
             cdw_gppn_mode <= cdw_gppn_mode;
-    else if ((cdw_cs == PC_L2_ENTRY) && ((cdw_rvalid_i && cdw_rlast_i) || (pdtc_hit_valid && pdtc_hit)) && (dc_iohgatp.mode != 'd0))
+    else if ((cdw_cs == PC_L2_ENTRY) && ((cdw_rvalid_i && cdw_rlast_i) || (pdtc_hit_valid && pdtc_hit)) && (dc_iohgatp.mode != 4'd0))
         cdw_gppn_mode <= 2'd1;
-    else if ((cdw_cs == PC_L1_ENTRY) && ((cdw_rvalid_i && cdw_rlast_i) || (pdtc_hit_valid && pdtc_hit)) && (dc_iohgatp.mode != 'd0))
+    else if ((cdw_cs == PC_L1_ENTRY) && ((cdw_rvalid_i && cdw_rlast_i) || (pdtc_hit_valid && pdtc_hit)) && (dc_iohgatp.mode != 4'd0))
         cdw_gppn_mode <= 2'd0;
     else
         cdw_gppn_mode <= cdw_gppn_mode;
@@ -1024,7 +1060,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     else if ((is_translated && dc_tc.t2gpa) || (dc_iohgatp.mode != 4'd0))
         cdw_iohgatp_ppn <= dc_iohgatp.ppn;
     else
-        cdw_iohgatp_ppn <= cdw_iohgatp_ppn;
+        cdw_iohgatp_ppn <= 44'd0;
 end
 
 //hit content
@@ -1045,6 +1081,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         cdw_gscid <= 'd0;
     else if ((is_translated && dc_tc.t2gpa) || (dc_iohgatp.mode != 4'd0))
         cdw_gscid <= dc_iohgatp.gscid;
+    else
+        cdw_gscid <= 16'd0;
 end
 
 
@@ -1060,7 +1098,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
 end
 
 
-assign cdw_s1_en = dc_tc.pdtv ? (pc_fsc.mode != 4'd0) : (dc_fsc.mode != 4'd0);
+assign cdw_s1_en = !(is_translated && dc_tc.t2gpa) &&
+                   (dc_tc.pdtv ? (pc_fsc.mode != 4'd0) : (dc_fsc.mode != 4'd0));
 assign cdw_s2_en = ((is_translated && dc_tc.t2gpa) || (dc_iohgatp.mode != 4'd0));
 
 
@@ -1078,7 +1117,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         iosatp_mode <= 'd0;
-    else if (cdw_req_en)
+    else if (cdw_req_en || (is_translated && dc_tc.t2gpa))
         iosatp_mode <= 'd0;
     else if (dc_tc.pdtv)
         iosatp_mode <= pc_fsc.mode;
@@ -1095,9 +1134,9 @@ assign ptw_rfifo_din_o = ptw_rfifo_din;
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         ptw_rfifo_wen <= 1'b0;
-    else if ((cdw_req_mode == 2'd0) && (cdw_cs == ERROR) && (!ptw_rfifo_full_i))
+    else if ((cdw_req_mode == 2'd0 || cdw_ats_req) && (cdw_cs == ERROR) && (cdw_ns == IDLE))
         ptw_rfifo_wen <= 1'b1;
-    else if ((cdw_req_mode == 2'd0) && ((cdw_cs == CDW_END) || (cdw_cs == GUEST_TR)) && !ptw_rfifo_full_i && !cdw_error_flag && !cdw_flush_i)
+    else if ((cdw_req_mode == 2'd0 || cdw_ats_req) && ((cdw_cs == CDW_END) || (cdw_cs == GUEST_TR)) && !ptw_rfifo_full_i && !cdw_error_flag && !cdw_flush_i)
         ptw_rfifo_wen <= 1'b1;
     else
         ptw_rfifo_wen <= 1'b0;
@@ -1106,7 +1145,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cdw_is_error <= 1'b0;
-    else if ((cdw_cs == ERROR) && (!ptw_rfifo_full_i))
+    else if ((cdw_cs == ERROR) && (cdw_ns == IDLE) && !cdw_pri_req)
         cdw_is_error <= 1'b1;
     else
         cdw_is_error <= 1'b0;
@@ -1115,7 +1154,25 @@ end
 //152=4+44+52+52
 assign msi_para = {msiptp.mode,msiptp.ppn,msi_addr_mask.mask,msi_addr_pattern.pattern};
 //61=7+24+20+1+8+1
-assign ptw_trans_para = {dc_tc.sade && amo_hwad,dc_tc.gade && amo_hwad,ats_req_InD,cdw_req_mode,dc_tc.prpr,dc_tc.en_pri,req_did,req_pid,req_pv,ptw_req_idx,cdw_is_error};
+always@(*) begin
+    if (!iommu_rstn)
+        ptw_trans_para = 61'd0;
+    else begin
+        ptw_trans_para = {dc_tc.sade && amo_hwad,dc_tc.gade && amo_hwad,ats_req_InD,cdw_req_mode,
+                          dc_tc.prpr,dc_tc.en_pri,req_did,req_pid,req_pv,ptw_req_idx,cdw_is_error};
+        // For a failed ATS request only, FIFO [307:306] carries FAULT_TYPE.
+        if (cdw_ats_req && cdw_is_error) begin
+            case (cdw_cause_code)
+                PDT_ENTRY_INVALID: 
+                    ptw_trans_para[55:54] = 2'b00;
+                PDT_ENTRY_MISCONFIGURED, DDT_DATA_CORRUPTION,PDT_DATA_CORRUPTION: 
+                    ptw_trans_para[55:54] = 2'b01;
+                default: 
+                    ptw_trans_para[55:54] = 2'b10;
+            endcase
+        end
+    end
+end
 //20bit//cdw_gppn_mode and pdtp_mode[4:3] are multiplexing when pdtp_mode[4:3] is no use.
 assign ptw_acd_para = {cdw_gppn_mode,pdtp_mode[1:0],dc_iohgatp.mode,iosatp_mode,pc_ta.sum,pc_ta.ens,dc_tc.sxl,dc_tc.dpe,dc_tc.pdtv,dc_tc.dtf,dc_tc.t2gpa,dc_tc.en_ats};
 //assign cdw_pc_sum = pc_ta.sum;
@@ -1358,8 +1415,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         up_dc_valid <= 1'b0;
     else if (cdw_flush_i || cdw_error_flag || (up_dc_valid && up_dc_ready_i))
         up_dc_valid <= 1'b0;
-    else if ((cdw_rvalid_i && cdw_rlast_i && (cdw_cs == DC_L0_ENTRY) && (!dc_tc.pdtv || (dc_tc.pdtv && !cdw_s2_en))) ||
-                ((cdw_cs == GUEST_DONE) && (quest_tr_mode == 2'b01) && implicit_done_i))
+    else if ((cdw_rvalid_i && cdw_rlast_i && (cdw_cs == DC_L0_ENTRY)  && !cdw_pri_req && (!dc_tc.pdtv || (dc_tc.pdtv && !cdw_s2_en))) ||
+                ((cdw_cs == GUEST_DONE) && (quest_tr_mode == 2'b01) && implicit_done_i  && !cdw_pri_req))
         up_dc_valid <= 1'b1;
     else
         up_dc_valid <= up_dc_valid;
@@ -1371,8 +1428,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         up_dc_content <= 512'd0;
     else if (cdw_flush_i || cdw_error_flag || (up_dc_valid && up_dc_ready_i))
         up_dc_content <= 512'd0;
-    else if ((cdw_rvalid_i && cdw_rlast_i && (cdw_cs == DC_L0_ENTRY) && (!dc_tc.pdtv || (dc_tc.pdtv && !cdw_s2_en))) ||
-                ((cdw_cs == GUEST_DONE) && (quest_tr_mode == 2'b01) && implicit_done_i))
+    else if ((cdw_rvalid_i && cdw_rlast_i && (cdw_cs == DC_L0_ENTRY) && !cdw_pri_req && (!dc_tc.pdtv || (dc_tc.pdtv && !cdw_s2_en))) ||
+                ((cdw_cs == GUEST_DONE) && (quest_tr_mode == 2'b01) && implicit_done_i && !cdw_pri_req))
         up_dc_content <= dc_content;
     else
         up_dc_content <= up_dc_content;
@@ -1411,7 +1468,7 @@ end
 assign ddt_walk_o = ddt_walk;
 assign pdt_walk_o = pdt_walk;
 assign cdw_did_o = req_did;
-assign cdw_pv_o = dc_tc.pdtv && (req_pv || dc_tc.dpe);
+assign cdw_pv_o = cdw_pv;
 assign cdw_pid_o = req_pid;
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
@@ -1466,11 +1523,11 @@ assign pd20 = iommu_caps_i[40];
 //dc_tc.pdtv && !pd8 && dc_fsc.mode == 4'd1
 //!dc_tc.pdtv && !dc_tc.sxl && !sv39 && dc_fsc.mode == 4'd8
 //!dc_tc.pdtv && !dc_tc.sxl && !sv48 && dc_fsc.mode == 4'd9
-//dc_rsv[511:448] is not judged because it is not used
 //!dc_tc.sxl && !sv39 && pc_fsc.mode == 4'd8
 //!dc_tc.sxl && !sv48 && pc_fsc.mode == 4'd9
 
-
+assign cdw_pri_leaf = ((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && (ddtc_hit_lvl_i == 2'd0)) || 
+                        ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i);
 assign pid_wide_error = req_pv && dc_tc.pdtv && ((dc_fsc.mode == 4'd1 && |req_pid[19:8]) ||
                                    (dc_fsc.mode == 4'd2 && |req_pid[19:17]));
 
@@ -1481,10 +1538,10 @@ always@(*) begin
 //  else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (req_pv || dc_tc.dpe) && dc_tc.pdtv && |dc_fsc.mode[3:2])
 //      cdw_error_flag = 1'b1;
     //*****DDT_DATA_CORRUPTION****//
-    else if (((cdw_cs == DC_L2_ENTRY) || (cdw_cs == DC_L1_ENTRY) || (cdw_cs == DC_L0_ENTRY)) && cdw_rvalid_i && cdw_rlast_i && (cdw_rresp_i != RESP_OKAY))
+    else if (((cdw_cs == DC_L2_ENTRY) || (cdw_cs == DC_L1_ENTRY) || (cdw_cs == DC_L0_ENTRY)) && cdw_rvalid_i && cdw_rlast_i && (cdw_rresp_err || cdw_rresp_i != RESP_OKAY))
         cdw_error_flag = 1'b1;
     //*****PDT_DATA_CORRUPTION****//
-    else if (((cdw_cs == PC_L2_ENTRY) || (cdw_cs == PC_L1_ENTRY) || (cdw_cs == PC_L0_ENTRY))  && cdw_rvalid_i && cdw_rlast_i && (cdw_rresp_i != RESP_OKAY))
+    else if (((cdw_cs == PC_L2_ENTRY) || (cdw_cs == PC_L1_ENTRY) || (cdw_cs == PC_L0_ENTRY))  && cdw_rvalid_i && cdw_rlast_i && (cdw_rresp_err || cdw_rresp_i != RESP_OKAY))
         cdw_error_flag = 1'b1;
     //*****DDT_ENTRY_INVALID****//
     else if (((cdw_cs == DC_L2_ENTRY) || (cdw_cs == DC_L1_ENTRY)) && cdw_rvalid_i && cdw_rlast_i && !entry.v)
@@ -1514,7 +1571,7 @@ always@(*) begin
                         (|dc_iohgatp.mode && |dc_iohgatp.ppn[1:0])))
         cdw_error_flag = 1'b1;
     //dc_ta_miscfg
-    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (|dc_ta.rsv_1 || |dc_ta.rsv_2))
+    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (|dc_ta.rsv_1 || |dc_ta.rsv_2 || |dc_content[511:448]))
         cdw_error_flag = 1'b1;
     //dc_fsc_miscfg
     else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (
@@ -1529,6 +1586,8 @@ always@(*) begin
         cdw_error_flag = 1'b1;
     //*****TRANS_TYPE_DISALLOWED****//
     //spec_step.2
+    else if (cdw_pri_req && cdw_pri_leaf && (!dc_tc.en_ats || !dc_tc.en_pri))
+        cdw_error_flag = 1'b1;
     else if (cdw_req_en_d && !(ddtp_mode_i inside {4'd2,4'd3,4'd4}))
         cdw_error_flag = 1'b1;
     else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (req_pv || dc_tc.dpe) && dc_tc.pdtv && |dc_fsc.mode[3:2])
@@ -1537,12 +1596,12 @@ always@(*) begin
     else if (cdw_req_en_d && ((ddtp_mode_i == 4'd2 && |req_did[23:6]) || (ddtp_mode_i == 4'd3 && |req_did[23:15])))
         cdw_error_flag = 1'b1;
     //spec_step.7,dc is from main-memory
-    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (
+    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && !cdw_pri_req && (
                             ((is_translated || cdw_ats_req) && !dc_tc.en_ats) ||
                             (req_pv && !dc_tc.pdtv) || pid_wide_error))
         cdw_error_flag = 1'b1;
     //spec_step.7,dc is from DDTC in atd_cache
-    else if ((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && (
+    else if ((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && !cdw_pri_req && (
                                 ((is_translated || cdw_ats_req) && !dc_tc.en_ats) ||
                                 (req_pv && !dc_tc.pdtv) || pid_wide_error))
         cdw_error_flag = 1'b1;
@@ -1577,13 +1636,15 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cdw_cause_code <= 'd0;
+    else if (cdw_cs == ERROR)
+        cdw_cause_code <= cdw_cause_code;
     else if (cdw_req_en_d && (ddtp_mode_i == 4'd0))
         cdw_cause_code <= ALL_INB_TRANSACTIONS_DISALLOWED;
 //  else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (req_pv || dc_tc.dpe) && dc_tc.pdtv && |dc_fsc.mode[3:2])
 //      cdw_cause_code <= ALL_INB_TRANSACTIONS_DISALLOWED;
-    else if (((cdw_cs == DC_L2_ENTRY) || (cdw_cs == DC_L1_ENTRY) || (cdw_cs == DC_L0_ENTRY)) && cdw_rvalid_i && cdw_rlast_i && (cdw_rresp_i != RESP_OKAY))
+    else if (((cdw_cs == DC_L2_ENTRY) || (cdw_cs == DC_L1_ENTRY) || (cdw_cs == DC_L0_ENTRY)) && cdw_rvalid_i && cdw_rlast_i && (cdw_rresp_err || cdw_rresp_i != RESP_OKAY))
         cdw_cause_code <= DDT_DATA_CORRUPTION;
-    else if (((cdw_cs == PC_L2_ENTRY) || (cdw_cs == PC_L1_ENTRY) || (cdw_cs == PC_L0_ENTRY))  && cdw_rvalid_i && cdw_rlast_i && (cdw_rresp_i != RESP_OKAY))
+    else if (((cdw_cs == PC_L2_ENTRY) || (cdw_cs == PC_L1_ENTRY) || (cdw_cs == PC_L0_ENTRY))  && cdw_rvalid_i && cdw_rlast_i && (cdw_rresp_err || cdw_rresp_i != RESP_OKAY))
         cdw_cause_code <= PDT_DATA_CORRUPTION;
     //*****DDT_ENTRY_INVALID****//
     else if (((cdw_cs == DC_L2_ENTRY) || (cdw_cs == DC_L1_ENTRY)) && cdw_rvalid_i && cdw_rlast_i && !entry.v)
@@ -1613,7 +1674,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
                         (|dc_iohgatp.mode && |dc_iohgatp.ppn[1:0])))
         cdw_cause_code <= DDT_ENTRY_MISCONFIGURED;
     //dc_ta_miscfg
-    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (|dc_ta.rsv_1 || |dc_ta.rsv_2))
+    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (|dc_ta.rsv_1 || |dc_ta.rsv_2 || |dc_content[511:448]))
         cdw_cause_code <= DDT_ENTRY_MISCONFIGURED;
     //dc_fsc_miscfg
     else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (
@@ -1628,20 +1689,22 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         cdw_cause_code <= DDT_ENTRY_MISCONFIGURED;
     //*****TRANS_TYPE_DISALLOWED****//
     //spec_step.2
+    else if (cdw_pri_req && cdw_pri_leaf && (!dc_tc.en_ats || !dc_tc.en_pri))
+        cdw_cause_code <= TRANS_TYPE_DISALLOWED;
     else if (cdw_req_en_d && !(ddtp_mode_i inside {4'd2,4'd3,4'd4}))
-        cdw_cause_code <= ALL_INB_TRANSACTIONS_DISALLOWED;
+        cdw_cause_code <= cdw_pri_req ? TRANS_TYPE_DISALLOWED : ALL_INB_TRANSACTIONS_DISALLOWED;
     else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (req_pv || dc_tc.dpe) && dc_tc.pdtv && |dc_fsc.mode[3:2])
         cdw_cause_code <= TRANS_TYPE_DISALLOWED;
     //spec_step.5
     else if (cdw_req_en_d && ((ddtp_mode_i == 4'd2 && |req_did[23:6]) || (ddtp_mode_i == 4'd3 && |req_did[23:15])))
         cdw_cause_code <= TRANS_TYPE_DISALLOWED;
     //spec_step.7,dc is from main-memory
-    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (
+    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && !cdw_pri_req && (
                             ((is_translated || cdw_ats_req) && !dc_tc.en_ats) ||
                             (req_pv && !dc_tc.pdtv) || pid_wide_error))
         cdw_cause_code <= TRANS_TYPE_DISALLOWED;
     //spec_step.7,dc is from DDTC in atd_cache
-    else if ((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && (
+    else if ((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && !cdw_pri_req && (
                                 ((is_translated || cdw_ats_req) && !dc_tc.en_ats) ||
                                 (req_pv && !dc_tc.pdtv) || pid_wide_error))
         cdw_cause_code <= TRANS_TYPE_DISALLOWED;
@@ -1674,7 +1737,7 @@ end
 
 
 assign cdw_fq_valid_o = cdw_fq_valid;
-assign cdw_fq_record_o = {64'd0,req_iova,12'd0,64'd0,req_did,trans_type,(req_pv && priv_lvl),req_pv,(req_pv ?req_pid : 20'd0),cdw_cause_code};
+assign cdw_fq_record_o = {64'd0, cdw_pri_req ? 64'h04 : {req_iova,12'd0},64'd0,req_did,cdw_pri_req ? 6'd9 : trans_type,(req_pv && priv_lvl),req_pv,(req_pv ?req_pid : 20'd0),cdw_cause_code};
 
 always@(*) begin
     //*****INB_DISALLOWED****//
@@ -1683,7 +1746,7 @@ always@(*) begin
 //  else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (req_pv || dc_tc.dpe) && dc_tc.pdtv && |dc_fsc.mode[3:2])
 //      cdw_error_flag_dtf = 1'b1;
     //*****DDT_DATA_CORRUPTION****//
-    else if (((cdw_cs == DC_L2_ENTRY) || (cdw_cs == DC_L1_ENTRY) || (cdw_cs == DC_L0_ENTRY)) && cdw_rvalid_i && cdw_rlast_i && (cdw_rresp_i != RESP_OKAY))
+    else if (((cdw_cs == DC_L2_ENTRY) || (cdw_cs == DC_L1_ENTRY) || (cdw_cs == DC_L0_ENTRY)) && cdw_rvalid_i && cdw_rlast_i && (cdw_rresp_err || cdw_rresp_i != RESP_OKAY))
         cdw_error_flag_dtf = 1'b1;
     //*****DDT_ENTRY_INVALID****//
     else if (((cdw_cs == DC_L2_ENTRY) || (cdw_cs == DC_L1_ENTRY)) && cdw_rvalid_i && cdw_rlast_i && !entry.v)
@@ -1713,7 +1776,7 @@ always@(*) begin
                         (|dc_iohgatp.mode && |dc_iohgatp.ppn[1:0])))
         cdw_error_flag_dtf = 1'b1;
     //dc_ta_miscfg
-    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (|dc_ta.rsv_1 || |dc_ta.rsv_2))
+    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (|dc_ta.rsv_1 || |dc_ta.rsv_2 || |dc_content[511:448]))
         cdw_error_flag_dtf = 1'b1;
     //dc_fsc_miscfg
     else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (
@@ -1735,11 +1798,6 @@ always@(*) begin
     //spec_step.5
     else if (cdw_req_en_d && ((ddtp_mode_i == 4'd2 && |req_did[23:6]) || (ddtp_mode_i == 4'd3 && |req_did[23:15])))
         cdw_error_flag_dtf = 1'b1;
-    //spec_step.7,dc is from DDTC in atd_cache
-    else if ((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && (
-                                ((is_translated || cdw_ats_req) && !dc_tc.en_ats) ||
-                                (req_pv && !dc_tc.pdtv) || pid_wide_error))
-        cdw_error_flag_dtf = 1'b1;
     else
         cdw_error_flag_dtf = 1'b0;
 end
@@ -1747,48 +1805,35 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cdw_fq_valid <= 1'b0;
+    else if (cdw_cs == ERROR)
+        cdw_fq_valid <= cdw_fq_valid && !cdw_fq_ready_i;
     else if (dc_tc.dtf)
-        cdw_fq_valid <= cdw_error_flag_dtf && cdw_fq_ready_i;
+        cdw_fq_valid <= cdw_error_flag_dtf;
     else
-        cdw_fq_valid <= cdw_error_flag && cdw_fq_ready_i;
+        cdw_fq_valid <= cdw_error_flag;
 end
 
-
 ////////**********************************************************************************************************///////
-//gen ats_pri resp output signal to atd_t2r module
+//gen ats_pri error resp output signal to atd_t2r module
 ////////**********************************************************************************************************///////
-assign pri_resp_wen_o = pri_resp_wen;
+assign pri_resp_wen_o = pri_resp_wen && !pri_resp_full_i;
 assign pri_resp_wdata_o = pri_resp_wdata;
 
-assign pri_resp_en = dc_tc.en_ats && dc_tc.en_pri && dc_tc.prpr && pri_last;
+assign pri_resp_en = cdw_pri_req && pri_last && (pri_write || pri_read);
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         pri_resp_wen <= 1'b0;
-    else if ((cdw_req_mode == 2'd2) && (cdw_cs == ERROR) && (!pri_resp_full_i) && pri_resp_en)
-        pri_resp_wen <= 1'b1;
-    else if ((cdw_req_mode == 2'd2) && (cdw_cs == CDW_END) && !pri_resp_full_i && !cdw_error_flag && pri_resp_en)
-        pri_resp_wen <= 1'b1;
+    else if (cdw_cs == ERROR)
+        pri_resp_wen <= pri_resp_wen && pri_resp_full_i;
     else
-        pri_resp_wen <= 1'b0;
+        pri_resp_wen <= (cdw_ns == ERROR) && pri_resp_en;
 end
 
-
-always@(posedge iommu_clk or negedge iommu_rstn) begin
-    if (!iommu_rstn)
-        pri_resp <= 2'd0;
-    else if ((cdw_req_mode == 2'd2) && (!dc_tc.en_ats  || !dc_tc.en_pri))
-        pri_resp <= 2'd1;
-    else if ((cdw_req_mode == 2'd2) && (cdw_cs == CDW_END) && cdw_is_error)
-        pri_resp <= 2'd0;
-    else if ((cdw_req_mode == 2'd2) && (cdw_cs == CDW_END))
-        pri_resp <= 2'd2;
-    else if (cdw_error_flag)
-        pri_resp <= 2'd0;
-end
-
-
-assign pri_resp_wdata = {2'd0,pri_resp,3'd0,cdw_req_data[12:4],8'd0,req_did,req_pid,req_pv,7'd0,4'd9};
+// Invalid Request here means no valid DC or EN_PRI=0, hence PRPR=0.
+assign pri_resp = {1'b0, (cdw_cause_code == TRANS_TYPE_DISALLOWED)};
+assign pri_resp_ssv = req_pv && (pri_resp == 2'b00);
+assign pri_resp_wdata = {2'd0,pri_resp,3'd0,cdw_req_data[12:4],8'd0,req_did, pri_resp_ssv ? req_pid : 20'd0,pri_resp_ssv,7'd0,4'd9};
 
 
 ////////**********************************************************************************************************///////
@@ -1802,14 +1847,14 @@ assign pq_pri_en = dc_tc.en_ats && dc_tc.en_pri;
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         pq_pri_wen <= 1'b0;
-    else if ((cdw_req_mode == 2'd2) && (cdw_cs == CDW_END) && !pri_resp_full_i && !cdw_error_flag && pq_pri_en)
+    else if (cdw_pri_req && (cdw_cs == CDW_END) && !pq_pri_full_i && !cdw_error_flag && pq_pri_en)
         pq_pri_wen <= 1'b1;
     else
         pq_pri_wen <= 1'b0;
 end
 
 
-assign pq_pri_wdata = {req_iova,cdw_req_data[12:4],cdw_req_data[74:72],req_did,5'd0,cdw_req_data[71:70],req_pv,req_pid,12'd0};
+assign pq_pri_wdata = {req_iova,cdw_req_data[12:4],cdw_req_data[74:72],req_did,5'd0, req_pv ? cdw_req_data[71:70] : 2'd0,req_pv,req_pv ? req_pid : 20'd0,12'd0};
 
 
 endmodule

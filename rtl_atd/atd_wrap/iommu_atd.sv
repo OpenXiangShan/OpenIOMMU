@@ -101,6 +101,8 @@ module iommu_atd #(
     output                          iommu_pready_o,
     output                          iommu_pslverr_o,
 
+    output                          iommu_wsi_int_o,
+
     //input from acd
     input                           atd_c2t_rvalid_i,
     output                          atd_c2t_rready_o,
@@ -784,6 +786,7 @@ u3_iommu_atd_sw
     .iommu_apb_slverr_o             (sw_apb_slverr),
 
     .atd_ipsr_pmip_i                (atd_ipsr_pmip),
+    .iommu_wsi_int_o                (iommu_wsi_int_o),
     //cq to atd-cache
     .cq_atd_fifo_wen_o              (cq_atd_fifo_wen),
     .cq_atd_fifo_din_o              (cq_atd_fifo_din),

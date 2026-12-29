@@ -19,6 +19,9 @@ module iommu_atd_cq #(
     input                           iommu_clk,
     input                           iommu_rstn,
 
+    input                           iommu_wsi_en_i,
+    input   [3:0]                   iommu_ddtp_mode_i,
+
 // Base address of the CQ in memory (Should be aligned. See Spec)
 // Size of the CQ as log2-1 (2 entries: 0 | 4 entries: 1 | 8 entries: 2 | ...)
     input   [43:0]                  iommu_cqb_ppn_i,
@@ -55,6 +58,7 @@ module iommu_atd_cq #(
     output [63:0]                   cq_iofence_waddr_o,
     output [31:0]                   cq_iofence_wdata_o,
     input                           cq_iofence_wready_i,
+    input                           cq_iofence_wrerr_i,
 
     //DVM sync//acsnoop=0b1111
     input                           cq_acvalid_i,
@@ -88,8 +92,6 @@ module iommu_atd_cq #(
 );
 
 
-    localparam logic            CQ_WSI_EN   = 1'b0;
-
     localparam logic [1:0]      RESP_OKAY   = 2'b00;
     localparam logic [1:0]      BURST_FIXED = 2'b00;
     localparam logic [1:0]      BURST_INCR  = 2'b01;
@@ -101,15 +103,19 @@ module iommu_atd_cq #(
     localparam logic [2:0]      DDT         = 3'b000;
     localparam logic [2:0]      PDT         = 3'b001;
 
+    localparam logic [2:0]      INVAL       = 3'b000;
+    localparam logic [2:0]      PRGR        = 3'b001;
 
     // FSM states
-    enum logic [2:0] {
+    enum logic [3:0] {
     IDLE        ,
     DVM_SYNC    ,
     FETCH       ,
     DECODE      ,
+    DISPATCH    ,
     DVM_COMP    ,
     IOFENCE_END ,
+    IOFENCE_BRESP,
     ERROR
     } cq_cs,cq_ns;
 
@@ -202,6 +208,7 @@ module iommu_atd_cq #(
 
 //input signals
     logic                       cq_atd_fifo_full;
+    logic                       cq_arvalid;
     logic   [5:0]               cq_csr;
     logic                       cq_en;
     logic                       cq_en_d;
@@ -221,9 +228,14 @@ module iommu_atd_cq #(
 
     // To mask the input head index according to the size of the CQ
     logic   [31:0]              masked_head;
+    logic   [31:0]              masked_tail;
     logic   [31:0]              cq_head;
 
     logic                       cq_error_flag;
+    logic                       inv_did_err;
+    logic                       inv_func_err;
+    logic                       ats_inv_err;
+    logic                       ats_prgr_err;
     // Physical pointer to access memory
     logic [RISCV_PLEN-1:0]      cq_pptr_q;
 
@@ -254,6 +266,7 @@ module iommu_atd_cq #(
 
     //dvm signal defination
     logic                       dvm_arvalid;
+    logic                       cq_acready;
     logic                       cq_crvalid;
     logic   [51:0]              dvm_inv_raddr1;
     logic   [3:0]               dvm_inv_vmidext1;
@@ -283,6 +296,14 @@ module iommu_atd_cq #(
     logic                       dvm_rfifo_full;
     logic                       dvm_rfifo_empty;
 
+    logic                       cq_mf_clr_d;
+    logic                       cmd_ill_clr_d;
+    logic                       cmd_to_clr_d;
+    logic                       fence_w_ip_clr_d;
+    logic                       iommu_cip_clr;
+    logic [43:0]                iommu_cqb_ppn;
+    logic [4:0]                 iommu_cqb_size;
+
 ////////**********************************************************************************************************///////
 //axi4 interface siganls
 ////////**********************************************************************************************************///////
@@ -296,7 +317,7 @@ assign cq_arbar_o = 2'b00;
 
 //cq_atd_fifo_full_i = !atd_invalid_req_ready
 assign cq_atd_fifo_full = !cq_atd_fifo_full_i;
-assign cq_arvalid = (cq_cs == FETCH) && cq_atd_fifo_full_i && !cq_acd_fifo_full_i && !cq_ats_fifo_full_i;
+assign cq_arvalid = (cq_cs == FETCH);
 assign dvm_arvalid = (cq_cs == DVM_COMP);
 assign cq_arvalid_o = cq_arvalid || dvm_arvalid;
 // R
@@ -309,11 +330,10 @@ assign cmd_iodirinval   = cq_iodirinval_t'(cq_entry_rdata);
 assign cmd_ats_inval    = cq_ats_inval_t'(cq_entry_rdata);
 assign cmd_ats_prgr     = cq_ats_prgr_t'(cq_entry_rdata);
 
-//CQ busy bit. Indicates SW that the CQ is in the middle of a state transition,
-//so it has to wait to write to cqcsr
-assign cq_busy = (cq_en || cq_on) && !cq_en_d;
-assign iommu_cqcsr_o = {cq_busy,cq_on,fence_w_ip,cq_cmd_ill,cq_cmd_to,cq_mf};
 
+////////**********************************************************************************************************///////
+//input cqcsr register signals
+////////**********************************************************************************************************///////
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cq_csr <= 6'd0;
@@ -321,10 +341,6 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         cq_csr <= iommu_cqcsr_i;
 end
 
-
-////////**********************************************************************************************************///////
-//input cqcsr register signals
-////////**********************************************************************************************************///////
 assign cq_en = cq_csr[0];// CQ active bit. Indicates to SW whether the CQ is active or not
 assign cq_ie = cq_csr[1];// CQ interrupt enable bit from cqcsr, handled by SW
 assign cq_mf_clr = cq_csr[2];
@@ -334,23 +350,67 @@ assign fence_w_ip_clr = cq_csr[5];
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
-        cq_en_d <= 1'b0;
+        cq_mf_clr_d <= 1'b0;
     else
-        cq_en_d <= cq_en;
+        cq_mf_clr_d <= cq_mf_clr;
 end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
-        cq_on <= 1'b0;
-    else if (!cq_en && (cq_cs == IDLE))
-        cq_on <= 1'b0;
-    else if (cq_en && !cq_en_d)
-        cq_on <= 1'b1;
+        cmd_ill_clr_d <= 1'b0;
     else
-        cq_on <= cq_on;
+        cmd_ill_clr_d <= cmd_ill_clr;
 end
 
-assign masked_head = cq_head & ~({32{1'b1}} << (iommu_cqb_size_i+1));
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        cmd_to_clr_d <= 1'b0;
+    else
+        cmd_to_clr_d <= cmd_to_clr;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        fence_w_ip_clr_d <= 1'b0;
+    else
+        fence_w_ip_clr_d <= fence_w_ip_clr;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        iommu_cip_clr <= 1'b0;
+    else
+        iommu_cip_clr <= iommu_cip_clr_i;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        iommu_cqb_ppn <= 44'd0;
+    else if (cq_en && !cq_en_d)
+        iommu_cqb_ppn <= iommu_cqb_ppn_i;
+    else
+        iommu_cqb_ppn <= iommu_cqb_ppn;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        iommu_cqb_size <= 5'd0;
+    else if (cq_en && !cq_en_d)
+        iommu_cqb_size <= iommu_cqb_size_i;
+    else
+        iommu_cqb_size <= iommu_cqb_size;
+end
+
+
+////////**********************************************************************************************************///////
+////////cq main fsm
+////////**********************************************************************************************************///////
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        cq_en_d <= 1'b0;
+    else
+        cq_en_d <= cq_en;
+end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
@@ -361,12 +421,14 @@ end
 
 
 always@(*) begin
-    case (cq_cs)
+    if (!iommu_rstn)
+        cq_ns = IDLE;
+    else case (cq_cs)
         IDLE:
-            if (cq_acvalid_i && (cq_acsnoop_i == 4'b1111) && (cq_acaddr_i[14:12] == 3'd4))//sync
+            if (cq_acvalid_i && (cq_acsnoop_i == 4'b1111) && !dvm_inv_raddr2_en && (cq_acaddr_i[14:12] == 3'd4))//sync
                 cq_ns = DVM_SYNC;
             // CQ fetch is automatically triggered when head != tail and CQ is enabled
-            else if (cq_en_d && (iommu_cqt_i != masked_head))
+            else if (cq_en && cq_en_d && (masked_tail != masked_head))
                 cq_ns = FETCH;
             else
                 cq_ns = IDLE;
@@ -376,7 +438,7 @@ always@(*) begin
             else
                 cq_ns = DVM_SYNC;
         FETCH:
-            if (cq_arready_i && cq_atd_fifo_full_i && !cq_acd_fifo_full_i && !cq_ats_fifo_full_i)
+            if (cq_arready_i)
                 cq_ns = DECODE;
             else
                 cq_ns = FETCH;
@@ -384,32 +446,39 @@ always@(*) begin
             if (cq_error_flag)
                 cq_ns = ERROR;
             else if (cq_rvalid_i && cq_rlast_i)
-                case (cq_entry.opcode)
-                    7'd1: //IOTINVAL
-                        cq_ns = IDLE;
-                    7'd2: //IOFENCE
+                cq_ns = DISPATCH;
+            else
+                cq_ns = DECODE;
+        DISPATCH:
+            if (!cq_fifo_wen)
+                cq_ns = DISPATCH;
+            else if (cq_entry.opcode == 7'd2)
                         cq_ns = IOFENCE_END;
-                    7'd3: //IODIR
+            else
                         cq_ns = IDLE;
-                    7'd4: //ATS
-                        cq_ns = IDLE;
-                    default:
-                        cq_ns = ERROR;
-                endcase
-             else
-         cq_ns = DECODE;
         IOFENCE_END:
-            if ((cq_iofence_end && !cmd_iofence.av) || (cq_iofence_wvalid && cq_iofence_wready_i && cmd_iofence.av))
+            if (cq_iofence_end && !cmd_iofence.av)
                 cq_ns = IDLE;
+            else if (cq_iofence_end)
+                cq_ns = IOFENCE_BRESP;
             else
                 cq_ns = IOFENCE_END;
+        IOFENCE_BRESP:
+            if (cq_iofence_wready_i && cq_iofence_wrerr_i)
+                cq_ns = ERROR;
+            else if (cq_iofence_wready_i)
+                cq_ns = IDLE;
+            else
+                cq_ns = IOFENCE_BRESP;
         DVM_COMP:
             if (dvm_arvalid && cq_arready_i)
                 cq_ns = IDLE;
             else
                 cq_ns = DVM_COMP;
         ERROR:
-            if (cq_mf_clr || cmd_to_clr || cmd_ill_clr || fence_w_ip_clr)
+            if(!cq_en)
+                cq_ns = IDLE;
+            else if ((cq_mf && (cq_mf_clr && !cq_mf_clr_d)) || (cq_cmd_ill && (cmd_ill_clr && !cmd_ill_clr_d)) || (cq_cmd_to && (cmd_to_clr && !cmd_to_clr_d)))
                 cq_ns = IDLE;
             else
                 cq_ns = ERROR;
@@ -418,46 +487,71 @@ always@(*) begin
     endcase
 end
 
+assign inv_did_err = cmd_iodirinval.dv &&
+                        (((iommu_ddtp_mode_i != 4'd2) && (iommu_ddtp_mode_i != 4'd3) && (iommu_ddtp_mode_i != 4'd4)) ||
+                         ((iommu_ddtp_mode_i == 4'd2) && (|cmd_iodirinval.did[23:6])) ||
+                         ((iommu_ddtp_mode_i == 4'd3) && (|cmd_iodirinval.did[23:15])));
+
+assign inv_func_err = ((cmd_iodirinval.func3 == DDT) && (|cmd_iodirinval.pid)) ||
+                      ((cmd_iodirinval.func3 == PDT) && !cmd_iodirinval.dv);
+
+assign ats_inv_err = (cq_entry.func3 == INVAL) &&
+                       ((|cmd_ats_inval.rsv_1) || (|cmd_ats_inval.rsv_2) || (|cmd_ats_inval.zero));
+
+assign ats_prgr_err = (cq_entry.func3 == PRGR) &&
+                      ((|cmd_ats_prgr.zero_1) || (|cmd_ats_prgr.zero_2) || (|cmd_ats_prgr.zero_3) ||
+                       (|cmd_ats_prgr.rsv_1) || (|cmd_ats_prgr.rsv_2) ||
+                       !(cmd_ats_prgr.resp_code inside {4'h0,4'h1,4'hf}));
 
 always@(*) begin
     if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_rresp_i != RESP_OKAY))
         cq_error_flag = 1'b1;
     else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_entry.opcode == 7'd1) &&
-                            ((|cmd_iotinval.rsv_1) || (|cmd_iotinval.rsv_2) ||
-                             (|cmd_iotinval.rsv_3) || (|cmd_iotinval.rsv_4) ||
-                             ((cmd_iotinval.func3 == GVMA) && cmd_iotinval.pscv)))
+                            (((cmd_iotinval.func3 != VMA) && (cmd_iotinval.func3 != GVMA)) ||
+                            (|cmd_iotinval.rsv_1) || (|cmd_iotinval.rsv_2) ||
+                            (|cmd_iotinval.rsv_3) || (|cmd_iotinval.rsv_4) ||
+                            ((cmd_iotinval.func3 == GVMA) && cmd_iotinval.pscv)))
         cq_error_flag = 1'b1;
-    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_entry.opcode == 7'd2) && ((|cmd_iofence.rsv_1) || (|cmd_iofence.rsv_2)))
+    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_entry.opcode == 7'd2) &&
+                            ((cmd_iofence.func3 != 3'd0) ||
+                            (|cmd_iofence.rsv_1) || (|cmd_iofence.rsv_2) ||
+                            (cmd_iofence.wsi && !iommu_wsi_en_i) ||
+                            (cmd_iofence.av && (|cmd_iofence.addr[61:54]))))
         cq_error_flag = 1'b1;
     else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_entry.opcode == 7'd3) &&
-                            ((|cmd_iodirinval.rsv_1) || (|cmd_iodirinval.rsv_2)  ||
-                            (|cmd_iodirinval.rsv_3) || (|cmd_iodirinval.rsv_4)   ||
-                            ((cmd_iodirinval.func3 == DDT) && (|cmd_iodirinval.pid)) ||
-                            ((cmd_iodirinval.func3 == PDT) && !cmd_iodirinval.dv)))
+                            (((cmd_iodirinval.func3 != DDT) && (cmd_iodirinval.func3 != PDT)) ||
+                            inv_func_err || inv_did_err ||
+                            (|cmd_iodirinval.rsv_1) || (|cmd_iodirinval.rsv_2) ||
+                            (|cmd_iodirinval.rsv_3) || (|cmd_iodirinval.rsv_4))) 
         cq_error_flag = 1'b1;
     else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_entry.opcode == 7'd4) &&
-                            ((|cmd_ats_inval.rsv_1) || (|cmd_ats_inval.rsv_2) || (|cmd_ats_inval.zero) ||
-                            (|cmd_ats_prgr.zero_1) || (|cmd_ats_prgr.zero_2) || (|cmd_ats_prgr.zero_3) ||
-                            (|cmd_ats_prgr.rsv_1) || (|cmd_ats_prgr.rsv_2)))//ATS
+                            (((cq_entry.func3 != INVAL) && (cq_entry.func3 != PRGR)) ||
+                            ats_inv_err || ats_prgr_err))//ATS
         cq_error_flag = 1'b1;
-    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_entry.opcode == 7'd0))//RSV
+    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && ((cq_entry.opcode == 7'd0) || (cq_entry.opcode > 7'd4)))//RSV
         cq_error_flag = 1'b1;
     else
         cq_error_flag = 1'b0;
 end
 
 
+////////**********************************************************************************************************///////
+////////cq address and memory ring management
+////////**********************************************************************************************************///////
+
+assign masked_head = cq_head & ~({32{1'b1}} << (iommu_cqb_size + 6'd1));
+assign masked_tail = iommu_cqt_i & ~({32{1'b1}} << (iommu_cqb_size + 6'd1));
+
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cq_pptr_q <= 'd0;
     else if (cq_ns == ERROR)
         cq_pptr_q <= 'd0;
-    else if ((cq_cs == IDLE) && (cq_en_d) && (iommu_cqt_i != masked_head))
-        cq_pptr_q <= {iommu_cqb_ppn_i, 12'b0} | {20'd0,masked_head, 4'b0};
+    else if ((cq_cs == IDLE) && (cq_en_d) && (masked_tail != masked_head))
+        cq_pptr_q <= {iommu_cqb_ppn, 12'b0} + {20'd0,masked_head, 4'b0};
     else
         cq_pptr_q <= cq_pptr_q;
 end
-
 
 assign iommu_cqh_o = cq_head;
 
@@ -466,24 +560,65 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         cq_head <= RO_REG_CQH;
     else if (!cq_en_d && cq_en)//rising_edge
         cq_head <= RO_REG_CQH;
-    else if ((cq_cs == DECODE) && (cq_entry.opcode != 7'd2) && cq_rvalid_i && cq_rlast_i)
-        cq_head <= (cq_head + 1) & ~({32{1'b1}} << (iommu_cqb_size_i + 1));  // head is incremented after fetching a command
-//    else if ((cq_cs == IOFENCE_END) && cq_iofence_wvalid && cq_iofence_wready_i)
-    else if ((cq_cs == IOFENCE_END) && ((cq_iofence_end && !cmd_iofence.av) || (cq_iofence_wvalid && cq_iofence_wready_i && cmd_iofence.av)))
-        cq_head <= (cq_head + 1) & ~({32{1'b1}} << (iommu_cqb_size_i + 1));  // head is incremented after fence wrote msi
+    else if ((cq_cs == DISPATCH) && cq_fifo_wen && (cq_entry.opcode != 7'd2))
+        cq_head <= (cq_head + 1) & ~({32{1'b1}} << (iommu_cqb_size + 1));  // head is incremented after fetching a command
+    else if (((cq_cs == IOFENCE_END) && (cq_iofence_end && !cmd_iofence.av)) || 
+            ((cq_cs == IOFENCE_BRESP) && cq_iofence_wready_i && !cq_iofence_wrerr_i))
+        cq_head <= (cq_head + 1) & ~({32{1'b1}} << (iommu_cqb_size + 1));  // head is incremented after fence wrote msi
     else
         cq_head <= cq_head;
 end
 
 
+////////**********************************************************************************************************///////
+////////cq cqcsr register output
+////////**********************************************************************************************************///////
+//CQ busy bit. Indicates SW that the CQ is in the middle of a state transition,
+//so it has to wait to write to cqcsr
+
+assign iommu_cqcsr_o = {cq_busy,cq_on,fence_w_ip,cq_cmd_ill,cq_cmd_to,cq_mf};
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        cq_busy <= 1'b0;
+    else if (((cq_en && !cq_en_d) && (cq_cs == IDLE)) ||
+            (!cq_en && ((cq_cs == FETCH) ||
+                        (cq_cs == DECODE) ||
+                        (cq_cs == DISPATCH) ||
+                        (cq_cs == IOFENCE_END) ||
+                        (cq_cs == IOFENCE_BRESP) ||
+                        (cq_cs == ERROR))))
+        cq_busy <= 1'b1;
+    else
+        cq_busy <= 1'b0;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        cq_on <= 1'b0;
+    else if (cq_en && cq_en_d && (cq_cs == IDLE))
+        cq_on <= 1'b1;
+    else if (!cq_en && ((cq_cs == IDLE) ||
+                        (cq_cs == DVM_SYNC) ||
+                        (cq_cs == DVM_COMP)))
+        cq_on <= 1'b0;
+    else
+        cq_on <= cq_on;
+end
+
 // Set when a memory fault occurred during CQ access
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cq_mf <= 1'b0;
-    else if (cq_mf_clr || (cq_en && !cq_en_d)) //rising_edge
+    else if (cq_en && !cq_en_d) //rising_edge
         cq_mf <= 1'b0;
-    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_rresp_i != RESP_OKAY))
+    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && ((cq_rresp_i != RESP_OKAY) || 
+                ((cq_entry.opcode == 7'd2) && cmd_iofence.av && (|cmd_iofence.addr[61:54])))) //access fault
         cq_mf <= 1'b1;
+    else if ((cq_cs == IOFENCE_BRESP) && cq_iofence_wready_i && cq_iofence_wrerr_i)
+        cq_mf <= 1'b1;        
+    else if (cq_mf_clr && !cq_mf_clr_d) //rising_edge
+        cq_mf <= 1'b0;
     else
         cq_mf <= cq_mf;
 end
@@ -492,12 +627,13 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cq_cmd_ill <= 1'b0;
-    else if (cmd_ill_clr || (cq_en && !cq_en_d)) //rising_edge
+    else if (cq_en && !cq_en_d) //rising_edge
         cq_cmd_ill <= 1'b0;
-    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_rresp_i != RESP_OKAY))
+    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_rresp_i == RESP_OKAY) && 
+                cq_error_flag && !((cq_entry.opcode == 7'd2) && cmd_iofence.av && (|cmd_iofence.addr[61:54]))) //decoded fault
         cq_cmd_ill <= 1'b1;
-    else if (cq_ns == ERROR)
-        cq_cmd_ill <= 1'b1;
+    else if (cmd_ill_clr && !cmd_ill_clr_d) //rising_edge
+        cq_cmd_ill <= 1'b0;
     else
         cq_cmd_ill <= cq_cmd_ill;
 end
@@ -508,10 +644,12 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cq_cmd_to <= 1'b0;
-    else if (cmd_to_clr || (cq_en && !cq_en_d)) //rising_edge
+    else if (cq_en && !cq_en_d) //rising_edge
         cq_cmd_to <= 1'b0;
-    else if (cq_en_d && (cq_ats_fifo_full_i || cq_acd_fifo_full_i || cq_atd_fifo_full))
-        cq_cmd_to <= 1'b1;
+    // else if (cq_en_d && (cq_ats_fifo_full_i || cq_acd_fifo_full_i || cq_atd_fifo_full))
+    //     cq_cmd_to <= 1'b1;
+    else if (cmd_to_clr && !cmd_to_clr_d) //rising_edge
+        cq_cmd_to <= 1'b0;
     else
         cq_cmd_to <= cq_cmd_to;
 end
@@ -520,12 +658,14 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         fence_w_ip <= 1'b0;
-    else if (fence_w_ip_clr || (cq_en && !cq_en_d))//rising_edge
+    else if (cq_en && !cq_en_d)//rising_edge
         fence_w_ip <= 1'b0;
-    else if ((cq_cs == DECODE) && (cq_entry.opcode == 7'd2) && ((|cmd_iofence.rsv_1) || (|cmd_iofence.rsv_2)))
-        fence_w_ip <= 1'b0;
-    else if ((cq_cs == DECODE) && (cq_entry.opcode == 7'd2) && cmd_iofence.wsi && CQ_WSI_EN)
+    else if (cmd_iofence.wsi && iommu_wsi_en_i &&
+            (((cq_cs == IOFENCE_END) && (cq_iofence_end && !cmd_iofence.av)) ||
+            ((cq_cs == IOFENCE_BRESP) && cq_iofence_wready_i && !cq_iofence_wrerr_i)))
         fence_w_ip <= 1'b1;
+    else if (fence_w_ip_clr && !fence_w_ip_clr_d)//rising_edge
+        fence_w_ip <= 1'b0;
     else
         fence_w_ip <= fence_w_ip;
 end
@@ -536,9 +676,9 @@ assign iommu_cip_en_o = iommu_cip_en;
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         iommu_cip_en <= 1'b0;
-    else if (iommu_cip_clr_i)
+    else if (iommu_cip_clr_i && !iommu_cip_clr)
         iommu_cip_en <= 1'b0;
-    else if (cq_ie && (cq_mf || cq_cmd_to || cq_cmd_ill || fence_w_ip))
+    else if (!(cq_en && !cq_en_d) && cq_ie && (cq_mf || cq_cmd_to || cq_cmd_ill || fence_w_ip))
         iommu_cip_en <= 1'b1;
     else
         iommu_cip_en <= iommu_cip_en;
@@ -550,44 +690,24 @@ end
 assign cq_atd_fifo_wen_o = cq_fifo_wen;
 assign cq_atd_fifo_din_o = cq_fifo_wdata;
 assign cq_atd_fence_valid_o = cq_iofence_atd_valid;
-assign cq_acd_fifo_wen_o = cq_fifo_wen;
+assign cq_acd_fifo_wen_o = cq_fifo_wen && (cq_fifo_wdata[6:0] != 7'd4);
 assign cq_acd_fifo_din_o = cq_fifo_wdata;
 
 
-always@(posedge iommu_clk or negedge iommu_rstn) begin
+// Cache and ACD both filter opcode 4. Only the selected TR FIFO can block it.
+always@(*) begin
     if (!iommu_rstn)
-        cq_fifo_wen <= 1'b0;
-    else if ((cq_cs == DECODE) && (!cq_error_flag) && cq_rvalid_i && cq_rlast_i)
-        cq_fifo_wen <= 1'b1;
-    else if (!dvm_rfifo_empty && cq_atd_fifo_full_i && !cq_acd_fifo_full_i && !cq_ats_fifo_full_i)
-        cq_fifo_wen <= 1'b1;
+        cq_fifo_wen = 1'b0;
+    else if ((cq_cs != DISPATCH) && dvm_rfifo_empty)
+        cq_fifo_wen = 1'b0;
+    else if (cq_fifo_wdata[6:0] == 7'd4)
+        cq_fifo_wen = !cq_ats_fifo_full_i;
     else
-        cq_fifo_wen <= 1'b0;
+        cq_fifo_wen = !cq_atd_fifo_full && !cq_acd_fifo_full_i;
 end
+assign dvm_rfifo_ren = (cq_cs != DISPATCH) && cq_fifo_wen;
 
-always@(posedge iommu_clk or negedge iommu_rstn) begin
-    if (!iommu_rstn)
-        dvm_rfifo_ren <= 1'b0;
-    else if ((cq_cs == DECODE) && (!cq_error_flag) && cq_rvalid_i && cq_rlast_i)
-        dvm_rfifo_ren <= 1'b0;
-    else if (!dvm_rfifo_empty && cq_atd_fifo_full_i && !cq_acd_fifo_full_i && !cq_ats_fifo_full_i)
-        dvm_rfifo_ren <= 1'b1;
-    else
-        dvm_rfifo_ren <= 1'b0;
-end
-
-always@(posedge iommu_clk or negedge iommu_rstn) begin
-    if (!iommu_rstn)
-        cq_fifo_wdata <= 128'd0;
-    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && cq_pptr_q[4])
-        cq_fifo_wdata <= cq_rdata_i[255:128];
-    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i)
-        cq_fifo_wdata <= cq_rdata_i[127:0];
-    else if (!dvm_rfifo_empty && cq_atd_fifo_full_i && !cq_acd_fifo_full_i && !cq_ats_fifo_full_i)
-        cq_fifo_wdata <= dvm_rfifo_rdata;
-    else
-        cq_fifo_wdata <= cq_fifo_wdata;
-end
+assign cq_fifo_wdata = (cq_cs == DISPATCH) ? cq_entry_rdata_q : dvm_rfifo_rdata;
 
 
 always@(*) begin
@@ -617,18 +737,22 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cq_iofence_atd_valid <= 1'b0;
-    else if ((cq_cs == DECODE) && (cq_entry.opcode == 7'd2) && cq_rvalid_i && cq_rlast_i)
-        cq_iofence_atd_valid <= 1'b1;
-    else if (cq_cs == DVM_SYNC)
-        cq_iofence_atd_valid <= 1'b1;
-    else if (cq_atd_fence_ready_i)
+    else if (cq_iofence_end || cq_sync_end)
         cq_iofence_atd_valid <= 1'b0;
+    else if (cq_iofence_atd_valid && cq_atd_fence_ready_i)
+        cq_iofence_atd_valid <= 1'b0;
+    else if ((cq_cs == DISPATCH) && cq_fifo_wen && (cq_entry.opcode == 7'd2))
+        cq_iofence_atd_valid <= 1'b1;
+    else if ((cq_cs == DVM_SYNC) && !cq_iofence_atd_end)
+        cq_iofence_atd_valid <= 1'b1;
+    else
+        cq_iofence_atd_valid <= cq_iofence_atd_valid;
 end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cq_iofence_atd_end <= 1'b0;
-    else if (cq_iofence_end)
+    else if (cq_iofence_end || cq_sync_end)
         cq_iofence_atd_end <= 1'b0;
     else if (cq_iofence_atd_valid && cq_atd_fence_ready_i)
         cq_iofence_atd_end <= 1'b1;
@@ -648,9 +772,9 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cq_iofence_atc_end <= 1'b0;
-    else if (cq_iofence_end)
+    else if (cq_iofence_end || cq_sync_end)
         cq_iofence_atc_end <= 1'b0;
-    else if (cq_atc_fence_ready_i)//pulse
+    else if ((cq_cs == IOFENCE_END) && cq_atc_fence_ready_i)
         cq_iofence_atc_end <= 1'b1;
 end
 
@@ -660,8 +784,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         cq_iofence_end <= 1'b0;
     else if (cq_iofence_end)
         cq_iofence_end <= 1'b0;
-//    else if (cq_iofence_atd_end && cq_iofence_acd_end && cq_iofence_atc_end)
-    else if (cq_iofence_atd_end && cq_iofence_acd_end)
+    else if (cq_iofence_atd_end && cq_iofence_acd_end && cq_iofence_atc_end)
+//    else if (cq_iofence_atd_end && cq_iofence_acd_end)
         cq_iofence_end <= 1'b1;
 end
 
@@ -727,17 +851,18 @@ end
 ////////**********************************************************************************************************///////
 //ace5-liteDVM:tlb invalid
 ////////**********************************************************************************************************///////
-assign cq_acready_o = cq_cs == IDLE;
+assign cq_acready_o = cq_acready;
 assign cq_crvalid_o = cq_crvalid;
 assign cq_crresp_o = 5'b00000;
+assign cq_acready = (cq_cs == IDLE) && !cq_crvalid && !dvm_rfifo_full && !dvm_rfifo_wen && !dvm_inv_en && !dvm_sync_en;
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cq_crvalid <= 1'b0;
-    else if (!cq_crvalid && cq_crready_i)
-        cq_crvalid <= 1'b0;
-    else if (cq_acvalid_i && (cq_acsnoop_i == 4'b1111))
+    else if (cq_acvalid_i && cq_acready && (cq_acsnoop_i == 4'b1111))
         cq_crvalid <= 1'b1;
+    else if (cq_crvalid && cq_crready_i)
+        cq_crvalid <= 1'b0;
     else
         cq_crvalid <= cq_crvalid;
 end
@@ -745,7 +870,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         dvm_inv_raddr1 <= 52'd0;
-    else if (cq_acvalid_i && (cq_acsnoop_i == 4'b1111) && (cq_acaddr_i[14:12] == 3'd0) && !dvm_inv_raddr2_en)
+    else if (cq_acvalid_i && cq_acready && (cq_acsnoop_i == 4'b1111) && (cq_acaddr_i[14:12] == 3'd0) && !dvm_inv_raddr2_en)
         dvm_inv_raddr1 <= cq_acaddr_i;
     else
         dvm_inv_raddr1 <= dvm_inv_raddr1;
@@ -754,7 +879,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         dvm_inv_vmidext1 <= 4'd0;
-    else if (cq_acvalid_i && (cq_acsnoop_i == 4'b1111) && (cq_acaddr_i[14:12] == 3'd0) && !dvm_inv_raddr2_en)
+    else if (cq_acvalid_i && cq_acready && (cq_acsnoop_i == 4'b1111) && (cq_acaddr_i[14:12] == 3'd0) && !dvm_inv_raddr2_en)
         dvm_inv_vmidext1 <= cq_acvmidext_i;
     else
         dvm_inv_vmidext1 <= dvm_inv_vmidext1;
@@ -763,9 +888,9 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         dvm_inv_raddr2_en <= 1'b0;
-    else if (cq_acvalid_i && dvm_inv_raddr2_en && (cq_acsnoop_i == 4'b1111))
+    else if (cq_acvalid_i && cq_acready && dvm_inv_raddr2_en && (cq_acsnoop_i == 4'b1111))
         dvm_inv_raddr2_en <= 1'b0;
-    else if (cq_acvalid_i && (cq_acsnoop_i == 4'b1111) && (cq_acaddr_i[14:12] == 3'd0) && cq_acaddr_i[0])
+    else if (cq_acvalid_i && cq_acready && (cq_acsnoop_i == 4'b1111) && (cq_acaddr_i[14:12] == 3'd0) && cq_acaddr_i[0])
         dvm_inv_raddr2_en <= 1'b1;
     else
         dvm_inv_raddr2_en <= dvm_inv_raddr2_en;
@@ -774,9 +899,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         dvm_inv_en <= 1'b0;
-    else if (cq_acvalid_i && (cq_acsnoop_i == 4'b1111) && (cq_acaddr_i[14:12] == 3'd0) && !cq_acaddr_i[0])
-        dvm_inv_en <= 1'b1;
-    else if (cq_acvalid_i && (cq_acsnoop_i == 4'b1111) && (cq_acaddr_i[14:12] == 3'd0) && dvm_inv_raddr2_en)
+    else if (cq_acvalid_i && cq_acready && (cq_acsnoop_i == 4'b1111) && (dvm_inv_raddr2_en || (cq_acaddr_i[14:12] == 3'd0 && !cq_acaddr_i[0])))
         dvm_inv_en <= 1'b1;
     else
         dvm_inv_en <= 1'b0;
@@ -785,7 +908,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         dvm_sync_en <= 1'b0;
-    else if (cq_acvalid_i && (cq_acsnoop_i == 4'b1111) && (cq_acaddr_i[14:12] == 3'd4))//sync
+    else if (cq_acvalid_i && cq_acready && (cq_acsnoop_i == 4'b1111) &&  !dvm_inv_raddr2_en && (cq_acaddr_i[14:12] == 3'd4))//sync
         dvm_sync_en <= 1'b1;
     else
         dvm_sync_en <= 1'b0;
@@ -803,7 +926,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         dvm_inv_raddr2 <= 52'd0;
-    else if (cq_acvalid_i && dvm_inv_raddr2_en && (cq_acsnoop_i == 4'b1111))
+    else if (cq_acvalid_i && cq_acready && dvm_inv_raddr2_en && (cq_acsnoop_i == 4'b1111))
         dvm_inv_raddr2 <= cq_acaddr_i;
     else
         dvm_inv_raddr2 <= dvm_inv_raddr2;
@@ -812,7 +935,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         dvm_inv_vmidext2 <= 4'd0;
-    else if (cq_acvalid_i && dvm_inv_raddr2_en && (cq_acsnoop_i == 4'b1111))
+    else if (cq_acvalid_i && cq_acready && dvm_inv_raddr2_en && (cq_acsnoop_i == 4'b1111))
         dvm_inv_vmidext2 <= cq_acvmidext_i;
     else
         dvm_inv_vmidext2 <= dvm_inv_vmidext2;
@@ -825,9 +948,9 @@ end
 always@(*) begin
     if (!iommu_rstn)
         va = 45'd0;
-    else if (dvm_inv_en && !cq_acaddr_i[0] && !dvm_inv_raddr2_en)
+    else if (dvm_inv_en && !dvm_inv_raddr1[0])
         va = 45'd0;
-    else if (dvm_inv_en && dvm_inv_raddr2_en)
+    else if (dvm_inv_en && dvm_inv_raddr1[0])
         va = {dvm_inv_raddr1[47:44],dvm_inv_raddr2[47:44],dvm_inv_raddr1[43:40],dvm_inv_raddr2[43:40],dvm_inv_raddr2[3],dvm_inv_raddr2[39:12]};
     else
         va = va_q;
@@ -846,9 +969,9 @@ end
 always@(*) begin
     if (!iommu_rstn)
         vmid = 16'd0;
-    else if (dvm_inv_en && !cq_acaddr_i[0] && !dvm_inv_raddr2_en)
+    else if (dvm_inv_en && !dvm_inv_raddr1[0])
         vmid = {dvm_inv_raddr1[43:40],dvm_inv_vmidext1,dvm_inv_raddr1[31:24]};
-    else if (dvm_inv_en && dvm_inv_raddr2_en)
+    else if (dvm_inv_en && dvm_inv_raddr1[0])
         vmid = {dvm_inv_vmidext2,dvm_inv_vmidext1,dvm_inv_raddr1[31:24]};
     else
         vmid = vmid_q;
@@ -884,7 +1007,7 @@ end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
-        inv_func_q <= 16'd0;
+        inv_func_q <= 3'd0;
     else
         inv_func_q <= inv_func;
 end

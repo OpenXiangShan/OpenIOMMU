@@ -36,6 +36,9 @@ module iommu_sw_apb
     input       [3:0]               iommu_pqcsr_i,
     input       [3:0]               iommu_ipsr_i,
 
+    output                          iommu_wsi_en_o,
+    output      [3:0]               iommu_ddtp_mode_o,
+
     output      [4:0]               iommu_cqb_size_o,
     output      [43:0]              iommu_cqb_ppn_o,
     output      [31:0]              iommu_cqt_o,
@@ -67,6 +70,9 @@ module iommu_sw_apb
     logic                   iommu_apb_en;
     logic [31:0]            iommu_apb_rdata;
 
+    logic [2:0]             iommu_fctl;
+    logic [3:0]             iommu_ddtp;
+
     logic [48:0]            iommu_cqb;
     logic [31:0]            iommu_cqt;
     logic [48:0]            iommu_fqb;
@@ -82,6 +88,8 @@ module iommu_sw_apb
     logic [31:0]            iommu_msi_data[15:0];//32
     logic [15:0]            iommu_msi_mask;
 
+assign iommu_ddtp_mode_o = iommu_ddtp;
+assign iommu_wsi_en_o = iommu_fctl[1];
 
 assign iommu_cqb_size_o = iommu_cqb[4:0];
 assign iommu_cqb_ppn_o = iommu_cqb[48:5];
@@ -108,40 +116,40 @@ assign iommu_apb_slverr_o = iommu_apb_wen || iommu_apb_ren;
 
 assign iommu_apb_wen = iommu_apb_wen_i && iommu_penable_i && (
                             ((iommu_apb_addr_i >= 12'h300) && (iommu_apb_addr_i <= 12'h3fc)) ||
-                            (iommu_apb_addr_i == 12'h018) || 
-                            (iommu_apb_addr_i == 12'h01c) || 
-                            (iommu_apb_addr_i == 12'h024) || 
-                            (iommu_apb_addr_i == 12'h028) || 
-                            (iommu_apb_addr_i == 12'h02c) || 
-                            (iommu_apb_addr_i == 12'h030) || 
-                            (iommu_apb_addr_i == 12'h038) || 
-                            (iommu_apb_addr_i == 12'h03c) || 
-                            (iommu_apb_addr_i == 12'h040) || 
-                            (iommu_apb_addr_i == 12'h048) || 
-                            (iommu_apb_addr_i == 12'h04c) || 
-                            (iommu_apb_addr_i == 12'h050) || 
-                            (iommu_apb_addr_i == 12'h2f8) || 
+                            (iommu_apb_addr_i == 12'h018) ||
+                            (iommu_apb_addr_i == 12'h01c) ||
+                            (iommu_apb_addr_i == 12'h024) ||
+                            (iommu_apb_addr_i == 12'h028) ||
+                            (iommu_apb_addr_i == 12'h02c) ||
+                            (iommu_apb_addr_i == 12'h030) ||
+                            (iommu_apb_addr_i == 12'h038) ||
+                            (iommu_apb_addr_i == 12'h03c) ||
+                            (iommu_apb_addr_i == 12'h040) ||
+                            (iommu_apb_addr_i == 12'h048) ||
+                            (iommu_apb_addr_i == 12'h04c) ||
+                            (iommu_apb_addr_i == 12'h050) ||
+                            (iommu_apb_addr_i == 12'h2f8) ||
                             (iommu_apb_addr_i == 12'h2fc));
 
 assign iommu_apb_ren = iommu_apb_ren_i && iommu_penable_i && (
                             ((iommu_apb_addr_i >= 12'h300) && (iommu_apb_addr_i <= 12'h3fc)) ||
-                            (iommu_apb_addr_i == 12'h018) || 
+                            (iommu_apb_addr_i == 12'h018) ||
                             (iommu_apb_addr_i == 12'h01c) ||
                             (iommu_apb_addr_i == 12'h020) ||
-                            (iommu_apb_addr_i == 12'h024) || 
-                            (iommu_apb_addr_i == 12'h028) || 
-                            (iommu_apb_addr_i == 12'h02c) || 
+                            (iommu_apb_addr_i == 12'h024) ||
+                            (iommu_apb_addr_i == 12'h028) ||
+                            (iommu_apb_addr_i == 12'h02c) ||
                             (iommu_apb_addr_i == 12'h030) ||
                             (iommu_apb_addr_i == 12'h034) ||
-                            (iommu_apb_addr_i == 12'h038) || 
-                            (iommu_apb_addr_i == 12'h03c) || 
+                            (iommu_apb_addr_i == 12'h038) ||
+                            (iommu_apb_addr_i == 12'h03c) ||
                             (iommu_apb_addr_i == 12'h040) ||
                             (iommu_apb_addr_i == 12'h044) ||
-                            (iommu_apb_addr_i == 12'h048) || 
-                            (iommu_apb_addr_i == 12'h04c) || 
-                            (iommu_apb_addr_i == 12'h050) || 
-                            (iommu_apb_addr_i == 12'h054) || 
-                            (iommu_apb_addr_i == 12'h2f8) || 
+                            (iommu_apb_addr_i == 12'h048) ||
+                            (iommu_apb_addr_i == 12'h04c) ||
+                            (iommu_apb_addr_i == 12'h050) ||
+                            (iommu_apb_addr_i == 12'h054) ||
+                            (iommu_apb_addr_i == 12'h2f8) ||
                             (iommu_apb_addr_i == 12'h2fc));
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
@@ -171,6 +179,8 @@ end
 //end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn) begin
+        iommu_fctl <= 3'd0;
+        iommu_ddtp <= 4'd0;
         iommu_cqb <= 49'd0;
         iommu_cqt <= 32'd0;
         iommu_fqb <= 49'd0;
@@ -185,9 +195,9 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         for (int i = 0;i < 16; i++) begin
             iommu_msi_addr[i] <= 56'd0;
             iommu_msi_data[i] <= 32'd0;
-            iommu_msi_mask[i] <= 1'b0;
+            iommu_msi_mask[i] <= 1'b1;
         end
-    end else if (iommu_apb_wen_i) begin
+    end else if (iommu_apb_wen_i && iommu_penable_i) begin
         if (iommu_apb_addr_i >= 12'h300 && iommu_apb_addr_i <= 12'h3fc) begin
             case (iommu_apb_addr_i[3:0])
                 4'h0: iommu_msi_addr[(iommu_apb_addr_i[7:0] - 8'h00) >> 4][31:0] <= iommu_apb_wdata_i;
@@ -202,6 +212,14 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
                     end
             endcase
         end else case (iommu_apb_addr_i)
+            12'h008:
+            begin
+                iommu_fctl <= iommu_apb_wdata_i[2:0];
+            end
+            12'h010:
+            begin
+                iommu_ddtp <= iommu_apb_wdata_i[3:0];
+            end
             12'h018:
             begin
                 iommu_cqb[4:0] <= iommu_apb_wdata_i[4:0];
@@ -271,6 +289,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
             12'h2fc: iommu_icvec[63:32] <= iommu_apb_wdata_i;
             default:
             begin
+                iommu_fctl <= iommu_fctl;
+                iommu_ddtp <= iommu_ddtp;
                 iommu_cqb <= iommu_cqb;
                 iommu_cqt <= iommu_cqt;
                 iommu_fqb <= iommu_fqb;
@@ -300,7 +320,7 @@ end
 
 //for (j = 0;j < 16;j++) begin
 //12'h300+j*16: iommu_apb_rdata <= iommu_msi_addr[j][31:0];
-//12'h304+j*16: iommu_apb_rdata <= {18'd0,iommu_msi_addr[j][13:0]};
+//12'h304+j*16: iommu_apb_rdata <= {8'd0,iommu_msi_addr[j][55:32]};
 //12'h308+j*16: iommu_apb_rdata <= iommu_msi_data[j];
 //12'h30c+j*16: iommu_apb_rdata <= {31'd0,iommu_msi_mask[j]};
 //end
@@ -311,8 +331,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     end else if (iommu_apb_ren_i) begin
         if (iommu_apb_addr_i >= 12'h300 && iommu_apb_addr_i <= 12'h3fc)
             case (iommu_apb_addr_i[3:0])
-                4'h0: iommu_apb_rdata <= iommu_msi_addr[(iommu_apb_addr_i[7:0] - 8'h00) >> 4][31:0];
-                4'h4: iommu_apb_rdata <= {18'd0, iommu_msi_addr[(iommu_apb_addr_i[7:0] - 8'h04) >> 4][13:0]};
+                4'h0: iommu_apb_rdata <= {iommu_msi_addr[(iommu_apb_addr_i[7:0] - 8'h00) >> 4][31:2], 2'b00};
+                4'h4: iommu_apb_rdata <= {8'd0, iommu_msi_addr[(iommu_apb_addr_i[7:0] - 8'h04) >> 4][55:32]};
                 4'h8: iommu_apb_rdata <= iommu_msi_data[(iommu_apb_addr_i[7:0] - 8'h08) >> 4];
                 4'hc: iommu_apb_rdata <= {31'd0, iommu_msi_mask[(iommu_apb_addr_i[7:0] - 8'h0c) >> 4]};
                 default: iommu_apb_rdata <= 32'd0;
@@ -344,32 +364,44 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
                 iommu_apb_rdata <= iommu_pqt_i;//RO
             12'h048:
             begin
-                iommu_apb_rdata[7:0] <= iommu_cqcsr[7:0];
-                iommu_apb_rdata[11:8] <= iommu_cqcsr_i[3:0];//RO
-                iommu_apb_rdata[15:12] <= iommu_cqcsr[15:12];
-                iommu_apb_rdata[17:16] <= iommu_cqcsr_i[5:4];//RO
-                iommu_apb_rdata[31:18] <= iommu_cqcsr[31:18];
+                iommu_apb_rdata[1:0]   <= iommu_cqcsr[1:0];
+                iommu_apb_rdata[7:2]   <= 6'd0;                 //reserved WPRI
+                iommu_apb_rdata[11:8]  <= iommu_cqcsr_i[3:0];   //RO
+                iommu_apb_rdata[15:12] <= 4'd0;                 //reserved WPRI
+                iommu_apb_rdata[17:16] <= iommu_cqcsr_i[5:4];   //RO
+                iommu_apb_rdata[27:18] <= 10'd0;                //reserved WPRI
+                iommu_apb_rdata[31:28] <= 4'd0;                 //custom WPRI
             end
             12'h04c:
             begin
-                iommu_apb_rdata[7:0] <= iommu_fqcsr[7:0];
-                iommu_apb_rdata[9:8] <= iommu_fqcsr_i[1:0];
-                iommu_apb_rdata[15:10] <= iommu_fqcsr[15:10];
-                iommu_apb_rdata[17:16] <= iommu_fqcsr_i[3:2];//RO
-                iommu_apb_rdata[31:18] <= iommu_fqcsr[31:18];
+                iommu_apb_rdata[1:0]   <= iommu_fqcsr[1:0];
+                iommu_apb_rdata[7:2]   <= 6'd0;                 //reserved WPRI
+                iommu_apb_rdata[9:8]   <= iommu_fqcsr_i[1:0];
+                iommu_apb_rdata[15:10] <= 6'd0;                 //reserved WPRI
+                iommu_apb_rdata[17:16] <= iommu_fqcsr_i[3:2];   //RO
+                iommu_apb_rdata[27:18] <= 10'd0;                //reserved WPRI
+                iommu_apb_rdata[31:28] <= 4'd0;                 //custom WPRI
             end
             12'h050:
             begin
-                iommu_apb_rdata[7:0] <= iommu_pqcsr[7:0];
-                iommu_apb_rdata[9:8] <= iommu_pqcsr_i[1:0];
-                iommu_apb_rdata[15:10] <= iommu_pqcsr[15:10];
-                iommu_apb_rdata[17:16] <= iommu_pqcsr_i[3:2];//RO
-                iommu_apb_rdata[31:18] <= iommu_pqcsr[31:18];
+                iommu_apb_rdata[1:0]   <= iommu_pqcsr[1:0];
+                iommu_apb_rdata[7:2]   <= 6'd0;                 //reserved WPRI
+                iommu_apb_rdata[9:8]   <= iommu_pqcsr_i[1:0];
+                iommu_apb_rdata[15:10] <= 6'd0;                 //reserved WPRI
+                iommu_apb_rdata[17:16] <= iommu_pqcsr_i[3:2];   //RO
+                iommu_apb_rdata[27:18] <= 10'd0;                //reserved WPRI
+                iommu_apb_rdata[31:28] <= 4'd0;                 //custom WPRI
             end
             12'h054:
                 iommu_apb_rdata <= {28'd0,iommu_ipsr_i};
-            12'h2f8: iommu_apb_rdata <= iommu_icvec[31:0];
-            12'h2fc: iommu_apb_rdata <= iommu_icvec[63:32];
+            12'h2f8:
+            begin
+                if (iommu_fctl[1])
+                    iommu_apb_rdata <= 32'd0;
+                else
+                    iommu_apb_rdata <= {16'd0, iommu_icvec[15:0]};
+            end
+            12'h2fc: iommu_apb_rdata <= 32'd0;                 //custom WPRI
             default:iommu_apb_rdata <= 32'd0;
         endcase
     end

@@ -58,13 +58,7 @@ module iommu_acd_riscv_hpm_cnt #(
     logic                                           inhibit;
     logic [63:0]                                    counter;
 
-    always@(*) begin
-        pid_mask_bits = 20'hfffff;
-        for(int unsigned i=20; i>0; i--) begin
-            if(dmask_i & (pid_pscid_i[i-1]==1'b0))
-                pid_mask_bits = 20'hfffff << i;
-        end
-    end
+    assign pid_mask_bits = 20'hfffff;
     assign pid_pscid_masked = pid_pscid_i & pid_mask_bits;
 
     always@(*) begin

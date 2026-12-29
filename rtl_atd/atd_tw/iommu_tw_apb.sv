@@ -44,7 +44,7 @@ module iommu_tw_apb
 //***************************************************************//
 //signal defination
 //***************************************************************//
-    localparam [63:0]   iommu_caps  = 64'h1f8_c7e68610;
+    localparam [63:0]   iommu_caps  = 64'h1f8_e7e68610;
 
     logic                   iommu_apb_ready;
     logic                   iommu_apb_wen;

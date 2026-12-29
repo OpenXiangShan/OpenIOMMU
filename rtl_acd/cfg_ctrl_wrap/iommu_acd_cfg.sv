@@ -127,7 +127,7 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
             iommu_ddtp <= 'd0;
         end
         else if(csr_wr & (msg_addr == IOMMU_DDTP       )) begin
-            iommu_ddtp <= msg_wdata;
+            iommu_ddtp <= {msg_wdata[31:5], 1'b0, msg_wdata[3:0]};
         end
     end
     
@@ -346,7 +346,7 @@ endgenerate
             else if(csr_rd) begin
                 msg_rvalid_o <= 1'b1;
                 case(msg_addr)
-                IOMMU_FCTL                  : msg_rdata_o <= {iommu_fctl[31:3],3'd0 ,               19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
+                IOMMU_FCTL                  : msg_rdata_o <= {iommu_fctl[31:3], 1'b0,iommu_fctl[1],1'b0, 19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
                 IOMMU_DDTP                  : msg_rdata_o <= {iommu_ddtp            ,               19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
                 IOMMU_IOCOUNTINH            : msg_rdata_o <= {iocountinh,                           19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
                 IOMMU_IOHPMCTRBASE+(8*1 -8) : msg_rdata_o <= {iohpmctr_counter_i[1 ][31:0],         19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};

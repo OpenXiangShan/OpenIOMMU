@@ -32,6 +32,7 @@ module iommu_atd_sw #(
     output                          iommu_apb_slverr_o,
 
     input                           atd_ipsr_pmip_i,
+    output                          iommu_wsi_int_o,
     //cq to atd-cache
     output                          cq_atd_fifo_wen_o,
     output  [127:0]                 cq_atd_fifo_din_o,
@@ -164,6 +165,9 @@ module iommu_atd_sw #(
     logic   [3:0]                   iommu_pqcsr;
     logic   [3:0]                   iommu_ipsr;
 
+    logic                           iommu_wsi_en;
+    logic   [3:0]                   iommu_ddtp_mode;
+
     logic   [4:0]                   iommu_cqb_size;
     logic   [43:0]                  iommu_cqb_ppn;
     logic   [31:0]                  iommu_cqt;
@@ -176,7 +180,8 @@ module iommu_atd_sw #(
     logic   [5:0]                   iommu_cqcsr_r;
     logic   [3:0]                   iommu_fqcsr_r;
     logic   [3:0]                   iommu_pqcsr_r;
-    logic   [3:0]                   iommu_ipsr_r;
+    logic   [3:0]                   iommu_ipsr_msi;
+    logic   [3:0]                   iommu_ipsr_msi2sw;
     logic   [3:0]                   iommu_ipsr_hw2sw;
     logic                           iommu_ipsr_cip;
     logic                           iommu_ipsr_fip;
@@ -192,8 +197,11 @@ module iommu_atd_sw #(
     logic [63:0]                    cq_iofence_waddr;
     logic [31:0]                    cq_iofence_wdata;
     logic                           cq_iofence_wready;
+    logic                           cq_iofence_wrerr;
 
-assign iommu_ipsr_r = {iommu_ipsr_pip,atd_ipsr_pmip_i,iommu_ipsr_fip,iommu_ipsr_cip};
+assign iommu_ipsr_msi = iommu_wsi_en ? 4'd0 : {iommu_ipsr_pip,atd_ipsr_pmip_i,iommu_ipsr_fip,iommu_ipsr_cip};
+assign iommu_wsi_int_o = iommu_wsi_en ? (iommu_ipsr_pip || atd_ipsr_pmip_i || iommu_ipsr_fip || iommu_ipsr_cip) : 1'b0;
+assign iommu_ipsr_hw2sw = iommu_wsi_en ? {iommu_ipsr_pip,atd_ipsr_pmip_i,iommu_ipsr_fip,iommu_ipsr_cip} : iommu_ipsr_msi2sw;
 
 iommu_sw_apb u0_iommu_sw_apb
     (
@@ -217,6 +225,9 @@ iommu_sw_apb u0_iommu_sw_apb
     .iommu_fqcsr_i                  (iommu_fqcsr_r),
     .iommu_pqcsr_i                  (iommu_pqcsr_r),
     .iommu_ipsr_i                   (iommu_ipsr_hw2sw),
+
+    .iommu_wsi_en_o                 (iommu_wsi_en       ),
+    .iommu_ddtp_mode_o              (iommu_ddtp_mode    ),
 
     .iommu_cqb_size_o               (iommu_cqb_size     ),
     .iommu_cqb_ppn_o                (iommu_cqb_ppn      ),
@@ -248,6 +259,9 @@ u1_iommu_atd_cq
     (
     .iommu_clk                      (iommu_clk),
     .iommu_rstn                     (iommu_rstn),
+
+    .iommu_wsi_en_i                 (iommu_wsi_en   ),
+    .iommu_ddtp_mode_i              (iommu_ddtp_mode),
 
     .iommu_cqb_ppn_i                (iommu_cqb_ppn),
     .iommu_cqb_size_i               (iommu_cqb_size),
@@ -281,6 +295,7 @@ u1_iommu_atd_cq
     .cq_iofence_waddr_o             (cq_iofence_waddr),
     .cq_iofence_wdata_o             (cq_iofence_wdata),
     .cq_iofence_wready_i            (cq_iofence_wready),
+    .cq_iofence_wrerr_i             (cq_iofence_wrerr),
 
     //ace5-liteDVM
     .cq_acvalid_i                   (cq_acvalid_i),
@@ -416,14 +431,15 @@ iommu_atd_msi u4_iommu_atd_msi
     .iommu_msi_data_i               (iommu_msi_data),
 
     // Interrupt pending bits
-    .msi_intp_i                     (iommu_ipsr_r),
-    .ipsr_hw2sw_o                   (iommu_ipsr_hw2sw),
+    .msi_intp_i                     (iommu_ipsr_msi),
+    .ipsr_hw2sw_o                   (iommu_ipsr_msi2sw),
 
     //from cq
     .cq_iofence_wvalid_i            (cq_iofence_wvalid),
     .cq_iofence_waddr_i             (cq_iofence_waddr),
     .cq_iofence_wdata_i             (cq_iofence_wdata),
     .cq_iofence_wready_o            (cq_iofence_wready),
+    .cq_iofence_wrerr_o             (cq_iofence_wrerr),
 
     .up_ad_wen_i                    (up_ad_wen_i),
     .up_ad_wdata_i                  (up_ad_wdata_i),

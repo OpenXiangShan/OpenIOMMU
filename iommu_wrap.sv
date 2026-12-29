@@ -25,6 +25,7 @@ module iommu_wrap(
     output [31:0]               iommu_prdata_o,
     output                      iommu_pready_o,
     output                      iommu_pslverr_o,
+    output                      iommu_wsi_int_o,
 
     input  [9:0]               iommu_slv_awid,
     input  [39:0]               iommu_slv_awaddr,
@@ -1464,6 +1465,7 @@ u5_iommu_atd
     .iommu_pready_o                 (iommu_inst_pready              ),
     .iommu_pslverr_o                (iommu_inst_pslverr           ),
 
+    .iommu_wsi_int_o                (iommu_wsi_int_o                ),
     //input from acd
     .atd_c2t_rvalid_i               (tc_c2t_rvalid                  ),
     .atd_c2t_rready_o               (tc_c2t_rready                  ),

@@ -33,6 +33,7 @@ module iommu_atd_msi (
     input [63:0]                    cq_iofence_waddr_i,
     input [31:0]                    cq_iofence_wdata_i,
     output                          cq_iofence_wready_o,
+    output                          cq_iofence_wrerr_o,
 
     //from ptw
     input                           up_ad_wen_i,
@@ -50,6 +51,7 @@ module iommu_atd_msi (
     output  [3:0]                   msi_awcache_o,
     output                          msi_wvalid_o,
     input                           msi_wready_i,
+    output  [3:0]                   msi_wid_o,
     output                          msi_wlast_o,
     output  [31:0]                  msi_wstrb_o,
     output  [255:0]                 msi_wdata_o,
@@ -70,13 +72,6 @@ module iommu_atd_msi (
     localparam  logic   [3:0]   PQ_MSI_ID           = 4'd10;
 
 //  localparam  logic   [11:0]  MSI_ST_ACCESS_FAULT = 12'd273;
-
-    logic                           atd_iofence_wen;
-    logic                           atd_iofence_ren;
-    logic [87:0]                    atd_iofence_din;
-    logic [87:0]                    atd_iofence_dout;
-    logic                           atd_iofence_full;
-    logic                           atd_iofence_empty;
     logic                           atd_msi_iofence_en;
     logic [55:0]                    cq_iofence_waddr;
     logic [31:0]                    cq_iofence_wdata;
@@ -165,7 +160,7 @@ assign msi_awatop_o = msi_awatop;
 assign msi_awcache_o = msi_awcache;
 // W
 assign msi_wdata_o  = msi_wdata;
-
+assign msi_wid_o    = msi_awid_q;
 assign msi_wstrb_o  = msi_wstrb;
 assign msi_wlast_o = (msi_cs == W_DATA);
 
@@ -173,7 +168,7 @@ assign msi_wlast_o = (msi_cs == W_DATA);
 assign msi_wvalid_o = (msi_cs == W_DATA);
 
 // B
-assign msi_bready_o = ((msi_cs == B_RESP) && msi_bvalid_i);
+assign msi_bready_o = (msi_cs == B_RESP);
 
 //assign msi_write_error_o = (msi_cs == ERROR);
 
@@ -278,12 +273,12 @@ end
 always@(*) begin
     if (!iommu_rstn)
         msi_awaddr = 56'd0;
-    else if (up_ad_en)
+    else if (up_ad_wfifo_ren)
         msi_awaddr = {up_ad_wfifo_dout[52:0],3'd0};
     else if (atd_msi_iofence_en)
-        msi_awaddr = {cq_iofence_waddr[55:3],3'd0};
+        msi_awaddr = {cq_iofence_waddr[55:2],2'd0};
     else if (msi_ren)
-        msi_awaddr = {msi_addr[55:3],3'd0};
+        msi_awaddr = {msi_addr[55:2],2'd0};
     else
         msi_awaddr = msi_awaddr_q;
 end
@@ -319,7 +314,7 @@ always@(*) begin
             default:
                 msi_wdata = msi_wdata_q;
         endcase
-    else if (atd_iofence_ren)
+    else if (atd_msi_iofence_en)
         case (cq_iofence_waddr[4:2])
             3'd0:
                 msi_wdata = {224'd0,cq_iofence_wdata};
@@ -390,7 +385,7 @@ always@(*) begin
             default:
                 msi_wstrb = msi_wstrb_q;
         endcase
-    else if (atd_iofence_ren)
+    else if (atd_msi_iofence_en)
         case (cq_iofence_waddr[4:2])
             3'd0:
                 msi_wstrb = {28'd0,4'hf};
@@ -435,30 +430,10 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         msi_wstrb_q <= msi_wstrb;
 end
 
-assign cq_iofence_wready_o = !atd_iofence_full;
-assign atd_iofence_wen = cq_iofence_wvalid_i && !atd_iofence_full;
-assign atd_iofence_din = {cq_iofence_waddr_i[55:0],cq_iofence_wdata_i};
-assign cq_iofence_waddr = atd_iofence_dout[87:32];
-assign cq_iofence_wdata = atd_iofence_dout[31:0];
-
-
-atd_sync_fifo
-    #(
-    .FIFO_WID       (88),
-    .FIFO_DEPTH_WID (3),
-    .FIFO_DEPTH     (8),
-    .REG_OUT        (0)
-    )
-u0_atd_iofence_wfifo(
-    .clk            (iommu_clk),
-    .rstn           (iommu_rstn),
-    .wen            (atd_iofence_wen),
-    .ren            (atd_iofence_ren),
-    .din            (atd_iofence_din),
-    .dout           (atd_iofence_dout),
-    .full           (atd_iofence_full),
-    .empty          (atd_iofence_empty)
-   );
+assign cq_iofence_wready_o = (msi_cs == B_RESP) && msi_bvalid_i && (msi_bid_i == IOFENCE_ID);
+assign cq_iofence_wrerr_o = (msi_bresp_i != RESP_OKAY);
+assign cq_iofence_waddr = cq_iofence_waddr_i[55:0];
+assign cq_iofence_wdata = cq_iofence_wdata_i;
 
 
 atd_sync_fifo
@@ -468,7 +443,7 @@ atd_sync_fifo
     .FIFO_DEPTH     (16),
     .REG_OUT        (0)
     )
-u1_atd_ad_rfifo(
+u_atd_ad_rfifo(
     .clk            (iommu_clk),
     .rstn           (iommu_rstn),
     .wen            (up_ad_wen_i),
@@ -558,7 +533,7 @@ always@(*) begin
                 msi_ns = GET_PM_CFG;
             else if (pq_msi_flag && pq_pending_en && (!pq_msi_mask))
                 msi_ns = GET_PQ_CFG;
-            else if (!atd_iofence_empty)
+            else if (cq_iofence_wvalid_i)
                 msi_ns = GET_IOFENCE_CFG;
             else if (!up_ad_wfifo_empty)
                 msi_ns = GET_UP_AD;
@@ -677,16 +652,6 @@ end
 ////////**********************************************************************************///////
 //iofence
 ////////**********************************************************************************///////
-always@(posedge iommu_clk or negedge iommu_rstn) begin
-    if (!iommu_rstn)
-        atd_iofence_ren <= 1'b0;
-    else if (msi_cs == GET_IOFENCE_CFG)
-        atd_iofence_ren <= 1'b1;
-    else
-        atd_iofence_ren <= 1'b0;
-end
-
-
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         atd_msi_iofence_en <= 1'b0;

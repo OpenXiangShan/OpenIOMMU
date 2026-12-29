@@ -63,7 +63,8 @@ module atd_sync_fifo(
   reg [FIFO_DEPTH_WID-1:0]    fifo_rptr;
   reg [FIFO_WID-1:0]          dout_r;
   reg [FIFO_WID-1:0]          fifo_mem [0:FIFO_DEPTH-1];
-  wire                        full,empty;
+  reg                         full;
+  wire                        empty;
 //  integer i;
   wire                        ptr_clear= empty& ~wen & ~ren;
   //wire [FIFO_DEPTH_WID-1:0]   wptr     = fifo_wptr;
@@ -116,7 +117,14 @@ module atd_sync_fifo(
           fifo_cnt <= fifo_cnt - 1'b1;
   end
 
-  assign    full  =  fifo_cnt==FIFO_DEPTH;
+  always@(*) begin
+    if (!rstn)
+        full = 1'b1;
+    else if (fifo_cnt==FIFO_DEPTH)
+        full = 1'b1;
+    else
+        full = 1'b0;
+ end
   //assign    afull =  fifo_cnt==FIFO_DEPTH-1;
   assign    empty =  fifo_cnt==0;
 //  assign    cnt   =  fifo_cnt;

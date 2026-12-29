@@ -91,7 +91,7 @@ module iommu_atd_ptw #(
     //remove-5bit-reserved
     output                          ats_fault_valid_o,
     output  [15:0]                  ats_fault_record_o,
-    input                           ats_fault_ready_i,
+    input                           ats_fault_full_i,
 
     //output to t2r and then to pcie-rc
     //remove-46bit-reserved
@@ -117,6 +117,7 @@ module iommu_atd_ptw #(
     output  [7:0]                   ptw_awlen_o,
     output                          ptw_wvalid_o,
     input                           ptw_wready_i,
+    output  [3:0]                   ptw_wid_o,
     output                          ptw_wlast_o,
     output  [31:0]                  ptw_wstrb_o,
     output  [255:0]                 ptw_wdata_o,
@@ -187,9 +188,10 @@ module iommu_atd_ptw #(
     S2_L0_PTE       ,
     AW_REQ_S1       ,
     AW_REQ          ,
+    W_DATA_S1       ,
     W_DATA          ,
     B_RESP          ,
-    PTW_END     ,
+    PTW_END         ,
     ERROR
     } ptw_cs,ptw_ns;
 
@@ -250,6 +252,8 @@ module iommu_atd_ptw #(
     logic [1:0]                 ptw_req_mode;
     logic                       ptw_ats_prpr;
     logic                       ptw_en_pri;
+    logic                       ptw_t2gpa;
+    logic                       ptw_en_ats;
     logic [23:0]                ptw_req_did;
     logic [19:0]                ptw_req_pid;
     logic                       ptw_req_pv;
@@ -336,6 +340,7 @@ module iommu_atd_ptw #(
     logic                       ext_error;
     logic                       s1_permit_error;
     logic                       s2_permit_error;
+    logic                       s1_ens_error;
     logic                       ptw_iova_error;
     logic                       ptw_error_flag;
     logic                       ptw_error_flag_d;
@@ -394,9 +399,11 @@ module iommu_atd_ptw #(
     logic [52:0]                up_ad_addr;
 
     logic  [3:0]                ptw_awid;
+    logic  [3:0]                ptw_awid_q;
     logic  [31:0]               ptw_wstrb;
     logic  [255:0]              ptw_wdata;
-    logic  [3:0]                ptw_awid_q;
+    logic  [3:0]                ptw_wid;
+    logic  [3:0]                ptw_wid_q;
     logic  [31:0]               ptw_wstrb_q;
     logic  [255:0]              ptw_wdata_q;
 ////////**********************************************************************************************************///////
@@ -554,16 +561,21 @@ end
 
 
 always@(*) begin
-    case (ptw_cs)
+    if (!iommu_rstn)
+        ptw_ns = IDLE;
+    else case (ptw_cs)
         IDLE:
             if (!ptw_rfifo_empty)
                 ptw_ns = PTW_LOOKUP_DELAY;
             else
                 ptw_ns = IDLE;
         PTW_LOOKUP_DELAY:
-            if (ptw_is_bare_pre || ((ptw_req_mode == 2'd0) && cdw_is_error))
+            if ((ptw_rfifo_rdata[309:308] == 2'd1) && (cdw_is_error || !ptw_rfifo_rdata[232] ||
+                (ptw_is_bare_pre && (|ptw_rfifo_rdata[219:196])))) // v1 OAS=40, no truncation
+                ptw_ns = ERROR;
+            else if (ptw_is_bare_pre || ((ptw_rfifo_rdata[309:308] == 2'd0) && cdw_is_error))
                 ptw_ns = PTW_END;
-            else if (((ptw_req_mode == 2'd2) && !ptw_en_pri) || ((ptw_req_mode == 2'd1) && !ptw_en_ats) || ptw_error_flag)
+            else if (ptw_error_flag)
                 ptw_ns = ERROR;
             else
                 ptw_ns = PTW_LOOKUP_REQ;
@@ -584,7 +596,7 @@ always@(*) begin
                     ptw_ns = ERROR;
                 else if (gpa_is_msi)
                     ptw_ns = PTW_MSI_DELAY;//access msi_pte_req
-                else if (ptw_s2_en)
+                else if (ptw_s2_en && (ptw_req_mode != 2'd1))
                     ptw_ns = PTW_LOOKUP_REQ;
                 else if (s1ptc_hit_lvl_i == 3'd3)
                     ptw_ns = S1_L3_PTE;
@@ -592,6 +604,8 @@ always@(*) begin
                     ptw_ns = S1_L2_PTE;
                 else if (s1ptc_hit_lvl_i == 3'd1)
                     ptw_ns = S1_L1_PTE;
+                else if ((s1ptc_hit_lvl_i == 3'd0) && (ptw_req_mode == 2'd1))
+                    ptw_ns = S1_L0_PTE;
                 else if (s1ptc_hit_lvl_i == 3'd0)
                     ptw_ns = PTW_END;
                 else
@@ -790,11 +804,11 @@ always@(*) begin
                         ptw_ns = PTW_END;
                 else if (s1_lvl_cnt == 3'd4)
                     ptw_ns = S1_L3_REQ;
-                else if (s1_lvl_cnt == 2'd3)
+                else if (s1_lvl_cnt == 3'd3)
                     ptw_ns = S1_L2_REQ;
-                else if (s1_lvl_cnt == 2'd2)
+                else if (s1_lvl_cnt == 3'd2)
                     ptw_ns = S1_L1_REQ;
-                else if (s1_lvl_cnt == 2'd1)
+                else if (s1_lvl_cnt == 3'd1)
                     ptw_ns = S1_L0_REQ;
                 else//cdw_implicit_access
                     ptw_ns = IDLE;
@@ -819,11 +833,11 @@ always@(*) begin
                         ptw_ns = PTW_END;
                 else if (s1_lvl_cnt == 3'd4)
                     ptw_ns = S1_L3_REQ;
-                else if (s1_lvl_cnt == 2'd3)
+                else if (s1_lvl_cnt == 3'd3)
                     ptw_ns = S1_L2_REQ;
-                else if (s1_lvl_cnt == 2'd2)
+                else if (s1_lvl_cnt == 3'd2)
                     ptw_ns = S1_L1_REQ;
-                else if (s1_lvl_cnt == 2'd1)
+                else if (s1_lvl_cnt == 3'd1)
                     ptw_ns = S1_L0_REQ;
                 else// no cdw_implicit_access
                     ptw_ns = IDLE;
@@ -831,7 +845,7 @@ always@(*) begin
                 ptw_ns = S2_L0_PTE;
         AW_REQ_S1:
             if (ptw_awready_i)
-                ptw_ns = W_DATA;
+                ptw_ns = W_DATA_S1;
             else
                 ptw_ns = AW_REQ_S1;
         AW_REQ:
@@ -839,6 +853,11 @@ always@(*) begin
                 ptw_ns = W_DATA;
             else
                 ptw_ns = AW_REQ;
+        W_DATA_S1:
+            if (ptw_wready_i)
+                ptw_ns = B_RESP;
+            else
+                ptw_ns = W_DATA_S1;
         W_DATA:
             if (ptw_wready_i)
                 ptw_ns = B_RESP;
@@ -861,7 +880,7 @@ always@(*) begin
                 ptw_ns = PTW_END;
         ERROR:
             if (((ptw_req_mode == 2'd0) && !ptw_wfifo_full_i && ptw_fq_ready_i) ||
-                ((ptw_req_mode == 2'd1) && !ats_fault_ready_i))
+                ((ptw_req_mode == 2'd1) && !ats_fault_full_i && (!ptw_fq_valid || ptw_fq_ready_i)))
                 ptw_ns = IDLE;
             else
                 ptw_ns = ERROR;
@@ -882,7 +901,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         lookup_s1ptc_valid <= 1'b0;
     else if (ptw_rfifo_ren_d && (ptw_req_mode == 2'd2) && ptw_en_pri)
         lookup_s1ptc_valid <= 1'b1;
-    else if (ptw_rfifo_ren_d && (ptw_req_mode == 2'd1) && ptw_en_ats)
+    else if ((ptw_cs == PTW_LOOKUP_REQ) && ptw_rfifo_ren_d &&
+             (ptw_req_mode == 2'd1) && ptw_en_ats && ptw_s1_en && !ptw_implicit_access)
         lookup_s1ptc_valid <= 1'b1;
     else if (ptw_rfifo_ren_d && (ptw_req_mode == 2'd0) && ptw_s1_en)
         lookup_s1ptc_valid <= 1'b1;
@@ -910,14 +930,17 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         lookup_s2ptc_valid <= 1'b0;
     else if ((ptw_cs == PTW_LOOKUP_ACK) && (ptw_req_mode == 2'd2) && s1ptc_hit_valid_i && ptw_s2_en && ptw_en_pri)
         lookup_s2ptc_valid <= 1'b1;
-    else if (ptw_rfifo_ren_d && (ptw_req_mode == 2'd1) && ptw_en_ats && ptw_t2gpa)
+    else if ((ptw_cs == PTW_LOOKUP_REQ) && ptw_rfifo_ren_d &&
+             (ptw_req_mode == 2'd1) && ptw_en_ats && (ptw_implicit_access || (!ptw_s1_en && ptw_s2_en && !iova_is_msi)))
         lookup_s2ptc_valid <= 1'b1;
     else if (ptw_rfifo_ren_d && (ptw_req_mode == 2'd0) && (ptw_implicit_access || (!ptw_s1_en && ptw_s2_en && !iova_is_msi)))
         lookup_s2ptc_valid <= 1'b1;
-    else if ((ptw_cs == PTW_LOOKUP_ACK) && (ptw_req_mode == 2'd0) && s1ptc_hit_valid_i && ptw_s2_en)
+    else if ((ptw_cs == PTW_LOOKUP_ACK) && s1ptc_hit_valid_i && ptw_s2_en &&
+             ((ptw_req_mode == 2'd0) || ((ptw_req_mode == 2'd1) && ptw_en_ats && !s1ptc_hit_i)))
         lookup_s2ptc_valid <= 1'b1;
     else if (((ptw_cs == S1_L3_PTE) || (ptw_cs == S1_L2_PTE) || (ptw_cs == S1_L1_PTE) || (ptw_cs == S1_L0_PTE)) &&
-                    ptw_rvalid_i && ptw_rlast_i && ptw_s2_en && !up_d_en && !gpa_is_msi)
+                    ((ptw_rvalid_i && ptw_rlast_i) || ((ptw_req_mode == 2'd1) && s1ptc_hit_valid && s1ptc_hit)) &&
+                    ptw_s2_en && !up_d_en && !gpa_is_msi)
         lookup_s2ptc_valid <= 1'b1;
     else if ((ptw_cs == B_RESP) && ptw_bvalid_i && (ptw_bresp_i == RESP_OKAY) && (ptw_bid_i == UP_D1_ID) && ptw_s2_en)
         lookup_s2ptc_valid <= 1'b1;
@@ -961,6 +984,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         s1_lvl_cnt <= 3'd4;
     else if (ptw_rfifo_ren_d && ptw_s1_en && ptw_s2_en && acd_para[11:8] == 4'd8)
         s1_lvl_cnt <= 3'd3;
+    else if ((ptw_req_mode == 2'd1) && (ptw_cs == PTW_LOOKUP_ACK) && s1ptc_hit_valid_i && s1ptc_hit_i && ptw_s2_en)
+        s1_lvl_cnt <= s1ptc_hit_lvl_i;
     else if ((ptw_cs == S1_L3_REQ) && ptw_s2_en)
         s1_lvl_cnt <= 3'd3;
     else if ((ptw_cs == S1_L2_REQ) && ptw_s2_en)
@@ -1573,9 +1598,10 @@ end
 //- (1): W transaction and pte.w=0;
 //- (2): RX transaction and pte.x=0;
 
-assign s1_ppn_rsv_error = (acd_para[11:8] == 4'd9) ? |pte.ppn[43:38] : |pte.ppn[43:29];
+assign s1_ppn_rsv_error = ((ptw_s2_en ? acd_para[15:12] : acd_para[11:8]) == 4'd9) ? |pte.ppn[43:38] : |pte.ppn[43:29];
 assign s2_ppn_rsv_error = (acd_para[15:12] == 4'd9) ? |pte.ppn[43:38] : |pte.ppn[43:29];
-assign ext_error = pte.n && (pte.ppn[3:0] != 4'b1000) || (pte.pbmt == 2'd3);
+assign ext_error = !((ptw_cs == S2_L0_PTE) && (iova_is_msi || gpa_is_msi)) &&
+                   ((pte.n && (pte.ppn[3:0] != 4'b1000)) || (pte.pbmt == 2'd3));
 assign s1_permit_error = (ptw_req_mode == 2'd1 && !pte.r) ||
                     (req_is_store && !pte.w) || (req_is_load && !pte.r) || (req_is_rx && !pte.x);
 assign s1_ens_error = (!ptw_priv_lvl && !pte.u) || (ptw_priv_lvl && pte.u && (!ptw_pc_sum || req_is_rx));
@@ -1585,7 +1611,10 @@ assign s2_permit_error = (ptw_req_mode == 2'd1 && !pte.r) ||
 assign ptw_iova_error = (acd_para[11:8] == 4'd8 && ptw_req_iova[26] && ptw_req_iova[51:27] != 25'h1ffffff) ||
                         (acd_para[11:8] == 4'd8 && !ptw_req_iova[26] && ptw_req_iova[51:27] != 25'h0000000) ||
                         (acd_para[11:8] == 4'd9 && ptw_req_iova[35] && ptw_req_iova[51:36] != 16'hffff) ||
-                        (acd_para[11:8] == 4'd9 && !ptw_req_iova[35] && ptw_req_iova[51:36] != 16'h0000);
+                        (acd_para[11:8] == 4'd9 && !ptw_req_iova[35] && ptw_req_iova[51:36] != 16'h0000) ||
+                        ((ptw_req_mode == 2'd1) && !ptw_s1_en && ptw_s2_en &&
+                         (((acd_para[15:12] == 4'd8) && (|ptw_req_iova[51:29])) ||
+                          ((acd_para[15:12] == 4'd9) && (|ptw_req_iova[51:38]))));
 
 always@(*) begin
     if (!iommu_rstn)
@@ -1593,7 +1622,8 @@ always@(*) begin
     else if (ptw_rfifo_ren_d && msi_en && (ptw_req_mode == 2'd0) && msi_iova_match && !req_is_store && !cdw_is_error_d)
         ptw_other_error = 1'b1;
     //*****STORE_PAGE_FAULT or LOAD_PAGE_FAULT****//
-    else if (ptw_rfifo_ren_d && (ptw_req_mode == 2'd0) && ptw_iova_error && !cdw_is_error_d)
+    else if (ptw_rfifo_ren_d && ptw_iova_error && !cdw_is_error_d &&
+             ((ptw_req_mode == 2'd0) || ((ptw_req_mode == 2'd1) && (ptw_cs == PTW_LOOKUP_REQ) && !ptw_implicit_access)))
         ptw_other_error = 1'b1;
     //*****MSI_PT_DATA_CORRUPTION*****//
     else if (ptw_rvalid_i && ptw_rlast_i && (ptw_rresp_i != RESP_OKAY))
@@ -1670,8 +1700,11 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         ptw_cause_code <= 12'd0;
     else if (ptw_rfifo_ren_d && msi_en && (ptw_req_mode == 2'd0) && msi_iova_match && !req_is_store && !cdw_is_error_d)
         ptw_cause_code <= INSTR_ACCESS_FAULT;
-    else if (ptw_rfifo_ren_d && (ptw_req_mode == 2'd0) && ptw_iova_error && !cdw_is_error_d)
-        if (req_is_rx)
+    else if (ptw_rfifo_ren_d && ptw_iova_error && !cdw_is_error_d && ((ptw_req_mode == 2'd0) || ((ptw_req_mode == 2'd1) &&
+              (ptw_cs == PTW_LOOKUP_REQ) && !ptw_implicit_access)))
+        if ((ptw_req_mode == 2'd1) && !ptw_s1_en && ptw_s2_en)
+            ptw_cause_code <= LOAD_GUEST_PAGE_FAULT;
+        else if (req_is_rx)
             ptw_cause_code <= INSTR_PAGE_FAULT;
         else if (req_is_store)
             ptw_cause_code <= STORE_PAGE_FAULT;
@@ -1734,6 +1767,11 @@ assign ptw_fq_record_o = {14'd0,ptw_gpa_iotval2[49:2],iotval2_bit1,iotval2_bit0,
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         ptw_fq_valid <= 1'b0;
+    // Keep the fault record stable until the FQ accepts it.
+    else if ((ptw_req_mode == 2'd1) && ptw_fq_valid && !ptw_fq_ready_i)
+        ptw_fq_valid <= 1'b1;
+    else if ((ptw_req_mode == 2'd1) && ptw_rvalid_i && ptw_rlast_i && (ptw_rresp_i != RESP_OKAY))
+        ptw_fq_valid <= !acd_para[2];
     else if ((ptw_cs == ERROR) && !ptw_error_flag_d && msi_gpa_match && !req_is_store && ptw_fq_ready_i)
         ptw_fq_valid <= !acd_para[2];
     else if ((ptw_req_mode == 2'd0) && (ptw_cs == ERROR))
@@ -1864,7 +1902,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     else if ((ptw_cs == S1_L3_PTE || ptw_cs == S1_L2_PTE || ptw_cs == S1_L1_PTE || ptw_cs == S1_L0_PTE) &&
                     ((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit)) &&
                     (pte.r || pte.x) && (s1_permit_error || s1_ens_error))
-        op_code <= 2'd1;
+        op_code <= ptw_s2_en ? 2'd2 : 2'd1;
     else if ((ptw_cs == S2_L3_PTE || ptw_cs == S2_L2_PTE || ptw_cs == S2_L1_PTE || ptw_cs == S2_L0_PTE) &&
                     ((ptw_rvalid_i && ptw_rlast_i) || (s2ptc_hit_valid && s2ptc_hit)) && !iova_is_msi && !gpa_is_msi &&
                     (pte.r || pte.x) && s2_last_flag && (s2_permit_error || !pte.u))
@@ -2096,8 +2134,8 @@ assign ats_resp_wdata_o = ats_resp_wdata;
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         ats_resp_wen <= 1'b0;
-    else if ((ptw_req_mode == 2'd1) && !ptw_error_flag_d && ptw_error_flag)
-        ats_resp_wen <= 1'b1;
+//    else if ((ptw_req_mode == 2'd1) && !ptw_error_flag_d && ptw_error_flag)
+//        ats_resp_wen <= 1'b1;
     else if ((ptw_req_mode == 2'd1) && (ptw_cs == PTW_END) && !ats_resp_full_i)
         ats_resp_wen <= 1'b1;
     else
@@ -2106,50 +2144,42 @@ end
 
 
 always@(*) begin
-    if (!iommu_rstn)
-        allow_x = 1'b0;
-    else if (ptw_rfifo_ren)
-        allow_x = 1'b0;
-    else if ((ptw_req_mode == 2'd1) && ptw_en_ats && ptw_s1_en && !ptw_s2_en)
-        allow_x = s1_perm[2] && s1_perm[0] && ats_req_InD;
-    else if ((ptw_req_mode == 2'd1) && ptw_en_ats && ptw_s2_en)
-        allow_x = s2_perm[2] && s2_perm[0] && ats_req_InD;
-    else
-        allow_x = 1'b0;
-end
-
-always@(*) begin
-    if (!iommu_rstn)
-        allow_w = 1'b0;
-    else if (ptw_rfifo_ren)
-        allow_w = 1'b0;
-    else if ((ptw_req_mode == 2'd1) && ptw_en_ats && ptw_s1_en && !ptw_s2_en)
-        allow_w = s1_perm[1];
-    else if ((ptw_req_mode == 2'd1) && ptw_en_ats && ptw_s2_en)
-        allow_w = s2_perm[1];
-    else
-        allow_w = 1'b0;
-end
-
-always@(*) begin
-    if (!iommu_rstn)
+    if (!iommu_rstn) begin
         allow_r = 1'b0;
-    else if (ptw_rfifo_ren)
+        allow_w = 1'b0;
+        allow_x = 1'b0;
+    end else if ((ptw_req_mode == 2'd1) && ptw_en_ats && !ptw_rfifo_ren) begin
+        // Permission bits [5,2,1,0] are D, X, W, R. Both active stages must grant access.
+        allow_r = (!ptw_s1_en || s1_perm[0]) && (!ptw_s2_en || s2_perm[0]);
+        allow_w = (!ptw_s1_en || (s1_perm[1] && s1_perm[5])) &&
+                  (!ptw_s2_en || (s2_perm[1] && s2_perm[5]));
+        allow_x = ats_req_InD && allow_r && (!ptw_s1_en || s1_perm[2]) &&
+                  (!ptw_s2_en || s2_perm[2]);
+    end else begin
         allow_r = 1'b0;
-    else if ((ptw_req_mode == 2'd1) && ptw_en_ats && ptw_s1_en && !ptw_s2_en)
-        allow_r = !s1_perm[1] || s1_perm[0];
-    else if ((ptw_req_mode == 2'd1) && ptw_en_ats && ptw_s2_en)
-        allow_r = !s2_perm[1] || s2_perm[0];
-    else
-        allow_r = 1'b0;
+        allow_w = 1'b0;
+        allow_x = 1'b0;
+    end
 end
 
 assign ama = 3'd0;
-assign trans_rng = 4'd0;
+assign trans_rng = {2'b00,bypass,1'b0};
 assign bypass = ptw_is_bare;
-assign untranslated = (ptw_req_mode == 2'd1) && (op_code == 2'd0);
+assign untranslated = (ptw_req_mode == 2'd1) && (iova_is_msi || gpa_is_msi) && mrif_en;
 //114=160-46rsv
-assign ats_resp_wdata = {ptw_spaddr,13'd0,ama,8'd0,trans_rng,13'd0,allow_x,allow_w,allow_r,bypass,4'b0,untranslated,ptw_req_idx,4'd2};
+always@(*) begin
+    if (!iommu_rstn)
+        ats_resp_wdata = 114'd0;
+    else begin
+        ats_resp_wdata = {ptw_spaddr,13'd0,ama,8'd0,trans_rng,13'd0,
+                          allow_x,allow_w,allow_r,bypass,4'b0,untranslated,ptw_req_idx,4'd2};
+        if (bypass || untranslated)
+            ats_resp_wdata[113:62] = 52'd0;
+        // T2GPA affects the returned address after both stages have been checked.
+        else if (ptw_t2gpa && ptw_s2_en)
+            ats_resp_wdata[113:62] = {14'd0,ptw_gpa_q[RISCV_GLEN-1:12]};
+    end
+end
 ////////**********************************************************************************************************///////
 //gen ats fault output signal to atd_t2r module
 ////////**********************************************************************************************************///////
@@ -2161,9 +2191,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         ats_fault_valid <= 1'b0;
     else if (ptw_rfifo_ren)
         ats_fault_valid <= 1'b0;
-    else if ((ptw_req_mode == 2'd1) && (ptw_cs == ERROR))
-        ats_fault_valid <= 1'b1;
-    else if ((ptw_req_mode == 2'd1) && ptw_error_flag && ats_fault_ready_i)
+    else if ((ptw_req_mode == 2'd1) && (ptw_cs == ERROR) && (ptw_ns == IDLE))
         ats_fault_valid <= 1'b1;
     else
         ats_fault_valid <= 1'b0;
@@ -2171,17 +2199,24 @@ end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
-        ats_fault_type <= 2'd0;
+        ats_fault_type <= 2'b00;
+    else if (ptw_rfifo_ren && (ptw_rfifo_rdata[309:308] == 2'd1) && !ptw_rfifo_rdata[232])
+        ats_fault_type <= 2'b10;
     else if (ptw_rfifo_ren)
-        ats_fault_type <= 2'd0;
+        ats_fault_type <= 2'b00;
+    else if ((ptw_req_mode == 2'd1) && ptw_rfifo_dout[252])
+        ats_fault_type <= ptw_rfifo_dout[307:306];
     else if ((ptw_req_mode == 2'd1) && !ptw_en_ats)
-        ats_fault_type <= 2'd2;
+        ats_fault_type <= 2'b10;
+    else if ((ptw_req_mode == 2'd1) && (ptw_cs == ERROR) &&
+             ((ptw_cause_code == LOAD_PAGE_FAULT) || guest_fq))
+        ats_fault_type <= 2'b00;
     else if ((ptw_req_mode == 2'd1) && ptw_error_flag)
-        ats_fault_type <= 2'd1;
+        ats_fault_type <= 2'b01;
 end
 
 
-assign ats_fault_record = {2'd0,ats_fault_type,ptw_req_idx,4'd2};
+assign ats_fault_record = {2'd0,ats_fault_type,ptw_req_idx,4'd1};
 
 ////////**********************************************************************************************************///////
 //amo update A/D bit to memory
@@ -2275,12 +2310,13 @@ assign ptw_awaddr_o = {up_ad_addr,3'd0};
 assign ptw_awlen_o  = 8'd0;         // MSI writes 32-bytes wide/only one transfer
 assign ptw_awvalid_o = (ptw_cs == AW_REQ_S1) || (ptw_cs == AW_REQ);
 // W
+assign ptw_wid_o = ptw_wid;
 assign ptw_wdata_o  = ptw_wdata;
 assign ptw_wstrb_o  = ptw_wstrb;
-assign ptw_wlast_o = (ptw_cs == W_DATA);
+assign ptw_wlast_o = (ptw_cs == W_DATA_S1) || (ptw_cs == W_DATA);
 
 // Send data through W channel
-assign ptw_wvalid_o = (ptw_cs == W_DATA);
+assign ptw_wvalid_o = (ptw_cs == W_DATA_S1) || (ptw_cs == W_DATA);
 
 // B
 assign ptw_bready_o = ((ptw_cs == B_RESP) && ptw_bvalid_i);
@@ -2303,11 +2339,28 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         ptw_awid_q <= ptw_awid;
 end
 
+always@(*) begin
+    if (!iommu_rstn)
+        ptw_wid = 4'h0;
+    else if (ptw_cs == W_DATA_S1)
+        ptw_wid = UP_D1_ID;
+    else if (ptw_cs == W_DATA)
+        ptw_wid = UP_D2_ID;
+    else
+        ptw_wid = ptw_wid_q;
+end
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        ptw_wid_q <= 4'h0;
+    else
+        ptw_wid_q <= ptw_wid;
+end
 
 always@(*) begin
     if (!iommu_rstn)
         ptw_wdata = 256'd0;
-    else if (ptw_cs == W_DATA)
+    else if (ptw_cs == W_DATA_S1 || (ptw_cs == W_DATA))
         case (up_ad_addr[1:0])
             2'd0:
                 ptw_wdata = {192'd0,56'd0,up_ad_pte};
@@ -2334,7 +2387,7 @@ end
 always@(*) begin
     if (!iommu_rstn)
         ptw_wstrb = 32'd0;
-    else if (ptw_cs == W_DATA)
+    else if (ptw_cs == W_DATA_S1 || (ptw_cs == W_DATA))
         case (up_ad_addr[1:0])
             2'd0:
                 ptw_wstrb = {24'd0,7'd0,1'b1};

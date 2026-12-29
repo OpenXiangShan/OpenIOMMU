@@ -152,7 +152,7 @@ module iommu_atd_tw #(
     //remove-5bit-reserved
     output                          ats_fault_valid_o,
     output  [15:0]                  ats_fault_record_o,
-    input                           ats_fault_ready_i,
+    input                           ats_fault_full_i,
 
     //output to t2r and then to pcie-rc
     //remove-46bit-reserved
@@ -298,7 +298,7 @@ module iommu_atd_tw #(
     logic                           up_s1ptc_ready;
     logic  [2:0]                    up_s1ptc_lvl;
     logic                           up_s1ptc_leaf;
-    logic                           up_s2ptc_gv;
+    logic                           up_s1ptc_gv;
     logic  [63:0]                   up_s1ptc_svnapot;
     logic  [511:0]                  up_s1ptc_pte;
     logic  [51:0]                   up_s1ptc_va;
@@ -309,6 +309,7 @@ module iommu_atd_tw #(
     logic                           up_s2ptc_ready;
     logic  [2:0]                    up_s2ptc_lvl;
     logic                           up_s2ptc_leaf;
+    logic                           up_s2ptc_gv;
     logic  [63:0]                   up_s2ptc_svnapot;
     logic  [511:0]                  up_s2ptc_pte;
     logic  [51:0]                   up_s2ptc_gpa;
@@ -578,7 +579,7 @@ u3_iommu_atd_ptw
     //to ats_t2r
     .ats_fault_valid_o              (ats_fault_valid_o),
     .ats_fault_record_o             (ats_fault_record_o),
-    .ats_fault_ready_i              (ats_fault_ready_i),
+    .ats_fault_full_i              (ats_fault_full_i),
     .ats_resp_wen_o                 (ats_resp_wen_o),
     .ats_resp_wdata_o               (ats_resp_wdata_o),
     .ats_resp_full_i                (ats_resp_full_i),

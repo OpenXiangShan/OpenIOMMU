@@ -325,6 +325,13 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_runtime_output("qemu-linux-nvme-ext4", text + marker)
 
+    def test_fifo_errors_override_pass_marker(self):
+        for error in ("Overflow", "Underflow"):
+            log = (f"TOP.fifo: at time 0 ERROR: FIFO is {error}.\n"
+                   "IOMMU_CI_PASS:rtl-dma-fault:nonce\n")
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, "FIFO"):
+                check_runtime_output("rtl-dma-fault", log)
+
     def test_readonly_apb_rejection_requires_assertion(self):
         rejection = "APB write PSLVERR: addr=0x00000000 data=0xffffffff\n"
         assertion = "EXPECTED_APB_REJECT addr=0x00000000 data=0xffffffff\n"

@@ -634,10 +634,10 @@ assign iommu_inst_penable           = iommu_penable_i   & (iommu_paddr_i[15:12]=
 assign iommu_test_pready            = traffic_window ? traffic_pready : gen_pready;
 assign iommu_pready_o               = iommu_paddr_i[15:12]=='d0 ? iommu_inst_pready :
                                       iommu_paddr_i[15:12]=='d1 ? iommu_test_pready :
-                                      iommu_paddr_i[15:12]=='hf ? axi_mon_pready  : 1'b0;
+                                      iommu_paddr_i[15:12]=='hf ? axi_mon_pready  : (iommu_psel_i && iommu_penable_i);
 assign iommu_pslverr_o              = iommu_paddr_i[15:12]=='d0 ? iommu_inst_pslverr :
                                       iommu_paddr_i[15:12]=='d1 ? iommu_test_pslverr :
-                                      iommu_paddr_i[15:12]=='hf ? axi_mon_pslverr : 1'b1;
+                                      iommu_paddr_i[15:12]=='hf ? axi_mon_pslverr : (iommu_psel_i && iommu_penable_i);
 assign iommu_test_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]=='d1);
 assign iommu_inst_psel              = iommu_psel_i      & (iommu_paddr_i[15:12]==0);
 assign iommu_test_pslverr         = traffic_window ? traffic_pslverr : gen_pslverr;

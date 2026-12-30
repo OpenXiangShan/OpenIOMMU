@@ -202,7 +202,7 @@ static void apb(Test &test)
 
 static void translate(Test &test)
 {
-    require(test.read64(0) & (uint64_t(1) << 21), "AMO A/D capability required");
+    require(test.read64(0) & (uint64_t(1) << 24), "AMO_HWAD capability required");
     test.tables(true);
     test.dma_roundtrip(0x1ff1, DATA1 + 0xff1, 96, 1);
     require((test.memory.get64(test.leaf[1] + 8) & 0xc0) == 0xc0, "first-page A/D update missing");

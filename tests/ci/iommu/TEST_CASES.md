@@ -21,6 +21,7 @@ APB 用例要求只读 capability 写返回失败、寄存器值不变，并准�
 
 每个用例在新进程中创建独立 Verilator 实例，隔离模型状态；不以 `$finish`
 提前结束来冒充通过。运行器要求退出码 0 和独立的本次 nonce 成功行同时成立。
+即使存在成功行，驱动日志中出现 FIFO 上溢或下溢也会导致用例失败。
 Linux guest 关闭 echo 后读取命令响应；目标文件在卸载/重新挂载后再次比较。
 `qemu_to_iosystem` 没有 guest poweroff device；全部断言和最终卸载完成后通过
 QMP `quit` 收尾，要求退出码 0。提前退出或必须强杀的进程不能通过。

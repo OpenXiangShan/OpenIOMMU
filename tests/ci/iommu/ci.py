@@ -102,6 +102,8 @@ def pipeline_for(work):
 
 
 def check_runtime_output(case_id, text):
+    if re.search(r"FIFO is (?:Overflow|Underflow)\b", text):
+        raise ValueError("FIFO overflow or underflow")
     diagnostics = []
     if case_id == "qemu-linux-nvme-ext4":
         diagnostics = check_boot_uart(text)

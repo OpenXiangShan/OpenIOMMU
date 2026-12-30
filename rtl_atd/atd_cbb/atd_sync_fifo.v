@@ -130,17 +130,15 @@ module atd_sync_fifo(
 //  assign    cnt   =  fifo_cnt;
 
 //synopsys translate_off
-always @ (posedge clk or negedge rstn) begin
-   if(full&wen&~ren) begin
-     $display("%m: at time %t ERROR: FIFO is Overflow.",$time);
-     #100;
-     $finish;
-   end else if(empty&ren&~wen) begin
-     $display("%m: at time %t ERROR: FIFO is Underflow.",$time);
-     #100;
-     $finish;
-   end
-end
+  // During reset full is asserted to block writes, regardless of occupancy.
+  always @(posedge clk) begin
+      if (rstn) begin
+          if (full && wen && !ren)
+              $fatal(1, "%m: at time %t ERROR: FIFO is Overflow.", $time);
+          else if (empty && ren && !wen)
+              $fatal(1, "%m: at time %t ERROR: FIFO is Underflow.", $time);
+      end
+  end
 //synopsys translate_on
 
 endmodule

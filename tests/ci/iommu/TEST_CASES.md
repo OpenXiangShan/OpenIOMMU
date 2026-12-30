@@ -5,8 +5,8 @@ stub/refmodel smoke 和全 SoC RTL-system 不属于这些用例。
 
 | ID | 成功断言 |
 | --- | --- |
-| picker-runtime | API open、复位、步进、capability `0x1f8c7e68610`、close，关闭后输出带 nonce 的 marker |
-| rtl-apb | capability/reset 值；RO 写准确返回 PSLVERR 且不改变值；MSI data 读回；DDTP 高低 32 位读回 |
+| picker-runtime | API open、复位、步进、capability `0x1f8e7e68610`（IGS=2，同时支持 MSI 和 WSI）、close，关闭后输出带 nonce 的 marker |
+| rtl-apb | capability/reset 值；RO 写准确返回 PSLVERR 且不改变值；检查 `FCTL.WSI` 复位值、切换到 WSI 并恢复 MSI 后的读回值；MSI data 读回；DDTP 高低 32 位读回 |
 | rtl-dma-bypass | 显式开启硬件 bypass；非对齐/跨 32-byte beat/跨页数据；实际 GPA、数据、guard bytes/strobe 和读取内容 |
 | rtl-dma-translate | 硬件 bypass 关闭；extended DDT、DID 1/2、PV=0/PDTV=0、S-stage Sv39、G-stage Bare；跨页写入正确 GPA；两页 A/D 和 ACE `awatop=0x13`；同 IOVA 的 DID 2 读到不同 GPA |
 | rtl-dma-fault | 非法 DID/DC、未映射写、只读页写分别失败；FQ cause `258/15/15`，DID、TTYP=3、IOVA 准确；payload 未改变；无 FQ overflow/memory fault |

@@ -173,7 +173,7 @@ struct Test {
 
 static void runtime(Test &test)
 {
-    require(test.read64(0) == 0x1f8c7e68610ULL, "capability mismatch");
+    require(test.read64(0) == 0x1f8e7e68610ULL, "capability mismatch"); // IGS=2 (MSI and WSI).
     test.step(128);
 }
 
@@ -185,6 +185,14 @@ static void apb(Test &test)
     require(!mmio_write(test.handle, 0, 0xffffffff), "read-only capability write was accepted");
     std::puts("EXPECTED_APB_REJECT addr=0x00000000 data=0xffffffff");
     require(test.read64(0) == caps, "capability register is writable");
+    // Exercise both interrupt modes while DDTP and all queues are off.
+    constexpr uint32_t wsi = 1u << 1;
+    const auto fctl = test.read(0x8);
+    require(!(fctl & wsi), "FCTL.WSI reset mismatch");
+    test.write(0x8, fctl | wsi);
+    require(test.read(0x8) == (fctl | wsi), "FCTL.WSI selection failed");
+    test.write(0x8, fctl);
+    require(test.read(0x8) == fctl, "FCTL.WSI restore failed");
     test.write(0x308, 0x5aa55aa5); // MSI vector data, safe while interrupts disabled.
     require(test.read(0x308) == 0x5aa55aa5, "MSI data readback mismatch");
     uint64_t ddtp = (uint64_t(0x12345) << 32) | 0x23456002;

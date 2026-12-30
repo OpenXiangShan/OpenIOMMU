@@ -425,7 +425,7 @@ always@(*) begin
         cq_ns = IDLE;
     else case (cq_cs)
         IDLE:
-            if (cq_acvalid_i && (cq_acsnoop_i == 4'b1111) && !dvm_inv_raddr2_en && (cq_acaddr_i[14:12] == 3'd4))//sync
+            if (cq_acvalid_i && cq_acready && (cq_acsnoop_i == 4'b1111) && !dvm_inv_raddr2_en && (cq_acaddr_i[14:12] == 3'd4))//sync
                 cq_ns = DVM_SYNC;
             // CQ fetch is automatically triggered when head != tail and CQ is enabled
             else if (cq_en && cq_en_d && (masked_tail != masked_head))

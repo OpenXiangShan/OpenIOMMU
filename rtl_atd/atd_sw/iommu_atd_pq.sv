@@ -351,7 +351,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         pq_pptr_q <= 'd0;
     else if (((pq_ctrl_cs == PQ_CTRL_ON) && pq_en) && (!pq_rfifo_empty) && (masked_tail != masked_head))
-        pq_pptr_q <= ({iommu_pqb_ppn, 12'b0}) | ({20'd0, masked_tail, 4'b0}); //Each "Page Request" message is 16 bytes
+        pq_pptr_q <= ({iommu_pqb_ppn, 12'b0}) + ({20'd0, masked_tail, 4'b0}); //Each "Page Request" message is 16 bytes
     else
         pq_pptr_q <= pq_pptr_q;
 end

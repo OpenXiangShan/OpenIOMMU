@@ -45,11 +45,11 @@ module iommu_atd_dtc_mtlb_upd_cabin #(
     output logic                                        upd_ack_valid_o,
     input  logic                                        upd_ack_ready_i,
     output UPDATE_REQ_TYPE                              upd_ack_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic [2:0]                                  upd2bank_req_valid_o,   // [0]: BANK_L0, [1]: BANK_L1, [2]:BANK_L2
     input  logic [2:0]                                  upd2bank_req_ready_i,
     output BANK_UPD_REQ_TYPE [2:0]                      upd2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic [2:0]                                  bank2upd_ack_valid_i,
     input  BANK_UPD_ACK_TYPE [2:0]                      bank2upd_ack_i,
     // VALID OUT
@@ -199,7 +199,7 @@ module iommu_atd_dtc_mtlb_upd_cabin #(
             end
         end
     end
-    
+
     assign upd2bank_req_valid_o[0] = (cs==S_L0) & upd2bank_req_valid;
     assign upd2bank_req_valid_o[1] = (cs==S_L1) & upd2bank_req_valid;
     assign upd2bank_req_valid_o[2] = (cs==S_L2) & upd2bank_req_valid;
@@ -313,7 +313,7 @@ generate
         assign idx_l0 = idx[BANK_L0_IDX_WIDTH+BANK_L0_SET_IDX_WIDTH-1:0];
         assign idx_l1 = idx[BANK_L1_IDX_WIDTH+BANK_L1_SET_IDX_WIDTH-1:0];
         assign idx_l2 = idx[BANK_L2_IDX_WIDTH+BANK_L2_SET_IDX_WIDTH-1:0];
-        
+
         iommu_atd_dtc_mtlb_idx #(
         .CACHE_TYPE     (CACHE_TYPE                                 ), // 0:DDTC, 1:PDTC
         .IDX_WIDTH      (MAX_BANK_IDX_WIDTH+MAX_BANK_SET_IDX_WIDTH  )  // = 7
@@ -331,7 +331,7 @@ generate
         assign idx_l0 = idx[BANK_L0_IDX_WIDTH+BANK_L0_SET_IDX_WIDTH-1:0];
         assign idx_l1 = idx[BANK_L1_IDX_WIDTH+BANK_L1_SET_IDX_WIDTH-1:0];
         assign idx_l2 = idx[BANK_L2_IDX_WIDTH+BANK_L2_SET_IDX_WIDTH-1:0];
-        
+
         iommu_atd_dtc_mtlb_idx #(
         .CACHE_TYPE     (CACHE_TYPE                                 ), // 0:DDTC, 1:PDTC
         .IDX_WIDTH      (MAX_BANK_IDX_WIDTH+MAX_BANK_SET_IDX_WIDTH  ) // = 7

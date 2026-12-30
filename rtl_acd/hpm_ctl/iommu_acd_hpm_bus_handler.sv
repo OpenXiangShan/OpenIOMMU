@@ -18,13 +18,13 @@ module iommu_acd_hpm_bus_handler #(
 )(
     input  logic                                        clk,
     input  logic                                        rstn,
-    
+
     input  logic                                        translate_req_valid_i,
     input  logic                                        translate_req_ready_i,
     input  TRANSLATE_REQ_TYPE                           translate_req_i,
-    
+
     output iommu_acd_pkg::RISCV_HPMEVT_TYPE             riscv_hpmevt_intf_o,
-    
+
     input  logic                                        spare_in
 );
 

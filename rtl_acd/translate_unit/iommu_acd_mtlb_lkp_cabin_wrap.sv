@@ -41,20 +41,20 @@ module iommu_acd_mtlb_lkp_cabin_wrap #(
 )(
     input  logic                                        clk,
     input  logic                                        rstn,
-    // LKP INPUT                                        
+    // LKP INPUT
     input  logic                                        lookup_req_valid_i,
     output logic                                        lookup_req_ready_o,
     input  LOOKUP_REQ_TYPE                              lookup_req_i,
-    // LKP OUTPUT                                       
+    // LKP OUTPUT
     output logic                                        lookup_ack_valid_o,
     input  logic                                        lookup_ack_ready_i,
     output UPDATE_REQ_TYPE                              lookup_ack_o,
     output logic                                        lookup_ack_hit_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic             [3:0] [CABIN_NUM-1:0]      lkp2bank_req_valid_o,   // [0]: BANK_4K, [1]: BANK_2M, [2]:BANK_1G, [3]:BANK_512G
     input  logic             [3:0] [CABIN_NUM-1:0]      lkp2bank_req_ready_i,
     output BANK_LKP_REQ_TYPE [3:0] [CABIN_NUM-1:0]      lkp2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic             [3:0] [CABIN_NUM-1:0]      bank2lkp_ack_valid_i,
     input  BANK_LKP_ACK_TYPE [3:0] [CABIN_NUM-1:0]      bank2lkp_ack_i,
     // BANK STATUS INPUT

@@ -16,16 +16,16 @@
 module atd_rou_ad
 #(
    parameter pPORT_NUM = 32
-  ,parameter pDATA_W   = 512 
+  ,parameter pDATA_W   = 512
   ,parameter pARID_W   = 5
   ,parameter pRMID_W   = 5
   ,parameter pMODE_SEL = 0 //0:no pool version,1:pool verison
-  ,parameter pCHN_SEL  = 1 //0:addr 1:data 
-  ,parameter TOP_BUF_SIZE = 32 // number of top buffer 
+  ,parameter pCHN_SEL  = 1 //0:addr 1:data
+  ,parameter TOP_BUF_SIZE = 32 // number of top buffer
   ,parameter TOP_BUF_VALID= 'hfff // top buffer mask
-  ,parameter BOT_BUF_SIZE = 32 // number of bottom buffer 
+  ,parameter BOT_BUF_SIZE = 32 // number of bottom buffer
   ,parameter BOT_BUF_VALID= 'hfff // bottom buffer mask
-  
+
 )(
 
 //input one port req
@@ -54,21 +54,21 @@ assign rstn = pin_rstn;
 //);
 
 
-// top buffer 
+// top buffer
 //========================================
 reg[TOP_BUF_SIZE-1:0] top_e_full;
 reg[pDATA_W*TOP_BUF_SIZE-1:0] top_e_araddr;
-reg [pARID_W*TOP_BUF_SIZE-1:0] top_e_arid; 
-reg [pRMID_W*TOP_BUF_SIZE-1:0] top_e_rmid; 
+reg [pARID_W*TOP_BUF_SIZE-1:0] top_e_arid;
+reg [pRMID_W*TOP_BUF_SIZE-1:0] top_e_rmid;
 wire[TOP_BUF_SIZE-1:0] top_e_bus;
 //========================================
-// top buffer 
+// top buffer
 //========================================
 localparam deRMID_W = pPORT_NUM;
 reg [BOT_BUF_SIZE-1:0]      bot_e_full;
 reg [pDATA_W*BOT_BUF_SIZE-1:0] bot_e_araddr;
-reg [pARID_W*BOT_BUF_SIZE-1:0] bot_e_arid; 
-reg [deRMID_W*BOT_BUF_SIZE-1:0] bot_e_rmid; 
+reg [pARID_W*BOT_BUF_SIZE-1:0] bot_e_arid;
+reg [deRMID_W*BOT_BUF_SIZE-1:0] bot_e_rmid;
 //========================================
 
 wire[BOT_BUF_SIZE-1:0] e_ren; // bottom buffer clear signals
@@ -116,17 +116,17 @@ for(top_e_id = 0; top_e_id < 1; top_e_id = top_e_id + 1) begin : top_op_0
         end
     end
 
-    //control 
+    //control
     always@(posedge clk or negedge rstn) begin
         if(!rstn) begin
             top_e_rmid[pRMID_W*top_e_id+:pRMID_W] <= 0;
             top_e_full[top_e_id] <= 0;
         end else begin
             if(port_arvalid && port_arready && (!top_e_full[top_e_id]) && TOP_BUF_VALID[top_e_id]) begin
-                top_e_rmid[pRMID_W*top_e_id+:pRMID_W] <= port_rmid; 
-                top_e_full[top_e_id] <= 1'b1;                       
+                top_e_rmid[pRMID_W*top_e_id+:pRMID_W] <= port_rmid;
+                top_e_full[top_e_id] <= 1'b1;
             end else if(top_take[top_e_id] && load && load_allowed && TOP_BUF_VALID[top_e_id]) begin
-                top_e_full[top_e_id] <= 1'b0;       
+                top_e_full[top_e_id] <= 1'b0;
             end
         end
     end
@@ -148,13 +148,13 @@ for(top_e_id = 1; top_e_id < TOP_BUF_SIZE; top_e_id = top_e_id + 1) begin : top_
             top_e_full[top_e_id] <= 0;
         end else begin
             if(port_arvalid && port_arready && (!top_e_full[top_e_id]) && (&top_e_full[top_e_id-1:0]) && TOP_BUF_VALID[top_e_id]) begin
-                top_e_rmid[pRMID_W*top_e_id+:pRMID_W] <= port_rmid; 
-                top_e_full[top_e_id] <= 1'b1;                       
+                top_e_rmid[pRMID_W*top_e_id+:pRMID_W] <= port_rmid;
+                top_e_full[top_e_id] <= 1'b1;
             end else if(top_take[top_e_id] && load && load_allowed && TOP_BUF_VALID[top_e_id]) begin
-                top_e_full[top_e_id] <= 1'b0;       
+                top_e_full[top_e_id] <= 1'b0;
             end
         end
-    end     
+    end
 end
 
 endgenerate
@@ -179,10 +179,10 @@ for(bot_e_id = 0; bot_e_id < 1; bot_e_id = bot_e_id + 1) begin : bot_op_0
         if(!rstn) begin
             bot_e_full[bot_e_id] <= 0;
             //bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 0;
-        end else begin 
+        end else begin
             if(!bot_e_take[bot_e_id] && load && BOT_BUF_VALID[bot_e_id]) begin
                 bot_e_full[bot_e_id] <= 1'b1;
-                //bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 1 << top_e_port_rmid;           
+                //bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 1 << top_e_port_rmid;
             end else if(e_ren[bot_e_id] && BOT_BUF_VALID[bot_e_id]) begin
                 bot_e_full[bot_e_id] <= 1'b0;
             end
@@ -204,10 +204,10 @@ for(bot_e_id = 1; bot_e_id < BOT_BUF_SIZE; bot_e_id = bot_e_id + 1) begin : bot_
         if(!rstn) begin
             bot_e_full[bot_e_id] <= 0;
             //bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 0;
-        end else begin 
+        end else begin
             if(!bot_e_take[bot_e_id] && (&bot_e_take[bot_e_id-1:0]) && load && BOT_BUF_VALID[bot_e_id]) begin
                 bot_e_full[bot_e_id] <= 1'b1;
-                //bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 1 << top_e_port_rmid;           
+                //bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 1 << top_e_port_rmid;
             end else if(e_ren[bot_e_id] && BOT_BUF_VALID[bot_e_id]) begin
                 bot_e_full[bot_e_id] <= 1'b0;
             end
@@ -224,49 +224,49 @@ if (pPORT_NUM == 2 && pRMID_W == 1) begin
 	    always@(posedge clk or negedge rstn) begin
 	        if(!rstn) begin
 	            bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 0;
-	        end else begin 
+	        end else begin
 	            if(!bot_e_take[bot_e_id] && load && BOT_BUF_VALID[bot_e_id]) begin
 			        case(top_e_port_rmid)
-			        	1'b0:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b01;		
-			        	1'b1:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b10;		
-			        	default:begin 
-			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b01;
+				        1'b0:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b01;
+				        1'b1:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b10;
+				        default:begin
+					        bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b01;
 
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
-                                	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
-                                	#100;
-                                	$stop;
+	                                $display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
+	                                #100;
+	                                $stop;
                                 //synopsys translate_on
-                            `endif			        
-			        	end
+                            `endif
+				        end
 		            endcase
 	            end
 	        end
 	    end
 	end
-	
+
 	for(bot_e_id = 1; bot_e_id < BOT_BUF_SIZE; bot_e_id = bot_e_id + 1) begin : bot_op_rmid
 	    //control
 	    always@(posedge clk or negedge rstn) begin
 	        if(!rstn) begin
 	            bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 0;
-	        end else begin 
+	        end else begin
 	            if(!bot_e_take[bot_e_id] && (&bot_e_take[bot_e_id-1:0]) && load && BOT_BUF_VALID[bot_e_id]) begin
 			        case(top_e_port_rmid)
-			        	1'b0:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b01;
-			        	1'b1:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b10;
-			        	default:begin 
-			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b01;
+				        1'b0:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b01;
+				        1'b1:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b10;
+				        default:begin
+					        bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 2'b01;
 
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
-                                	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
-                                	#100;
-                                	$stop;
+	                                $display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
+	                                #100;
+	                                $stop;
                                 //synopsys translate_on
                             `endif
-			        	end
+				        end
 			        endcase
 	            end
 	        end
@@ -279,23 +279,23 @@ end else if (pPORT_NUM == 3 && pRMID_W == 2) begin
 	    always@(posedge clk or negedge rstn) begin
 	        if(!rstn) begin
 	            bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 0;
-	        end else begin 
+	        end else begin
 	            if(!bot_e_take[bot_e_id] && load && BOT_BUF_VALID[bot_e_id]) begin
 			        case(top_e_port_rmid)
-			        	2'b00:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b001;		
-			        	2'b01:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b010;		
-			        	2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b100;		
-			        	default:begin 
-			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b001;
+				        2'b00:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b001;
+				        2'b01:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b010;
+				        2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b100;
+				        default:begin
+					        bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b001;
 
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
-                                	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
-                                	#100;
-                                	$stop;
+	                                $display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
+	                                #100;
+	                                $stop;
                                 //synopsys translate_on
                             `endif
-			        	end
+				        end
 			        endcase
 	            end
 	        end
@@ -307,23 +307,23 @@ end else if (pPORT_NUM == 3 && pRMID_W == 2) begin
 	    always@(posedge clk or negedge rstn) begin
 	        if(!rstn) begin
 	            bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 0;
-	        end else begin 
+	        end else begin
 	            if(!bot_e_take[bot_e_id] && (&bot_e_take[bot_e_id-1:0]) && load && BOT_BUF_VALID[bot_e_id]) begin
 			        case(top_e_port_rmid)
-			        	2'b00:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b001;
-			        	2'b01:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b010;
-			        	2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b100;
-			        	default:begin 
-			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b001;
+				        2'b00:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b001;
+				        2'b01:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b010;
+				        2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b100;
+				        default:begin
+					        bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 3'b001;
 
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
-                                	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
-                                	#100;
-                                	$stop;
+	                                $display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
+	                                #100;
+	                                $stop;
                                 //synopsys translate_on
                             `endif
-			        	end
+				        end
 			        endcase
 	            end
 	        end
@@ -336,24 +336,24 @@ end else if (pPORT_NUM == 4 && pRMID_W == 2) begin
 	    always@(posedge clk or negedge rstn) begin
 	        if(!rstn) begin
 	            bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 0;
-	        end else begin 
+	        end else begin
 	            if(!bot_e_take[bot_e_id] && load && BOT_BUF_VALID[bot_e_id]) begin
 			        case(top_e_port_rmid)
-			        	2'b00:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;		
-			        	2'b01:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0010;		
-			        	2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0100;		
-			        	2'b11:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;		
-			        	default:begin 
-			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
+				        2'b00:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
+				        2'b01:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0010;
+				        2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0100;
+				        2'b11:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;
+				        default:begin
+					        bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
 
                             `ifdef DEGUG_INFO_ON
                             //synopsys translate_off
-                            	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
-                            	#100;
-                            	$stop;
+                                $display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
+                                #100;
+                                $stop;
                             //synopsys translate_on
                             `endif
-			        	end
+				        end
 			        endcase
 	            end
 	        end
@@ -365,24 +365,24 @@ end else if (pPORT_NUM == 4 && pRMID_W == 2) begin
 	    always@(posedge clk or negedge rstn) begin
 	        if(!rstn) begin
 	            bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 0;
-	        end else begin 
+	        end else begin
 	            if(!bot_e_take[bot_e_id] && (&bot_e_take[bot_e_id-1:0]) && load && BOT_BUF_VALID[bot_e_id]) begin
 			        case(top_e_port_rmid)
-			        	2'b00:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
-			        	2'b01:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0010;
-			        	2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0100;
-			        	2'b11:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;
-			        	default:begin 
-			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
+				        2'b00:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
+				        2'b01:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0010;
+				        2'b10:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0100;
+				        2'b11:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;
+				        default:begin
+					        bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
 
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
-                                	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
-                                	#100;
-                                	$stop;
+	                                $display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
+	                                #100;
+	                                $stop;
                                 //synopsys translate_on
                             `endif
-			        	end
+				        end
 			        endcase
 	            end
 	        end
@@ -395,24 +395,24 @@ end else if(pPORT_NUM == 4 && pRMID_W == 3) begin
 	    always@(posedge clk or negedge rstn) begin
 	        if(!rstn) begin
 	            bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 0;
-	        end else begin 
+	        end else begin
 	            if(!bot_e_take[bot_e_id] && load && BOT_BUF_VALID[bot_e_id]) begin
 			        case(top_e_port_rmid)
-			        	3'b000:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
-			        	3'b001:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0010;
-			        	3'b010:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0100;
-			        	3'b011:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;
-			        	default:begin 
-			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
+				        3'b000:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
+				        3'b001:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0010;
+				        3'b010:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0100;
+				        3'b011:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;
+				        default:begin
+					        bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
 
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
-                                	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
-                                	#100;
-                                	$stop;
+	                                $display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
+	                                #100;
+	                                $stop;
                                 //synopsys translate_on
                             `endif
-			        	end
+				        end
 			        endcase
 	            end
 	        end
@@ -424,24 +424,24 @@ end else if(pPORT_NUM == 4 && pRMID_W == 3) begin
 	    always@(posedge clk or negedge rstn) begin
 	        if(!rstn) begin
 	            bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 0;
-	        end else begin 
+	        end else begin
 	            if(!bot_e_take[bot_e_id] && (&bot_e_take[bot_e_id-1:0]) && load && BOT_BUF_VALID[bot_e_id]) begin
 			        case(top_e_port_rmid)
-			        	3'b000:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;		
-			        	3'b001:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0010;		
-			        	3'b010:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0100;		
-			        	3'b011:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;		
-			        	default:begin 
-			        		bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
+				        3'b000:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
+				        3'b001:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0010;
+				        3'b010:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0100;
+				        3'b011:	bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b1000;
+				        default:begin
+					        bot_e_rmid[deRMID_W*bot_e_id+:deRMID_W] <= 4'b0001;
 
                             `ifdef DEGUG_INFO_ON
                                 //synopsys translate_off
-                                	$display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
-                                	#100;
-                                	$stop;
+	                                $display("%m: at time %t ERROR: unexpected rmid to deRMID.top_e_port_rmid:%x",$time,top_e_port_rmid);
+	                                #100;
+	                                $stop;
                                 //synopsys translate_on
                             `endif
-			        	end
+				        end
 			        endcase
 	            end
 	        end
@@ -458,7 +458,7 @@ always@(*) begin
                 top_e_port_araddr = 0;
                 top_e_port_arid = 0;
                 top_e_port_rmid = 0;
-        end 
+        end
         begin
                 if(top_take[0] && load_allowed && load && TOP_BUF_VALID[0]) begin
                         top_e_port_araddr = top_e_araddr[pDATA_W*0+:pDATA_W];
@@ -601,7 +601,7 @@ end
 wire[TOP_BUF_SIZE*pPORT_NUM-1:0] top_e_req;
 // top buffers filtrating logic
 //========================================
-generate 
+generate
 for(bus_id = 0; bus_id < TOP_BUF_SIZE; bus_id = bus_id + 1) begin : TOP_E_REQ_BUS
 
         assign top_e_bus[bus_id] = (~(|(top_e_req[pPORT_NUM*bus_id+:pPORT_NUM] & (buffer_req & (~buffer_grant))))) & top_e_full[bus_id] & TOP_BUF_VALID[bus_id];
@@ -726,13 +726,13 @@ end
 endgenerate
 //========================================
 
-assign buffer_req = e_req[pPORT_NUM*0+:pPORT_NUM] | 
-					e_req[pPORT_NUM*1+:pPORT_NUM] | 
-					e_req[pPORT_NUM*2+:pPORT_NUM] | 
-					e_req[pPORT_NUM*3+:pPORT_NUM] | 
-					e_req[pPORT_NUM*4+:pPORT_NUM] | 
-					e_req[pPORT_NUM*5+:pPORT_NUM] | 
-					e_req[pPORT_NUM*6+:pPORT_NUM] | 
+assign buffer_req = e_req[pPORT_NUM*0+:pPORT_NUM] |
+					e_req[pPORT_NUM*1+:pPORT_NUM] |
+					e_req[pPORT_NUM*2+:pPORT_NUM] |
+					e_req[pPORT_NUM*3+:pPORT_NUM] |
+					e_req[pPORT_NUM*4+:pPORT_NUM] |
+					e_req[pPORT_NUM*5+:pPORT_NUM] |
+					e_req[pPORT_NUM*6+:pPORT_NUM] |
 					e_req[pPORT_NUM*7+:pPORT_NUM];
                                         //| e_req[pPORT_NUM*8+:pPORT_NUM] | e_req[pPORT_NUM*9+:pPORT_NUM] | e_req[pPORT_NUM*10+:pPORT_NUM] | e_req[pPORT_NUM*11+:pPORT_NUM]
                                         //| e_req[pPORT_NUM*12+:pPORT_NUM] | e_req[pPORT_NUM*13+:pPORT_NUM] | e_req[pPORT_NUM*14+:pPORT_NUM] | e_req[pPORT_NUM*15+:pPORT_NUM]
@@ -754,7 +754,7 @@ assign buffer_araddr = e_araddr_req[pPORT_NUM*pDATA_W*0+:pPORT_NUM*pDATA_W] |
 						//e_araddr_req[pPORT_NUM*pDATA_W*10+:pPORT_NUM*pDATA_W] |
 						//e_araddr_req[pPORT_NUM*pDATA_W*11+:pPORT_NUM*pDATA_W] |
 						//e_araddr_req[pPORT_NUM*pDATA_W*12+:pPORT_NUM*pDATA_W] |
-						//e_araddr_req[pPORT_NUM*pDATA_W*13+:pPORT_NUM*pDATA_W] 
+						//e_araddr_req[pPORT_NUM*pDATA_W*13+:pPORT_NUM*pDATA_W]
 						//e_araddr_req[pPORT_NUM*pDATA_W*14+:pPORT_NUM*pDATA_W] |
 						//e_araddr_req[pPORT_NUM*pDATA_W*15+:pPORT_NUM*pDATA_W] |
 						//e_araddr_req[pPORT_NUM*pDATA_W*16+:pPORT_NUM*pDATA_W] |
@@ -827,5 +827,3 @@ endgenerate
 `endif
 
 endmodule
-
-

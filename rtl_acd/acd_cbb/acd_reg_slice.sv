@@ -18,11 +18,11 @@ module acd_reg_slice #(
 )(
     input  logic                            clk,
     input  logic                            rstn,
-    
+
     input  logic                            valid_src,
     output logic                            ready_src,
     input  logic [PAYLD_WIDTH-1:0]          payload_src,
-    
+
     output logic                            valid_dst,
     input  logic                            ready_dst,
     output logic [PAYLD_WIDTH-1:0]          payload_dst

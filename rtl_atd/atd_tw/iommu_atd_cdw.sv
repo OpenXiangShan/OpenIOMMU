@@ -1163,11 +1163,11 @@ always@(*) begin
         // For a failed ATS request only, FIFO [307:306] carries FAULT_TYPE.
         if (cdw_ats_req && cdw_is_error) begin
             case (cdw_cause_code)
-                PDT_ENTRY_INVALID: 
+                PDT_ENTRY_INVALID:
                     ptw_trans_para[55:54] = 2'b00;
-                PDT_ENTRY_MISCONFIGURED, DDT_DATA_CORRUPTION,PDT_DATA_CORRUPTION: 
+                PDT_ENTRY_MISCONFIGURED, DDT_DATA_CORRUPTION,PDT_DATA_CORRUPTION:
                     ptw_trans_para[55:54] = 2'b01;
-                default: 
+                default:
                     ptw_trans_para[55:54] = 2'b10;
             endcase
         end
@@ -1526,7 +1526,7 @@ assign pd20 = iommu_caps_i[40];
 //!dc_tc.sxl && !sv39 && pc_fsc.mode == 4'd8
 //!dc_tc.sxl && !sv48 && pc_fsc.mode == 4'd9
 
-assign cdw_pri_leaf = ((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && (ddtc_hit_lvl_i == 2'd0)) || 
+assign cdw_pri_leaf = ((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && (ddtc_hit_lvl_i == 2'd0)) ||
                         ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i);
 assign pid_wide_error = req_pv && dc_tc.pdtv && ((dc_fsc.mode == 4'd1 && |req_pid[19:8]) ||
                                    (dc_fsc.mode == 4'd2 && |req_pid[19:17]));
@@ -1858,5 +1858,3 @@ assign pq_pri_wdata = {req_iova,cdw_req_data[12:4],cdw_req_data[74:72],req_did,5
 
 
 endmodule
-
-

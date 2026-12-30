@@ -31,7 +31,3 @@ endgenerate
 
     assign ok = |check;
 endmodule
-
-
-
-

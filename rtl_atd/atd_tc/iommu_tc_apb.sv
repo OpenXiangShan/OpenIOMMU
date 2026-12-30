@@ -65,7 +65,7 @@ module iommu_tc_apb
     logic                   iommu_apb_wen;
     logic                   iommu_apb_ren;
     logic [31:0]            iommu_apb_rdata;
-    
+
     logic                   iommu_tr_req_en;
     logic [51:0]            iommu_tr_req_iova;
     logic [63:0]            iommu_tr_req_ctl;
@@ -82,16 +82,16 @@ assign iommu_apb_slverr_o = iommu_apb_wen || iommu_apb_ren;
 
 assign iommu_apb_wen = iommu_apb_wen_i && iommu_penable_i && (
                             ((iommu_apb_addr_i >= 12'h068) && (iommu_apb_addr_i <= 12'h254)) ||
-                            (iommu_apb_addr_i == 12'h008) || 
-                            (iommu_apb_addr_i == 12'h010) || 
+                            (iommu_apb_addr_i == 12'h008) ||
+                            (iommu_apb_addr_i == 12'h010) ||
                             (iommu_apb_addr_i == 12'h054) ||
                             (iommu_apb_addr_i == 12'h05c) ||
                             (iommu_apb_addr_i == 12'h258) ||
                             (iommu_apb_addr_i == 12'h25c) ||
                             (iommu_apb_addr_i == 12'h260) ||
-                            (iommu_apb_addr_i == 12'h264) || 
-                            (iommu_apb_addr_i == 12'h280) || 
-                            (iommu_apb_addr_i == 12'h290) || 
+                            (iommu_apb_addr_i == 12'h264) ||
+                            (iommu_apb_addr_i == 12'h280) ||
+                            (iommu_apb_addr_i == 12'h290) ||
                             (iommu_apb_addr_i == 12'h298));
 
 assign iommu_apb_ren = iommu_apb_ren_i && iommu_penable_i && (
@@ -106,8 +106,8 @@ assign iommu_apb_ren = iommu_apb_ren_i && iommu_penable_i && (
                             (iommu_apb_addr_i == 12'h264) ||
                             (iommu_apb_addr_i == 12'h268) ||
                             (iommu_apb_addr_i == 12'h26c) ||
-                            (iommu_apb_addr_i == 12'h280) || 
-                            (iommu_apb_addr_i == 12'h290) ||  
+                            (iommu_apb_addr_i == 12'h280) ||
+                            (iommu_apb_addr_i == 12'h290) ||
                             (iommu_apb_addr_i == 12'h298));
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
@@ -121,7 +121,7 @@ end
 always@(*) begin
     case (tc_apb_cs)
         IDLE:
-            if (iommu_apb_wen)            
+            if (iommu_apb_wen)
                 tc_apb_ns = TC_APB_WR;
             else if (iommu_apb_ren)
                 tc_apb_ns = TC_APB_RD;
@@ -153,7 +153,7 @@ assign  iommu_acd_cfg_wvalid_o = iommu_acd_cfg_wvalid;
 assign  iommu_acd_cfg_o = iommu_acd_cfg;
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
-    if (!iommu_rstn) 
+    if (!iommu_rstn)
         iommu_acd_cfg_wvalid <= 1'b0;
     else if ((tc_apb_cs == IDLE) && (iommu_apb_wen || iommu_apb_ren))
         iommu_acd_cfg_wvalid <= 1'b1;
@@ -164,11 +164,11 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
 end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
-    if (!iommu_rstn) 
+    if (!iommu_rstn)
         iommu_acd_cfg <= 64'd0;
-    else if ((tc_apb_cs == IDLE) && iommu_apb_wen) 
+    else if ((tc_apb_cs == IDLE) && iommu_apb_wen)
         iommu_acd_cfg <= {iommu_apb_wdata_i,19'd0,iommu_apb_addr_i[9:2],1'b1,4'd6};
-    else if ((tc_apb_cs == IDLE) && iommu_apb_ren) 
+    else if ((tc_apb_cs == IDLE) && iommu_apb_ren)
         iommu_acd_cfg <= {51'd0,iommu_apb_addr_i[9:2],1'b0,4'd6};
     else if (iommu_acd_cfg_ack_i && ((tc_apb_cs == TC_APB_WR) || (tc_apb_cs == TC_APB_RD)))
         iommu_acd_cfg <= 64'd0;
@@ -189,13 +189,13 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         iommu_apb_rdata <= 32'd0;
-    else if (iommu_apb_ren && (iommu_apb_addr_i == 12'h258))  
+    else if (iommu_apb_ren && (iommu_apb_addr_i == 12'h258))
         iommu_apb_rdata <= {iommu_tr_req_iova[19:0],12'd0};
-    else if (iommu_apb_ren && (iommu_apb_addr_i == 12'h25c))  
+    else if (iommu_apb_ren && (iommu_apb_addr_i == 12'h25c))
         iommu_apb_rdata <= iommu_tr_req_iova[51:20];
-    else if (iommu_apb_ren && (iommu_apb_addr_i == 12'h260))  
+    else if (iommu_apb_ren && (iommu_apb_addr_i == 12'h260))
         iommu_apb_rdata <= {iommu_tr_req_ctl[31:1],iommu_tr_req_busy_i};
-    else if (iommu_apb_ren && (iommu_apb_addr_i == 12'h264))  
+    else if (iommu_apb_ren && (iommu_apb_addr_i == 12'h264))
         iommu_apb_rdata <= iommu_tr_req_ctl[63:32];
     else if (iommu_apb_ren && (iommu_apb_addr_i == 12'h268))
         iommu_apb_rdata <= iommu_tr_resp_i[31:0];

@@ -30,7 +30,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
 
     input  logic                                        clk,
     input  logic                                        rstn,
-    // C2T                                              
+    // C2T
     output logic                                        c2t_tvalid_o,
     input  logic                                        c2t_tready_i,
     output logic [CTIF_DATA_WIDTH-1:0]                  c2t_tdata_o,
@@ -40,7 +40,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     output logic [CTIF_ID_WIDTH-1:0]                    c2t_tid_o,
     output logic [CTIF_DEST_WIDTH-1:0]                  c2t_tdest_o,
     output logic [CTIF_USER_WIDTH-1:0]                  c2t_tuser_o,
-    // T2C                                              
+    // T2C
     input  logic                                        t2c_tvalid_i,
     output logic                                        t2c_tready_o,
     input  logic [CTIF_DATA_WIDTH-1:0]                  t2c_tdata_i,
@@ -50,7 +50,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     input  logic [CTIF_ID_WIDTH-1:0]                    t2c_tid_i,
     input  logic [CTIF_DEST_WIDTH-1:0]                  t2c_tdest_i,
     input  logic [CTIF_USER_WIDTH-1:0]                  t2c_tuser_i,
-    // PTW                                              
+    // PTW
     output logic                                        msg_pvalid_o,
     input  logic                                        msg_pready_i,
     output logic [63:0]                                 msg_pwdata_o,
@@ -58,7 +58,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     output logic                                        msg_pready_o,
     input  logic [63:0]                                 msg_pdata_i,
     input  logic                                        msg_plast_i,
-    // INV                                              
+    // INV
     output logic                                        msg_ivalid_o,
     input  logic                                        msg_iready_i,
     output logic [63:0]                                 msg_iwdata_o,
@@ -66,7 +66,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     output logic                                        msg_iready_o,
     input  MSG_INV_ACK_TYPE                             msg_idata_i,
     input  logic                                        msg_ilast_i,
-    // FAULT                                            
+    // FAULT
     output logic                                        msg_fvalid_o,
     input  logic                                        msg_fready_i,
     output MSG_FAULT_ACK_TYPE                           msg_fwdata_o,
@@ -74,7 +74,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     output logic                                        msg_fready_o,
     input  logic [63:0]                                 msg_fdata_i,
     input  logic                                        msg_flast_i,
-    // CFG                                              
+    // CFG
     output logic                                        msg_cvalid_o,
     input  logic                                        msg_cready_i,
     output MSG_CFG_ACCESS_TYPE                          msg_cwdata_o,
@@ -95,11 +95,11 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     output logic                                        msg_gready_o,
     input  MSG_DBG_ACK_TYPE                             msg_gdata_i,
     input  logic                                        msg_glast_i,
-    //                                                  
+    //
     input  logic [CTIF_ID_WIDTH-1:0]                    acd_tid_i,
     input  logic [CTIF_DEST_WIDTH-1:0]                  acd_tdest_i,
-    //                                                  
-    input  logic                                        spare_in         
+    //
+    input  logic                                        spare_in
 );
 //=== Declare
     typedef struct packed {
@@ -140,7 +140,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     assign c2t_tid_o   = c2t_a4s_dest.c2t_tid_o  ;
     assign c2t_tdest_o = c2t_a4s_dest.c2t_tdest_o;
     assign c2t_tuser_o = c2t_a4s_dest.c2t_tuser_o;
-    
+
     acd_reg_slice #(
     .PAYLD_WIDTH                ($bits(c2t_a4s_dest)        )  // = 8
     ) U_c2t_regslice(
@@ -164,7 +164,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     .CTIF_DEST_WIDTH            (CTIF_DEST_WIDTH            ), // = 4,
     .CTIF_USER_WIDTH            (1                          ), // = 1,
     .SPARE_PARAM                (0                          )  // = 0
-    ) U_c2t(                                                                            
+    ) U_c2t(
     .clk                        (clk                        ),
     .rstn                       (rstn                       ),
     .c2t_tvalid_o               (c2t_a4s_src_valid          ), //(c2t_tvalid_o       ),
@@ -221,7 +221,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     assign t2c_a4s_src.t2c_tid_i   = t2c_tid_i  ;
     assign t2c_a4s_src.t2c_tdest_i = t2c_tdest_i;
     assign t2c_a4s_src.t2c_tuser_i = t2c_tuser_i;
-    
+
     acd_reg_slice #(
     .PAYLD_WIDTH                ($bits(t2c_a4s_dest)        )  // = 8
     ) U_t2c_regslice(
@@ -242,7 +242,7 @@ module iommu_acd_tc_if import iommu_acd_pkg::*; #(
     .CTIF_DEST_WIDTH            (CTIF_DEST_WIDTH            ), //= 4,
     .CTIF_USER_WIDTH            (1                          ), //= 1,
     .SPARE_PARAM                (0                          )  //= 0
-    ) U_t2c(                                                                            
+    ) U_t2c(
     .clk                        (clk                        ),
     .rstn                       (rstn                       ),
     .t2c_tvalid_i               (t2c_a4s_dest_valid         ), //(t2c_tvalid_i       ),

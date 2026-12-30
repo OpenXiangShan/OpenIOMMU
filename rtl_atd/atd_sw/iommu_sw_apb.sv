@@ -204,7 +204,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
                 4'h4: iommu_msi_addr[(iommu_apb_addr_i[7:0] - 8'h04) >> 4][55:32] <= iommu_apb_wdata_i[23:0];
                 4'h8: iommu_msi_data[(iommu_apb_addr_i[7:0] - 8'h08) >> 4] <= iommu_apb_wdata_i;
                 4'hc: iommu_msi_mask[(iommu_apb_addr_i[7:0] - 8'h0c) >> 4] <= iommu_apb_wdata_i[0];
-                default: 
+                default:
                     for (int i = 0;i < 16; i++) begin
                         iommu_msi_addr[i] <= iommu_msi_addr[i];
                         iommu_msi_data[i] <= iommu_msi_data[i];

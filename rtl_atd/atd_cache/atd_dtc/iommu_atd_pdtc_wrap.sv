@@ -72,7 +72,7 @@ module iommu_atd_pdtc_wrap #(
     input  logic [19:0]                                 update_req_process_id_i,
     output logic                                        update_ack_valid_o,
     output logic [TLB_QIDX_WIDTH-1:0]                   update_ack_idx_o,
-    //  
+    //
     input  logic                                        multi_hit_check_i,
     output logic                                        multi_hit_fault_o,
     output logic [1:0]                                  ecc_err_o,
@@ -116,7 +116,7 @@ module iommu_atd_pdtc_wrap #(
         logic [23:0]                        device_id;
         logic [19:0]                        process_id;
     } lookup_req_t;
-    
+
     typedef struct packed {
         logic [TLB_QIDX_WIDTH-1:0]          idx;
         logic [1:0]                         lvl;
@@ -129,7 +129,7 @@ module iommu_atd_pdtc_wrap #(
         logic                               ENS;
         logic                               V;
     } lookup_ack_t;
-    
+
     typedef struct packed {
         logic [TLB_QIDX_WIDTH:0]            idx;
         logic [1:0]                         lvl;
@@ -144,12 +144,12 @@ module iommu_atd_pdtc_wrap #(
         logic                               V;
     } update_req_t;
 
-    typedef struct packed {                             
+    typedef struct packed {
         logic                                           valid;
         logic                                           prefetched;
         logic [23:0]                                    device_id;
         logic [19:0]                                    process_id;
-    } mtlb_tag_t;                                       
+    } mtlb_tag_t;
 
     typedef struct packed {
         logic                                           rsv;
@@ -159,32 +159,32 @@ module iommu_atd_pdtc_wrap #(
         logic [MAX_BANK_WAY_NUM-2:0]                    plru_list;
     } mtlb_utag_t;
 
-    typedef struct packed {                             
+    typedef struct packed {
         logic [43:0]                                    fsc_ppn;
         logic                                           V;
-    } mtlb_dat_t_nl;                                     
+    } mtlb_dat_t_nl;
 
-    typedef struct packed {                             
+    typedef struct packed {
         logic [3:0]                                     fsc_mode;
         logic [43:0]                                    fsc_ppn;
         logic [19:0]                                    PSCID;
         logic                                           SUM;
         logic                                           ENS;
         logic                                           V;
-    } mtlb_dat_t_l;                                     
+    } mtlb_dat_t_l;
 
 
-    typedef struct packed {                             
+    typedef struct packed {
         logic                                           prefetched;
         logic [23:0]                                    device_id;
         logic [19:0]                                    process_id;
-    } microtlb_tag_t;                                            
-                                                        
-    typedef struct packed {                             
+    } microtlb_tag_t;
+
+    typedef struct packed {
         logic                                           rsv;
-    } microtlb_inv_tag_t;                                        
-                                                        
-    typedef struct packed {                             
+    } microtlb_inv_tag_t;
+
+    typedef struct packed {
         logic [1:0]                                     lvl;
         logic [3:0]                                     fsc_mode;
         logic [43:0]                                    fsc_ppn;
@@ -192,7 +192,7 @@ module iommu_atd_pdtc_wrap #(
         logic                                           SUM;
         logic                                           ENS;
         logic                                           V;
-    } microtlb_content_t;                                        
+    } microtlb_content_t;
 
 
 
@@ -213,7 +213,7 @@ module iommu_atd_pdtc_wrap #(
     INVALID_REQ_TYPE                                    tc_invalid_ack_o      ;
     logic                                               tc_ram_initial_done_o ;
 
-    
+
 //=== Main Code ===
     assign multi_hit_fault_o = 'd0;
 //=== LOOKUP
@@ -222,13 +222,13 @@ module iommu_atd_pdtc_wrap #(
     assign tc_lookup_req_i.idx              = lookup_req_idx_i;
     assign tc_lookup_req_i.device_id        = lookup_req_device_id_i;
     assign tc_lookup_req_i.process_id       = lookup_req_process_id_i;
-                                            
+
     assign lookup_ack_valid_o               = tc_lookup_ack_valid_o;
     assign lookup_ack_idx_o                 = tc_lookup_ack_o.idx;
     assign lookup_ack_hit_o                 = tc_lookup_ack_o.hit;
     assign lookup_ack_lvl_o                 = tc_lookup_ack_o.lvl;
     assign lookup_ack_prefetched_o          = tc_lookup_ack_o.prefetched;
-    assign lookup_ack_o                     = (tc_lookup_ack_o.lvl=='d0) ? {  
+    assign lookup_ack_o                     = (tc_lookup_ack_o.lvl=='d0) ? {
                                                 //fsc
                                                 tc_lookup_ack_o.fsc_mode,
                                                 16'd0,

@@ -18,7 +18,7 @@ module iommu_acd_riscv_hpm_cnt #(
 )(
     input  logic                                    clk,
     input  logic                                    rstn,
-    // CSR                                          
+    // CSR
     input  logic                                    inhibit_i,
     input  logic [14:0]                             eventid_i,
     input  logic                                    dmask_i,
@@ -31,11 +31,11 @@ module iommu_acd_riscv_hpm_cnt #(
     input  logic [63:0]                             iohpmctr_counter_i,
     output logic                                    of_o,
     output logic [63:0]                             counter_o,
-    // event                                        
+    // event
     input  iommu_acd_pkg::RISCV_HPMEVT_TYPE         riscv_hpmevt_intf_i[EVTIN_NUM-1:0],
-    //                                              
+    //
     input  logic                                    spare_in
-);                                                  
+);
 
     logic [19:0]                                    pid_pscid_masked;
     logic [23:0]                                    did_gscid_masked;
@@ -48,7 +48,7 @@ module iommu_acd_riscv_hpm_cnt #(
     logic [23:0]                                    did_mask_bits;
     logic [EVTIN_NUM-1:0]                           count_enable;
     logic [$clog2(EVTIN_NUM):0]                     incr_value;
-    
+
     logic                                           pid_match[EVTIN_NUM-1:0];
     logic                                           did_match[EVTIN_NUM-1:0];
     logic                                           pscid_match[EVTIN_NUM-1:0];
@@ -77,25 +77,25 @@ generate
         assign did_masked[evtn]     = riscv_hpmevt_intf_i[evtn].did & did_mask_bits;
         assign pscid_masked[evtn]   = riscv_hpmevt_intf_i[evtn].pscid & pid_mask_bits;
         assign gscid_masked[evtn]   = riscv_hpmevt_intf_i[evtn].gscid & did_mask_bits[15:0];
-        
+
         assign pid_match[evtn]  = (idt_i==1'b1)     ? 1'b1 :                                                            // IDTYPE IS PSCID, always match
                                   (pv_pscv_i==1'b0) ? 1'b1 :                                                            // no PSCID match need
                                   (riscv_hpmevt_intf_i[evtn].pv     &   (pid_masked[evtn]==pid_pscid_masked));          // IDTYPE IS PROCESS_ID, compare
-        
+
         assign did_match[evtn]  = (idt_i==1'b1)     ? 1'b1 :                                                            // IDTYPE IS GSCID, always match
                                   (dv_gscv_i==1'b0) ? 1'b1 :                                                            // no GSCID match need
                                   (                                      did_masked[evtn]==did_gscid_masked);           // IDTYPE IS DEVICE_ID, compare
-        
+
         assign pscid_match[evtn]= (idt_i==1'b0)     ? 1'b1 :                                                            // IDTYPE IS PROCESS_ID, always match
                                   (pv_pscv_i==1'b0) ? 1'b1 :                                                            // no PROCESS_ID match need
                                   (riscv_hpmevt_intf_i[evtn].pscv   &   (pscid_masked[evtn]==pid_pscid_masked));        // IDTYPE IS PSCID, compare
-        
+
         assign gscid_match[evtn]= (idt_i==1'b0)     ? 1'b1 :                                                            // IDTYPE IS DEVICE_ID, always match
                                   (dv_gscv_i==1'b0) ? 1'b1 :                                                            // no DEVICE_ID match need
                                   (riscv_hpmevt_intf_i[evtn].gv     &   (gscid_masked[evtn]==did_gscid_masked[15:0]));  // IDTYPE IS GSCID, compare
-        
+
         assign eventid_match[evtn]= (eventid_i==riscv_hpmevt_intf_i[evtn].eventid);
-        
+
         assign count_enable[evtn]= ~inhibit_i &
                                    ~(eventid_i==iommu_acd_pkg::HPMEVENTID_DONOTCOUNT) &
                                    riscv_hpmevt_intf_i[evtn].valid &

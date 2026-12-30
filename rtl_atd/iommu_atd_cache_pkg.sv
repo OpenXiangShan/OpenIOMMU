@@ -15,7 +15,7 @@ localparam INVTYPE_GVMA                                     = 2'b11;
 // iommu_atd_ddtc_wrap
     parameter  INV_IDX_WIDTH               = 4;                    // should not bigger than 4
     parameter  INV_INFLY_NUM               = 2**INV_IDX_WIDTH;
-    
+
     typedef struct packed {
         logic [INV_IDX_WIDTH-1:0]           idx;                // invalid cmd idx
         logic [1:0]                         itype;              // type. 00:INVAL_DDT 01:INV_PDT 10:VMA 11:GVMA
@@ -26,8 +26,8 @@ localparam INVTYPE_GVMA                                     = 2'b11;
         logic                               av;
         logic [63:12]                       addr;
     } INVALID_REQ_TYPE;
-    
-    
+
+
     parameter  DDTC_TLB_QIDX_WIDTH                 = 3;
     parameter  DDTC_MICRO_TLB_IDX_WIDTH            = 4;
     parameter  DDTC_CABIN_LKP_IDX_WIDTH            = 1;
@@ -50,7 +50,7 @@ localparam INVTYPE_GVMA                                     = 2'b11;
         logic [DDTC_TLB_QIDX_WIDTH-1:0]     idx;
         logic [23:0]                        device_id;
     } ddtc_lookup_req_t;
-    
+
     typedef struct packed {
         logic [DDTC_TLB_QIDX_WIDTH-1:0]     idx;
         logic [1:0]                         lvl;
@@ -79,7 +79,7 @@ localparam INVTYPE_GVMA                                     = 2'b11;
         logic                               EN_ATS;
         logic                               V;
     } ddtc_lookup_ack_t;
-    
+
     typedef struct packed {
         logic [DDTC_TLB_QIDX_WIDTH:0]       idx;
         logic [1:0]                         lvl;
@@ -127,37 +127,37 @@ localparam INVTYPE_GVMA                                     = 2'b11;
     localparam DDTC_MAX_BANK_IDX_WIDTH_1 = DDTC_BANK_L2_IDX_WIDTH;
     localparam DDTC_MAX_BANK_IDX_WIDTH   = (DDTC_MAX_BANK_IDX_WIDTH_0 > DDTC_MAX_BANK_IDX_WIDTH_1) ? DDTC_MAX_BANK_IDX_WIDTH_0 : DDTC_MAX_BANK_IDX_WIDTH_1;
     localparam DDTC_MAX_BANK_NUM         = 2**DDTC_MAX_BANK_IDX_WIDTH;
-    
+
     localparam DDTC_MAX_BANK_SET_IDX_WIDTH_0 = (DDTC_BANK_L0_SET_IDX_WIDTH > DDTC_BANK_L1_SET_IDX_WIDTH) ? DDTC_BANK_L0_SET_IDX_WIDTH : DDTC_BANK_L1_SET_IDX_WIDTH;
     localparam DDTC_MAX_BANK_SET_IDX_WIDTH_1 = DDTC_BANK_L2_SET_IDX_WIDTH;
     localparam DDTC_MAX_BANK_SET_IDX_WIDTH   = (DDTC_MAX_BANK_SET_IDX_WIDTH_0 > DDTC_MAX_BANK_SET_IDX_WIDTH_1) ? DDTC_MAX_BANK_SET_IDX_WIDTH_0 : DDTC_MAX_BANK_SET_IDX_WIDTH_1;
     localparam DDTC_MAX_BANK_SET_NUM         = 2**DDTC_MAX_BANK_SET_IDX_WIDTH;
-    
+
     localparam DDTC_MAX_BANK_WAY_IDX_WIDTH_0 = (DDTC_BANK_L0_WAY_IDX_WIDTH > DDTC_BANK_L1_WAY_IDX_WIDTH) ? DDTC_BANK_L0_WAY_IDX_WIDTH : DDTC_BANK_L1_WAY_IDX_WIDTH;
     localparam DDTC_MAX_BANK_WAY_IDX_WIDTH_1 = DDTC_BANK_L2_WAY_IDX_WIDTH;
     localparam DDTC_MAX_BANK_WAY_IDX_WIDTH   = (DDTC_MAX_BANK_WAY_IDX_WIDTH_0 > DDTC_MAX_BANK_WAY_IDX_WIDTH_1) ? DDTC_MAX_BANK_WAY_IDX_WIDTH_0 : DDTC_MAX_BANK_WAY_IDX_WIDTH_1;
     localparam DDTC_MAX_BANK_WAY_NUM         = 2**DDTC_MAX_BANK_WAY_IDX_WIDTH;
-    
-    typedef struct packed {                             
+
+    typedef struct packed {
         logic                                           valid;
         logic                                           prefetched;
         logic [23:0]                                    device_id;
-    } ddtc_mtlb_tag_t;                                       
-    
+    } ddtc_mtlb_tag_t;
+
     typedef struct packed {
         logic                                           rsv;
     } ddtc_mtlb_itag_t;
-    
+
     typedef struct packed {
         logic [DDTC_MAX_BANK_WAY_NUM-2:0]               plru_list;
     } ddtc_mtlb_utag_t;
-    
-    typedef struct packed {                             
+
+    typedef struct packed {
         logic [43:0]                                    fsc_ppn;
         logic                                           V;
-    } ddtc_mtlb_dat_t_nl;                                     
-    
-    typedef struct packed {                             
+    } ddtc_mtlb_dat_t_nl;
+
+    typedef struct packed {
         logic [51:0]                                    msi_addr_pattern;
         logic [51:0]                                    msi_addr_mask;
         logic [3:0]                                     msipip_mode;
@@ -180,18 +180,18 @@ localparam INVTYPE_GVMA                                     = 2'b11;
         logic                                           EN_PRI;
         logic                                           EN_ATS;
         logic                                           V;
-    } ddtc_mtlb_dat_t_l;                                     
+    } ddtc_mtlb_dat_t_l;
 
-    typedef struct packed {                             
+    typedef struct packed {
         logic                                           prefetched;
         logic [23:0]                                    device_id;
-    } ddtc_microtlb_tag_t;                              
-                                                        
-    typedef struct packed {                             
+    } ddtc_microtlb_tag_t;
+
+    typedef struct packed {
         logic                                           rsv;
-    } ddtc_microtlb_inv_tag_t;                          
-                                                        
-    typedef struct packed {                             
+    } ddtc_microtlb_inv_tag_t;
+
+    typedef struct packed {
         logic [1:0]                                     lvl;
         logic [51:0]                                    msi_addr_pattern;
         logic [51:0]                                    msi_addr_mask;
@@ -214,8 +214,8 @@ localparam INVTYPE_GVMA                                     = 2'b11;
         logic                                           T2GPA;
         logic                                           EN_PRI;
         logic                                           EN_ATS;
-        logic                                           V;               
-    } ddtc_microtlb_content_t;                          
+        logic                                           V;
+    } ddtc_microtlb_content_t;
 
 // iommu_atd_ddtc_main_tlb
     // lkp_req to bank
@@ -303,7 +303,7 @@ localparam INVTYPE_GVMA                                     = 2'b11;
 // iommu_atd_s2ptc_wrap
 //    parameter  INV_IDX_WIDTH               = 4;                    // should not bigger than 4
 //    parameter  INV_INFLY_NUM               = 2**INV_IDX_WIDTH;
-//    
+//
 //    typedef struct packed {
 //        logic [INV_IDX_WIDTH-1:0]           idx;                // invalid cmd idx
 //        logic [1:0]                         itype;              // type. 00:INVAL_DDT 01:INV_PDT 10:VMA 11:GVMA
@@ -314,8 +314,8 @@ localparam INVTYPE_GVMA                                     = 2'b11;
 //        logic                               av;
 //        logic [63:12]                       addr;
 //    } INVALID_REQ_TYPE;
-//    
-//    
+//
+//
     parameter  S2PTC_TLB_QIDX_WIDTH                 = 3;
     parameter  S2PTC_MICRO_TLB_IDX_WIDTH            = 5;
     parameter  S2PTC_CABIN_LKP_IDX_WIDTH            = 1;
@@ -346,7 +346,7 @@ localparam INVTYPE_GVMA                                     = 2'b11;
         logic [15:0]                        gscid;
 //        logic [19:0]                        pscid;
     } s2ptc_lookup_req_t;
-    
+
     typedef struct packed {
         logic [S2PTC_TLB_QIDX_WIDTH-1:0]    idx;
         logic [2:0]                         lvl;
@@ -363,7 +363,7 @@ localparam INVTYPE_GVMA                                     = 2'b11;
         logic [4:0]                         PERM;
         logic                               V;
     } s2ptc_lookup_ack_t;
-    
+
     typedef struct packed {
         logic [S2PTC_TLB_QIDX_WIDTH+3:0]    idx;            // microtlb2maintlb refill  update will dirve the bit[S2PTC_TLB_QIDX_WIDTH] to 1, to distinguish from input UPDATE, the highest 3bit is used to distinguish 8 ptes in the 512bit req input
         logic [2:0]                         lvl;
@@ -409,22 +409,22 @@ localparam INVTYPE_GVMA                                     = 2'b11;
     localparam S2PTC_MAX_BANK_IDX_WIDTH_01= (S2PTC_MAX_BANK_IDX_WIDTH_0 > S2PTC_MAX_BANK_IDX_WIDTH_1) ? S2PTC_MAX_BANK_IDX_WIDTH_0 : S2PTC_MAX_BANK_IDX_WIDTH_1;
     localparam S2PTC_MAX_BANK_IDX_WIDTH   = (S2PTC_MAX_BANK_IDX_WIDTH_2 > S2PTC_MAX_BANK_IDX_WIDTH_01)? S2PTC_MAX_BANK_IDX_WIDTH_2 : S2PTC_MAX_BANK_IDX_WIDTH_01;
     localparam S2PTC_MAX_BANK_NUM         = 2**S2PTC_MAX_BANK_IDX_WIDTH;
-    
+
     localparam S2PTC_MAX_BANK_SET_IDX_WIDTH_0 = (S2PTC_BANK_L0_SET_IDX_WIDTH > S2PTC_BANK_L1_SET_IDX_WIDTH) ? S2PTC_BANK_L0_SET_IDX_WIDTH : S2PTC_BANK_L1_SET_IDX_WIDTH;
     localparam S2PTC_MAX_BANK_SET_IDX_WIDTH_1 = (S2PTC_BANK_L2_SET_IDX_WIDTH > S2PTC_BANK_L3_SET_IDX_WIDTH) ? S2PTC_BANK_L2_SET_IDX_WIDTH : S2PTC_BANK_L3_SET_IDX_WIDTH;
     localparam S2PTC_MAX_BANK_SET_IDX_WIDTH_2 =  S2PTC_BANK_L4_SET_IDX_WIDTH;
     localparam S2PTC_MAX_BANK_SET_IDX_WIDTH_01= (S2PTC_MAX_BANK_SET_IDX_WIDTH_0 > S2PTC_MAX_BANK_SET_IDX_WIDTH_1) ? S2PTC_MAX_BANK_SET_IDX_WIDTH_0 : S2PTC_MAX_BANK_SET_IDX_WIDTH_1;
     localparam S2PTC_MAX_BANK_SET_IDX_WIDTH   = (S2PTC_MAX_BANK_SET_IDX_WIDTH_2 > S2PTC_MAX_BANK_SET_IDX_WIDTH_01)? S2PTC_MAX_BANK_SET_IDX_WIDTH_2 : S2PTC_MAX_BANK_SET_IDX_WIDTH_01;
     localparam S2PTC_MAX_BANK_SET_NUM         = 2**S2PTC_MAX_BANK_SET_IDX_WIDTH;
-    
+
     localparam S2PTC_MAX_BANK_WAY_IDX_WIDTH_0 = (S2PTC_BANK_L0_WAY_IDX_WIDTH > S2PTC_BANK_L1_WAY_IDX_WIDTH) ? S2PTC_BANK_L0_WAY_IDX_WIDTH : S2PTC_BANK_L1_WAY_IDX_WIDTH;
     localparam S2PTC_MAX_BANK_WAY_IDX_WIDTH_1 = (S2PTC_BANK_L2_WAY_IDX_WIDTH > S2PTC_BANK_L3_WAY_IDX_WIDTH) ? S2PTC_BANK_L2_WAY_IDX_WIDTH : S2PTC_BANK_L3_WAY_IDX_WIDTH;
     localparam S2PTC_MAX_BANK_WAY_IDX_WIDTH_2 =  S2PTC_BANK_L4_WAY_IDX_WIDTH;
     localparam S2PTC_MAX_BANK_WAY_IDX_WIDTH_01= (S2PTC_MAX_BANK_WAY_IDX_WIDTH_0 > S2PTC_MAX_BANK_WAY_IDX_WIDTH_1) ? S2PTC_MAX_BANK_WAY_IDX_WIDTH_0 : S2PTC_MAX_BANK_WAY_IDX_WIDTH_1;
     localparam S2PTC_MAX_BANK_WAY_IDX_WIDTH   = (S2PTC_MAX_BANK_WAY_IDX_WIDTH_2 > S2PTC_MAX_BANK_WAY_IDX_WIDTH_01)? S2PTC_MAX_BANK_WAY_IDX_WIDTH_2 : S2PTC_MAX_BANK_WAY_IDX_WIDTH_01;
     localparam S2PTC_MAX_BANK_WAY_NUM         = 2**S2PTC_MAX_BANK_WAY_IDX_WIDTH;
-    
-    typedef struct packed {                             
+
+    typedef struct packed {
         logic                                           valid;
         logic                                           prefetched;
         logic [63:12]                                   addr;
@@ -435,26 +435,26 @@ localparam INVTYPE_GVMA                                     = 2'b11;
 //        logic [19:0]                                    pscid;
 //        logic                                           sxl;
         logic [2:0]                                     lvl;        // all leaf-pte (with any level/pagesize), stored in level0 bank
-    } s2ptc_mtlb_tag_t;                                       
-    
+    } s2ptc_mtlb_tag_t;
+
     typedef struct packed {
         logic                                           rsv;
     } s2ptc_mtlb_itag_t;
-    
+
     typedef struct packed {
         logic [S2PTC_MAX_BANK_WAY_NUM-2:0]              plru_list;
     } s2ptc_mtlb_utag_t;
-    
-    typedef struct packed {                             
+
+    typedef struct packed {
         logic [1:0]                                     PBMT;
         logic                                           D;
         logic                                           A;
         logic [55:12]                                   PPN;
         logic [4:0]                                     PERM;
         logic                                           V;
-    } s2ptc_mtlb_dat_t_nl;                                     
-    
-    typedef struct packed {                             
+    } s2ptc_mtlb_dat_t_nl;
+
+    typedef struct packed {
         logic                                           N;
         logic [1:0]                                     PBMT;
 //        logic [15:0]                                    D;
@@ -464,21 +464,21 @@ localparam INVTYPE_GVMA                                     = 2'b11;
         logic [55:12]                                   PPN;
         logic [4:0]                                     PERM;
         logic                                           V;
-    } s2ptc_mtlb_dat_t_l;                                     
+    } s2ptc_mtlb_dat_t_l;
 
-    typedef struct packed {                             
+    typedef struct packed {
         logic                                           prefetched;
         logic [63:12]                                   addr;
         logic [15:0]                                    gscid;
 //        logic [19:0]                                    pscid;
 //        logic                                           sxl;
-    } s2ptc_microtlb_tag_t;                              
-                                                        
-    typedef struct packed {                             
+    } s2ptc_microtlb_tag_t;
+
+    typedef struct packed {
         logic                                           rsv;
-    } s2ptc_microtlb_inv_tag_t;                          
-                                                        
-    typedef struct packed {                             
+    } s2ptc_microtlb_inv_tag_t;
+
+    typedef struct packed {
         logic [2:0]                                     lvl;
         logic                                           N;
         logic [1:0]                                     PBMT;
@@ -488,8 +488,8 @@ localparam INVTYPE_GVMA                                     = 2'b11;
         logic                                           A;
         logic [55:12]                                   PPN;
         logic [4:0]                                     PERM;
-        logic                                           V;               
-    } s2ptc_microtlb_content_t;                          
+        logic                                           V;
+    } s2ptc_microtlb_content_t;
 
 // iommu_atd_s2ptc_main_tlb
     // lkp_req to bank

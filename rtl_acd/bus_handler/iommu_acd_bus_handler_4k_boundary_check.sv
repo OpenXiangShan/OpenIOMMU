@@ -23,13 +23,13 @@ module iommu_acd_bus_handler_4k_boundary_check #(
     input  logic [7:0]                  length_i,
     input  logic [BUS_SIZE_WIDTH-1:0]   size_i,
     output logic                        violation_o
-); 
+);
 
 // remove bc check, leave it done by downstream NIC. 20250226, gpf
     assign violation_o = 1'b0;
 //    logic [8:0] length;
 //    assign length = {1'b0, length_i};
-//    
+//
 //        always@(*) begin
 //            violation_o = 1'b0;
 //            if (valid_i) begin
@@ -63,7 +63,7 @@ module iommu_acd_bus_handler_4k_boundary_check #(
 //                        wrap_boundary = (addr_i >> (log2_len + size_i)) << (log2_len + size_i);
 //                        // Check if the highest address crosses a 4 kiB boundary (Highest Addr - Lower Addr >= 4kiB)
 //                        // Highest addr_i = Wrap_Boundary + (Burst_Length x Number_Bytes)
-//                        if (!(&log2_len) && 
+//                        if (!(&log2_len) &&
 //                             (((wrap_boundary & 12'hfff) + ((length + 1) << size_i)) <= (1'b1 << 12))) begin
 //                            violation_o = 1'b0;     // Allow transaction
 //                        end

@@ -137,7 +137,7 @@ module iommu_atd_fq #(
     logic                   fq_rx_en;
     logic [1:0]             fq_rfifo_flush_cnt;
     logic                   fq_rfifo_rstn_pre;
-    logic                   fq_rfifo_rstn;  
+    logic                   fq_rfifo_rstn;
 
     logic                   fq_mf_clr_d;
     logic                   fq_of_clr_d;
@@ -148,7 +148,7 @@ module iommu_atd_fq #(
 
 ////////**********************************************************************************************************///////
 ////////fq sync fifo and AXI interface
-////////**********************************************************************************************************///////      
+////////**********************************************************************************************************///////
 // Backpressure fault sources only while FQ is accepting records.
 assign fq_acd_ready_o = fq_rx_en? !fq_acd_rfifo_full : 1'b1;
 assign fq_cdw_ready_o = fq_rx_en? !fq_cdw_rfifo_full : 1'b1;
@@ -255,7 +255,7 @@ assign fq_bready_o = ((fq_ctrl_cs == FQ_B_RESP) && fq_bvalid_i);
 
 ////////**********************************************************************************************************///////
 ////////fq csr register input
-////////**********************************************************************************************************///////  
+////////**********************************************************************************************************///////
 
 //fq input signals register
 always@(posedge iommu_clk or negedge iommu_rstn) begin
@@ -479,9 +479,9 @@ assign iommu_fqcsr_o = {fq_busy, fq_on, fq_of, fq_mf};
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
-        fq_busy <= 1'b0;    
+        fq_busy <= 1'b0;
     else if ((fq_ctrl_cs == FQ_CTRL_IDLE) && (fq_en && !fq_en_d) ||
-             (fq_ctrl_cs == FQ_CTRL_RFIFO_RESET) || 
+             (fq_ctrl_cs == FQ_CTRL_RFIFO_RESET) ||
              ((fq_ctrl_cs == FQ_CTRL_ERROR_HOLD) && ((fq_mf && (fq_mf_clr && !fq_mf_clr_d)) || (fq_of && (fq_of_clr && !fq_of_clr_d)))) ||
              (!fq_en && (fq_ctrl_cs != FQ_CTRL_IDLE)))
         fq_busy <= 1'b1;
@@ -506,7 +506,7 @@ always @(posedge iommu_clk or negedge iommu_rstn) begin
     else if ((fq_ctrl_cs == FQ_CTRL_IDLE) && (fq_en && !fq_en_d))
         fq_of <= 1'b0;
     else if (((fq_ctrl_cs == FQ_CTRL_ON) && fq_en) && (!fq_rfifo_empty && (masked_tail == masked_head)))
-        fq_of <= 1'b1;  
+        fq_of <= 1'b1;
     else if (fq_of && (fq_of_clr && !fq_of_clr_d))
         fq_of <= 1'b0;
     else

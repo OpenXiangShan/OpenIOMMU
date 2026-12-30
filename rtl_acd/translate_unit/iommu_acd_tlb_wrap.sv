@@ -53,23 +53,23 @@ module iommu_acd_tlb_wrap #(
     parameter   BANK_1G_WAY_NUM             = 2**BANK_1G_WAY_IDX_WIDTH,
     parameter   BANK_0T_WAY_NUM             = 2**BANK_0T_WAY_IDX_WIDTH,
     parameter   ECC_ENABLE                  = 1,
-    parameter   SPARE_PARAM                 = 0 
+    parameter   SPARE_PARAM                 = 0
 )(
     input  logic                                        clk,
     input  logic                                        rstn,
-    // LOOKUP                                           
+    // LOOKUP
     input  logic                                        lookup_req_valid_i,
     output logic                                        lookup_req_ready_o,
     input  LOOKUP_REQ_TYPE                              lookup_req_i,
     output logic                                        lookup_ack_valid_o,
     output LOOKUP_ACK_TYPE                              lookup_ack_o,
-    // UPDATE                                           
+    // UPDATE
     input  logic                                        update_req_valid_i,
     output logic                                        update_req_ready_o,
     input  UPDATE_REQ_TYPE                              update_req_i,
     output logic                                        update_ack_valid_o,
     output UPDATE_REQ_TYPE                              update_ack_o,
-    // INV                                              
+    // INV
     input  logic                                        invalid_req_valid_i,
     output logic                                        invalid_req_ready_o,
     input  INVALID_REQ_TYPE                             invalid_req_i,
@@ -77,18 +77,18 @@ module iommu_acd_tlb_wrap #(
     output INVALID_REQ_TYPE                             invalid_ack_o,
     //
     output logic                                        ram_initial_done_o,
-    // CFG                                              
+    // CFG
     input  logic                                        csr_fctl_gxl_i,
     input  logic                                        multi_hit_check_i,
     output logic                                        multi_hit_fault_o,
     output logic [1:0]                                  ecc_err_o,
-    // INTERNAL INV                                     
+    // INTERNAL INV
     input  logic                                        tlbq_invalid_req_valid_i,
     output logic                                        tlbq_invalid_req_ready_o,
     input  INVALID_REQ_TYPE                             tlbq_invalid_req_i,
     output logic                                        tlbq_invalid_ack_valid_o,
     output INVALID_REQ_TYPE                             tlbq_invalid_ack_o,
-    input  logic                                        spare_in             
+    input  logic                                        spare_in
 );
 //=== Declare ===
     localparam MAX_BANK_IDX_WIDTH_0 = (BANK_4K_IDX_WIDTH > BANK_2M_IDX_WIDTH) ? BANK_4K_IDX_WIDTH : BANK_2M_IDX_WIDTH;
@@ -107,7 +107,7 @@ module iommu_acd_tlb_wrap #(
     localparam MAX_BANK_WAY_NUM         = 2**MAX_BANK_WAY_IDX_WIDTH;
 
 
-    typedef struct packed {                             
+    typedef struct packed {
         logic                                           valid;
         logic                                           N;
         logic                                           SXL;
@@ -120,7 +120,7 @@ module iommu_acd_tlb_wrap #(
         logic [19:0]                                    process_id;
         logic [23:0]                                    device_id;
         logic [63:12]                                   va;
-    } mtlb_tag_t;                                       
+    } mtlb_tag_t;
 
     typedef struct packed {
         logic [61:12]                                   GPPN;
@@ -133,7 +133,7 @@ module iommu_acd_tlb_wrap #(
         logic [MAX_BANK_WAY_NUM-2:0]                    plru_list;
     } mtlb_utag_t;
 
-    typedef struct packed {                             
+    typedef struct packed {
         logic [1:0]                                     PBMT;
         logic                                           ENATS;
         logic                                           T2GPA;
@@ -150,7 +150,7 @@ module iommu_acd_tlb_wrap #(
         logic [4:0]                                     S2_PERM;
         logic [3:0]                                     PDTMODE;
         logic [63:12]                                   PPN;
-    } mtlb_dat_t;                                       
+    } mtlb_dat_t;
 
 //iommu_acd_pkg::cal_ecc_width($bits(mtlb_tag_t), $bits(mtlb_itag_t), $bits(mtlb_dat_t));
     localparam ECC_WIDTH = (ECC_ENABLE==0) ? 0 : 7;
@@ -325,7 +325,7 @@ module iommu_acd_tlb_wrap #(
     assign mtlb_lookup_req_valid_i      = ftlb_mtlb_lookup_req_valid_o;
     assign ftlb_mtlb_lookup_req_ready_i = mtlb_lookup_req_ready_o;
     assign mtlb_lookup_req_i            = ftlb_mtlb_lookup_req_o;
-    
+
     assign multi_hit_fault_o            = 'd0;
 
 //=== lookup ack mux
@@ -608,7 +608,7 @@ module iommu_acd_tlb_wrap #(
     .MTLB_DAT_TYPE              (mtlb_dat_t                     ), // = iommu_acd_pkg::mtlb_dat_t,
     .ECC_WIDTH                  (ECC_WIDTH                      ), // = 7,
     .SPARE_PARAM                (1'b0                           )  // = 0
-    ) U_mtlb_ram(                                                                                      
+    ) U_mtlb_ram(
     .clk                        (clk                    ),
     .rstn                       (rstn                   ),
     .ram_initial_done_o         (ram_initial_done       ),
@@ -697,7 +697,3 @@ module iommu_acd_tlb_wrap #(
 
 
 endmodule
-
-
-
-

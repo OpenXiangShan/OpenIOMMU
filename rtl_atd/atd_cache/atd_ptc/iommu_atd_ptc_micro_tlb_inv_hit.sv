@@ -31,7 +31,7 @@ module iommu_atd_ptc_micro_tlb_inv_hit #(
     input  logic                                        content_g,
     input  logic                                        content_leaf,
     output logic                                        inv_hit,
-    input  logic                                        spare_in           
+    input  logic                                        spare_in
 );
     logic                                               gvma_i,vma_i;
     logic [15:0]                                        inv_gscid_i;
@@ -166,7 +166,7 @@ generate
         end
     end
 endgenerate
-    
+
     assign addr_hit = vpn0_hit & vpn1_hit & vpn2_hit & vpn3_hit & vpn4_hit & vpn5_hit;
 
 
@@ -199,7 +199,3 @@ endgenerate
 
 
 endmodule
-
-
-
-

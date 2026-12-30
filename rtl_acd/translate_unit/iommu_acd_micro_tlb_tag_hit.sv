@@ -76,7 +76,7 @@ module iommu_acd_micro_tlb_tag_hit #(
     assign device_id_hit    = ~valid_i ? 1'b0 : (device_id_i     == hit_tag_device_id);
     assign process_id_hit   = ~valid_i ? 1'b0 : (hit_tag_process_id_valid ? ((process_id_i==hit_tag_process_id) & process_id_valid_i) : ~process_id_valid_i);
     assign translated_hit   = ~valid_i ? 1'b0 : (is_translated_i == hit_tag_is_translated);
-    
+
     assign vpn0_hit         = ~valid_i ? 1'b0 :
                               ~s1_bare ? (content_n ? ((s1_sv32   & (vpn0_sv32[21:16]   == hit_tag_va[21:16])) | (~s1_sv32   & (vpn0_sv39[20:16]   == hit_tag_va[20:16]))   ) :
                                                       ((s1_sv32   & (vpn0_sv32[21:12]   == hit_tag_va[21:12])) | (~s1_sv32   & (vpn0_sv39[20:12]   == hit_tag_va[20:12]))   )

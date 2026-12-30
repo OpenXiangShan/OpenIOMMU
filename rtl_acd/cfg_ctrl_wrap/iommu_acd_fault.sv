@@ -17,36 +17,36 @@ module iommu_acd_fault import iommu_acd_pkg::*; #(
     parameter   FAULT_TOKEN_WIDTH           = 5,                    // should not bigger than 12
     parameter   FAULT_INFLY_NUM             = 2**FAULT_TOKEN_WIDTH,
     parameter   SPARE_PARAM                 = 0
-)(                                                      
+)(
 
     input  logic                                        clk                     ,
     input  logic                                        rstn                    ,
-    // TLB_QUEUE                                        
+    // TLB_QUEUE
     input  logic                                        fault_rpt_valid_i       ,
     output logic                                        fault_rpt_ready_o       ,
     input  FAULT_RPT_TYPE                               fault_rpt_i             ,
-    // T2C IF                                           
+    // T2C IF
     input  logic                                        msg_valid_i             ,
     output logic                                        msg_ready_o             ,
     input  MSG_FAULT_ACK_TYPE                           msg_wdata_i             ,
-    // C2T IF                                           
+    // C2T IF
     output logic                                        msg_fvalid_o            ,
     input  logic                                        msg_fready_i            ,
     output logic [63:0]                                 msg_fdata_o             ,
     output logic                                        msg_flast_o             ,
-    //                                                  
+    //
     output logic                                        fault_buf_overflow_err_o,
-    //                                                  
+    //
     input  logic                                        spare_in
-);                                                      
+);
 //=== Declare
     logic [FAULT_TOKEN_WIDTH:0]                         token;
-                                                        
+
     logic [3:0]                                         ocnt;
     logic                                               fifo_push, fifo_pop;
     logic                                               fifo_full, fifo_empty;
     FAULT_RPT_TYPE                                      fifo_in,   fifo_out;
-                                                        
+
     MSG_FAULT_RPT_TYPE                                  msg_fault_rpt;
     logic                                               fault_ack_got;
 

@@ -53,11 +53,11 @@ module iommu_atd_ptc_mtlb_upd_cabin #(
     output logic                                        upd_ack_valid_o,
     input  logic                                        upd_ack_ready_i,
     output UPDATE_REQ_TYPE                              upd_ack_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic [4:0]                                  upd2bank_req_valid_o,   // [0]: BANK_L0, [1]: BANK_L1, [2]:BANK_L2
     input  logic [4:0]                                  upd2bank_req_ready_i,
     output BANK_UPD_REQ_TYPE [4:0]                      upd2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic [4:0]                                  bank2upd_ack_valid_i,
     input  BANK_UPD_ACK_TYPE [4:0]                      bank2upd_ack_i,
     // VALID OUT
@@ -71,13 +71,13 @@ module iommu_atd_ptc_mtlb_upd_cabin #(
     localparam MAX_BANK_IDX_WIDTH_2 =  BANK_L4_IDX_WIDTH;
     localparam MAX_BANK_IDX_WIDTH_01= (MAX_BANK_IDX_WIDTH_0 > MAX_BANK_IDX_WIDTH_1) ? MAX_BANK_IDX_WIDTH_0 : MAX_BANK_IDX_WIDTH_1;
     localparam MAX_BANK_IDX_WIDTH   = (MAX_BANK_IDX_WIDTH_2 > MAX_BANK_IDX_WIDTH_01)? MAX_BANK_IDX_WIDTH_2 : MAX_BANK_IDX_WIDTH_01;
-    
+
     localparam MAX_BANK_SET_IDX_WIDTH_0 = (BANK_L0_SET_IDX_WIDTH > BANK_L1_SET_IDX_WIDTH) ? BANK_L0_SET_IDX_WIDTH : BANK_L1_SET_IDX_WIDTH;
     localparam MAX_BANK_SET_IDX_WIDTH_1 = (BANK_L2_SET_IDX_WIDTH > BANK_L3_SET_IDX_WIDTH) ? BANK_L2_SET_IDX_WIDTH : BANK_L3_SET_IDX_WIDTH;
     localparam MAX_BANK_SET_IDX_WIDTH_2 =  BANK_L4_SET_IDX_WIDTH;
     localparam MAX_BANK_SET_IDX_WIDTH_01= (MAX_BANK_SET_IDX_WIDTH_0 > MAX_BANK_SET_IDX_WIDTH_1) ? MAX_BANK_SET_IDX_WIDTH_0 : MAX_BANK_SET_IDX_WIDTH_1;
     localparam MAX_BANK_SET_IDX_WIDTH   = (MAX_BANK_SET_IDX_WIDTH_2 > MAX_BANK_SET_IDX_WIDTH_01)? MAX_BANK_SET_IDX_WIDTH_2 : MAX_BANK_SET_IDX_WIDTH_01;
-    
+
     localparam S_IDLE = 4'b000;
     localparam S_L0   = 4'b001;
     localparam S_L1   = 4'b010;
@@ -248,7 +248,7 @@ module iommu_atd_ptc_mtlb_upd_cabin #(
             end
         end
     end
-    
+
     assign upd2bank_req_valid_o[0] = (cs==S_L0) & upd2bank_req_valid;
     assign upd2bank_req_valid_o[1] = (cs==S_L1) & upd2bank_req_valid;
     assign upd2bank_req_valid_o[2] = (cs==S_L2) & upd2bank_req_valid;

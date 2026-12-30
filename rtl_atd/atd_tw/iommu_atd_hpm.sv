@@ -61,7 +61,7 @@ typedef struct packed {
     logic                           atd_hpmctr_en;
     logic [63:0]                    atd_hpmctr;
     logic                           atd_hpm_rvalid;
-    
+
     logic [19:0]                    pid_pscid_masked;
     logic [23:0]                    did_gscid_masked;
     logic [19:0]                    pid_masked;
@@ -72,7 +72,7 @@ typedef struct packed {
     logic [19:0]                    pid_mask_bits;
     logic [23:0]                    did_mask_bits;
 
-    
+
 assign  iohpmevt = atd_hpmevt_i;
 
 assign pid_mask_bits = 20'hfffff;
@@ -92,7 +92,7 @@ assign pid_masked     = cdw_pid_i & pid_mask_bits;
 assign did_masked     = cdw_did_i & did_mask_bits;
 assign pscid_masked   = ptw_pscid_i & pid_mask_bits;
 assign gscid_masked   = ptw_gscid_i & did_mask_bits[15:0];
-    
+
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
@@ -171,7 +171,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         atd_hpm_rvalid <= 1'b0;
     end
 
-assign atd_hpm_rvalid_o = atd_hpm_rvalid; 
+assign atd_hpm_rvalid_o = atd_hpm_rvalid;
 assign atd_iocntovf_o = atd_hpmctr[63] && !iohpmevt.evt_of;
 assign atd_hpmctr_o = atd_hpmctr;
 

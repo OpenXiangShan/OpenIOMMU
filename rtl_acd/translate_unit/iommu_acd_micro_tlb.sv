@@ -25,32 +25,32 @@ module iommu_acd_micro_tlb #(
 )(
     input  logic                                        clk,
     input  logic                                        rstn,
-    // LOOKUP                                           
+    // LOOKUP
     input  logic                                        lookup_req_valid_i,
     output logic                                        lookup_req_ready_o,
     input  LOOKUP_REQ_TYPE                              lookup_req_i,
     output logic                                        lookup_ack_valid_o,
     input  logic                                        lookup_ack_ready_i,
     output LOOKUP_ACK_TYPE                              lookup_ack_o,
-    // UPDATE                                           
+    // UPDATE
     input  logic                                        update_req_valid_i,
     input  UPDATE_REQ_TYPE                              update_req_i,
     input  logic                                        mtlb_update_req_valid_i,
     output logic                                        mtlb_update_req_ready_o,
     input  UPDATE_REQ_TYPE                              mtlb_update_req_i,
-    // INV                                              
+    // INV
     input  logic                                        inv_req_valid_i,
     input  INVALID_REQ_TYPE                             inv_req_i,
     // INV_UPDATE_READY
     output logic                                        update_inv_ready_o,
-    // MAIN_TLB                                         
+    // MAIN_TLB
     output logic                                        mtlb_lookup_req_valid_o,
     input  logic                                        mtlb_lookup_req_ready_i,
     output LOOKUP_REQ_TYPE                              mtlb_lookup_req_o,
     output logic                                        mtlb_refill_req_valid_o,
     input  logic                                        mtlb_refill_req_ready_i,
     output UPDATE_REQ_TYPE                              mtlb_refill_req_o,
-    // CFG                                              
+    // CFG
     input  logic                                        csr_fctl_gxl_i,
     input  logic                                        multi_hit_check_i,
     output logic                                        multi_hit_fault_o,
@@ -141,7 +141,7 @@ module iommu_acd_micro_tlb #(
                                 update_req_valid_i      ? update_req_i      : 'd0;
 
     assign plru_list  = (|entry_lookup_ack_valid_o) ? lu_hit_list :                 // PLRU updated with lookup_hit
-                        (|entry_update_req_valid_i) ? entry_update_req_valid_i:     // PLRU updated with update, make sure no later update 
+                        (|entry_update_req_valid_i) ? entry_update_req_valid_i:     // PLRU updated with update, make sure no later update
                                                       'd0;
     assign plru_valid = (|entry_lookup_ack_valid_o & lookup_ack_ready_i) | (|entry_update_req_valid_i & entry_update_req_ready);
 
@@ -185,7 +185,7 @@ endgenerate
 //=== ready
     // microTLB active priority in decreasing order: MTLB_UPDATE, UPD_INV, LOOKUP
     // external control logic should guarantee that UPD_REQ and INV_REQ never at the same cycle, and the priority control for UPD&INV is outside microTLB
-    assign update_inv_ready_o = mtlb_update_req_valid_i ? 1'b0 : 
+    assign update_inv_ready_o = mtlb_update_req_valid_i ? 1'b0 :
                                 update_req_valid_i      ? entry_update_req_ready :
                                                           1'b1;
     // when mainTLB can not accept LOOKUP, block LOOKUP input
@@ -264,7 +264,7 @@ endgenerate
     end
 
     assign lookup_ack_valid_o = |lu_hit_masked;
-    
+
     always@(*) begin
         lookup_ack_o        = 'd0;
         lookup_ack          = 'd0;
@@ -291,7 +291,7 @@ endgenerate
                 lookup_ack_o.S1_PERM    = lookup_ack.S1_PERM    ;      // G U X W R
                 lookup_ack_o.S2_PERM    = lookup_ack.S2_PERM    ;      // G U X W R
                 lookup_ack_o.S1SIZE     = lookup_ack.S1SIZE     ;      // 00:4K; 01:2M; 10:1G; 11:512G
-                lookup_ack_o.S2SIZE     = lookup_ack.S2SIZE     ;      // 
+                lookup_ack_o.S2SIZE     = lookup_ack.S2SIZE     ;      //
                 lookup_ack_o.S1MODE     = lookup_ack.S1MODE     ;
                 lookup_ack_o.S2MODE     = lookup_ack.S2MODE     ;
                 lookup_ack_o.PDTMODE    = lookup_ack.PDTMODE    ;
@@ -329,7 +329,7 @@ generate
         .CONTENT_TYPE               (microtlb_content_t         ), // = logic,
         .INV_TAG_TYPE               (microtlb_inv_tag_t         ), // = logic,
         .SPARE_PARAM                (0                          )  // = 0
-        ) u_micro_tlb_entry(                                                                
+        ) u_micro_tlb_entry(
         .clk                        (clk                        ),
         .rstn                       (rstn                       ),
         .lookup_req_valid_i         (entry_lookup_req_valid_i   [i]),

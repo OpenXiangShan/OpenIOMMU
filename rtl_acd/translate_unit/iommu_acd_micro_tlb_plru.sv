@@ -71,7 +71,7 @@ generate
                 .direct_in          (direct_in[2**i-1+j]    ),
                 .direct_out         (direct_out[2**i-1+j]   ),
                 .point_in           (point_in[2**i-1+j]     ),
-                .point_out          (point_out[2**i-1+j]    ) 
+                .point_out          (point_out[2**i-1+j]    )
             );
         end
     end

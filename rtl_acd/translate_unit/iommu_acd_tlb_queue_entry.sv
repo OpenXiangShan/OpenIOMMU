@@ -95,7 +95,7 @@ module iommu_acd_tlb_queue_entry #(
     input  logic                        mrif_credit_ack_i,
     //
     input  logic                        spare_in
-);                                                      
+);
 //=== Declare ===
     localparam S_IDLE                   = 4'b0000;
     localparam S_WAIT_DEPEND            = 4'b0001;
@@ -307,7 +307,7 @@ module iommu_acd_tlb_queue_entry #(
         end
         S_TRANSLATE  : begin
             if(ptw_ack_valid) begin                         // get ptw_ack
-                if(dirty_check_fail_ff)                     // internal invalid not finish 
+                if(dirty_check_fail_ff)                     // internal invalid not finish
                     ns = S_TRANSLATE;
                 else if(translate_fail | translate_no_cache)// translate_fail and not just permission fail, ack to BUS_HANDLER without update
                     ns = S_OUTPUT;                          // if non-cache hint, do not update
@@ -418,7 +418,7 @@ module iommu_acd_tlb_queue_entry #(
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             hit_ff <= 1'b0;
-        else begin 
+        else begin
             if((ns == S_IDLE) && (cs != S_IDLE))
                 hit_ff <= 1'b0;
             else if(lookup_ack_valid_i)
@@ -558,7 +558,7 @@ module iommu_acd_tlb_queue_entry #(
     end
     assign lookup_ack_i_S1_D        = lookup_ack_i.S1_D;
     assign lookup_ack_i_S2_D        = lookup_ack_i.S2_D;
-    
+
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
             fault_detect<= 1'b0;
@@ -653,7 +653,7 @@ module iommu_acd_tlb_queue_entry #(
                 // b. When ENS is 1, supervisor privilege transaction that read with execute intent to pages mapped with U bit in PTE set to 1 will fault, regardless of the state of SUM
                 // c. When ENS is 1, the SUM bit modifies the privilege with whitch supervisor privilege transactions access virtual meomory. when SUM is 0, supervisor priviledge transactions to pages mapped with U==1 will fault
                 // ATTENTION: SUM is never used for S2_LEAF_PTE.U check. "when checking the U bit (S2_LEAF_PTE's U), the current privilege mode is always taken to be U-mode, impilies that U must be 1 to be legal"
-                else if(lookup_ack_i.S1MODE!='d0 & 
+                else if(lookup_ack_i.S1MODE!='d0 &
                             (                                                                                    // U check
                                (~priv                    & ~lookup_ack_i.S1_PERM[3])                             // U_MODE with U==0
                              | ( priv &  ext             &  lookup_ack_i.S1_PERM[3])                             // S_MODE with EXCUTE but U==1
@@ -703,7 +703,7 @@ module iommu_acd_tlb_queue_entry #(
                 fault_cause <= 'd0;
                 fault_dtf   <= 1'b0;
             end
-            else if((cs == S_UPDATE) & (ns == S_OUTPUT)) begin      // this only happens with translate success or translate permission fail, 
+            else if((cs == S_UPDATE) & (ns == S_OUTPUT)) begin      // this only happens with translate success or translate permission fail,
                 fault_detect<= 1'b0;                                // if translate permission fail, the fault has already reported at ATD, no need report here
                 fault_cause <= 'd0;
                 fault_dtf   <= 1'b0;
@@ -722,7 +722,7 @@ module iommu_acd_tlb_queue_entry #(
             end
             else if(fault_rpt_valid_o & fault_rpt_ready_i) begin
                 fault_rpt_valid_o <= 1'b0;
-            end 
+            end
             else if((ns == S_FAULT_RPT) & (cs == S_OUTPUT) & ~fault_dtf) begin
                 fault_rpt_valid_o <= 1'b1;
             end
@@ -735,7 +735,7 @@ module iommu_acd_tlb_queue_entry #(
         else if(lookup_ack_valid_i)
             lookup_ack_gppn_ff <= {2'b0, lookup_ack_i.GPPN};
     end
-    
+
     assign fault_rpt_o.ioval2   = {2'b0, lookup_ack_gppn_ff[61:12], 12'b0};//lookup_ack_i.GPPN;   // bit0 always 0 as no implicit memory access in ACD
                                                                                             // bit1 always 0 as no hardward updating A/D and implicit memory write
                                                                                             // bit12~2 always 0, as always same with IOVA, no need rpt to FQ
@@ -764,7 +764,7 @@ module iommu_acd_tlb_queue_entry #(
                 translate_ack_valid_o <= 1'b1;
         end
     end
-    
+
     assign translate_ack_o.idx  = tidx;
     assign translate_ack_o.resp = fault_detect  ? 2'b11 :                           // transaction disallowed or lookup hit but permission check fail
                                   (translate_deny | translate_fail) ? 2'b11 :       // translate fail or translate permission deny
@@ -993,6 +993,3 @@ module iommu_acd_tlb_queue_entry #(
     end
 
 endmodule
-
-
-

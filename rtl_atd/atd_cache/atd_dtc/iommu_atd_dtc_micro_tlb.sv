@@ -30,37 +30,37 @@ module iommu_atd_dtc_micro_tlb #(
 // IO
     input  logic                                        clk,
     input  logic                                        rstn,
-    // LOOKUP                                                                   
+    // LOOKUP
     input  logic                                        lookup_req_valid_i,
     output logic                                        lookup_req_ready_o,
     input  LOOKUP_REQ_TYPE                              lookup_req_i,
     output logic                                        lookup_ack_valid_o,
     input  logic                                        lookup_ack_ready_i,
     output LOOKUP_ACK_TYPE                              lookup_ack_o,
-    // UPDATE                                                                   
+    // UPDATE
     input  logic                                        update_req_valid_i,
     input  UPDATE_REQ_TYPE                              update_req_i,
     input  logic                                        mtlb_update_req_valid_i,
     output logic                                        mtlb_update_req_ready_o,
     input  UPDATE_REQ_TYPE                              mtlb_update_req_i,
-    // INV                                                                      
+    // INV
     input  logic                                        inv_req_valid_i,
     input  INVALID_REQ_TYPE                             inv_req_i,
     // INV_UPDATE_READY
     output logic                                        update_inv_ready_o,
-    // MAIN_TLB                                         
+    // MAIN_TLB
     output logic                                        mtlb_lookup_req_valid_o,
     input  logic                                        mtlb_lookup_req_ready_i,
     output LOOKUP_REQ_TYPE                              mtlb_lookup_req_o,
     output logic                                        mtlb_refill_req_valid_o,
     input  logic                                        mtlb_refill_req_ready_i,
     output UPDATE_REQ_TYPE                              mtlb_refill_req_o,
-    // CFG                                              
+    // CFG
     input  logic                                        multi_hit_check_i,
     output logic                                        multi_hit_fault_o,
-    //                                                  
+    //
     input  logic                                        spare_i
-);                                                      
+);
 //=== Declare
     logic            [MICRO_TLB_DEPTH-1:0]              entry_lookup_req_valid_i;
     LOOKUP_REQ_TYPE  [MICRO_TLB_DEPTH-1:0]              entry_lookup_req_i      ;
@@ -77,31 +77,31 @@ module iommu_atd_dtc_micro_tlb #(
     MICROTLB_CONTENT_TYPE [MICRO_TLB_DEPTH-1:0]         entry_content_o         ;
 
     logic                                               entry_update_req_ready;
-                                                        
-    logic            [MICRO_TLB_DEPTH-1:0]              entry_update_req_hit_o  ;           
+
+    logic            [MICRO_TLB_DEPTH-1:0]              entry_update_req_hit_o  ;
     logic            [MICRO_TLB_DEPTH-1:0]              entry_update_req_hit_o_lvl_masked;  // only entry[K].lvl==update.lvl and entry_update_req_hit_o[K]==1, is true hit
-                                                        
+
     logic [MICRO_TLB_DEPTH-1:0]                         swap_out_hit_list;
     logic [2:0] [MICRO_TLB_DEPTH-1:0]                   swap_out_hit_list_l;
     logic [MICRO_TLB_DEPTH-1:0]                         plru_idx;
     logic [MICRO_TLB_DEPTH-1:0]                         plru_idx_lvl_masked;    // when refill happen and do have entry matching the update, selec the highest lvl to swap-out
     logic [MICRO_TLB_DEPTH-1:0]                         lu_hit_list;
     logic [MICRO_TLB_DEPTH-1:0]                         lu_hit_masked;
-                                                        
+
     logic                                               multi_hit_flag;
-                                                        
+
     LOOKUP_REQ_TYPE                                     lookup_req_ff;
     LOOKUP_ACK_TYPE                                     lookup_ack;
     LOOKUP_ACK_TYPE [2:0]                               lookup_ack_l;
     logic           [2:0]                               lookup_ack_l_valid;
-                                                        
+
     logic [MICRO_TLB_DEPTH-1:0]                         plru_list;
     logic                                               plru_valid;
-                                                        
+
     logic                                               lookup_ack_ready;
 
     UPDATE_REQ_TYPE                                     update_req_muxed;
-    
+
     logic                                               all_entry_valid;
     logic [MICRO_TLB_DEPTH-1:0] [$bits(MICROTLB_TAG_TYPE )-1:0]     mtlb_refill_tag;
     logic [MICRO_TLB_DEPTH-1:0] [$bits(MICROTLB_INV_TAG_TYPE)-1:0]  mtlb_refill_itag;
@@ -123,7 +123,7 @@ module iommu_atd_dtc_micro_tlb #(
                                 update_req_valid_i      ? update_req_i      : 'd0;
 
     assign plru_list  = (|entry_lookup_ack_valid_o) ? lu_hit_list :                 // PLRU updated with lookup_hit
-                        (|entry_update_req_valid_i) ? entry_update_req_valid_i:     // PLRU updated with update, make sure no later update 
+                        (|entry_update_req_valid_i) ? entry_update_req_valid_i:     // PLRU updated with update, make sure no later update
                                                       'd0;
     assign plru_valid = (|entry_lookup_ack_valid_o & lookup_ack_ready_i) | (|entry_update_req_valid_i & entry_update_req_ready);
 
@@ -183,7 +183,7 @@ module iommu_atd_dtc_micro_tlb #(
 // just store lvl0 by now           end
 // just store lvl0 by now       end
 // just store lvl0 by now   endgenerate
-// just store lvl0 by now       
+// just store lvl0 by now
 // just store lvl0 by now       always@(*) begin
 // just store lvl0 by now           swap_out_hit_list_l[0] = 'd0;
 // just store lvl0 by now           for(int sohl0=0; sohl0<MICRO_TLB_DEPTH; sohl0++) begin
@@ -191,7 +191,7 @@ module iommu_atd_dtc_micro_tlb #(
 // just store lvl0 by now                   swap_out_hit_list_l[0][sohl0] = 1'b1;
 // just store lvl0 by now           end
 // just store lvl0 by now       end
-// just store lvl0 by now   
+// just store lvl0 by now
 // just store lvl0 by now       always@(*) begin
 // just store lvl0 by now           swap_out_hit_list_l[1] = 'd0;
 // just store lvl0 by now           for(int sohl1=0; sohl1<MICRO_TLB_DEPTH; sohl1++) begin
@@ -199,7 +199,7 @@ module iommu_atd_dtc_micro_tlb #(
 // just store lvl0 by now                   swap_out_hit_list_l[1][sohl1] = 1'b1;
 // just store lvl0 by now           end
 // just store lvl0 by now       end
-// just store lvl0 by now   
+// just store lvl0 by now
 // just store lvl0 by now       always@(*) begin
 // just store lvl0 by now           swap_out_hit_list_l[2] = 'd0;
 // just store lvl0 by now           for(int sohl2=0; sohl2<MICRO_TLB_DEPTH; sohl2++) begin
@@ -207,7 +207,7 @@ module iommu_atd_dtc_micro_tlb #(
 // just store lvl0 by now                   swap_out_hit_list_l[2][sohl2] = 1'b1;
 // just store lvl0 by now           end
 // just store lvl0 by now       end
-// just store lvl0 by now   
+// just store lvl0 by now
 // just store lvl0 by now       always@(*) begin
 // just store lvl0 by now           plru_idx_lvl_masked = plru_idx;
 // just store lvl0 by now           if(all_entry_valid) begin
@@ -266,7 +266,7 @@ endgenerate
 //=== ready
     // microTLB active priority in decreasing order: MTLB_UPDATE, UPD_INV, LOOKUP
     // external control logic should guarantee that UPD_REQ and INV_REQ never at the same cycle, and the priority control for UPD&INV is outside microTLB
-    assign update_inv_ready_o = mtlb_update_req_valid_i ? 1'b0 : 
+    assign update_inv_ready_o = mtlb_update_req_valid_i ? 1'b0 :
                                 update_req_valid_i      ? entry_update_req_ready :
                                                           1'b1;
     // when mainTLB can not accept LOOKUP, block LOOKUP input
@@ -312,27 +312,27 @@ generate
         assign mtlb_refill_req_o.device_id          = mtlb_refill_tag_or_t.device_id;
         assign mtlb_refill_req_o.lvl                = mtlb_refill_content_or_t.lvl;
         assign mtlb_refill_req_o.msi_addr_pattern   = mtlb_refill_content_or_t.msi_addr_pattern;
-        assign mtlb_refill_req_o.msi_addr_mask      = mtlb_refill_content_or_t.msi_addr_mask;   
-        assign mtlb_refill_req_o.msipip_mode        = mtlb_refill_content_or_t.msipip_mode;     
-        assign mtlb_refill_req_o.msipip_ppn         = mtlb_refill_content_or_t.msipip_ppn;      
-        assign mtlb_refill_req_o.fsc_mode           = mtlb_refill_content_or_t.fsc_mode;        
-        assign mtlb_refill_req_o.fsc_ppn            = mtlb_refill_content_or_t.fsc_ppn;         
-        assign mtlb_refill_req_o.PSCID              = mtlb_refill_content_or_t.PSCID;           
-        assign mtlb_refill_req_o.S2MODE             = mtlb_refill_content_or_t.S2MODE;          
-        assign mtlb_refill_req_o.GSCID              = mtlb_refill_content_or_t.GSCID;           
-        assign mtlb_refill_req_o.S2PPN              = mtlb_refill_content_or_t.S2PPN;           
-        assign mtlb_refill_req_o.SXL                = mtlb_refill_content_or_t.SXL;             
-        assign mtlb_refill_req_o.SBE                = mtlb_refill_content_or_t.SBE;             
-        assign mtlb_refill_req_o.DPE                = mtlb_refill_content_or_t.DPE;             
-        assign mtlb_refill_req_o.SADE               = mtlb_refill_content_or_t.SADE;            
-        assign mtlb_refill_req_o.GADE               = mtlb_refill_content_or_t.GADE;            
-        assign mtlb_refill_req_o.PRPR               = mtlb_refill_content_or_t.PRPR;            
-        assign mtlb_refill_req_o.PDTV               = mtlb_refill_content_or_t.PDTV;            
-        assign mtlb_refill_req_o.DTF                = mtlb_refill_content_or_t.DTF;             
-        assign mtlb_refill_req_o.T2GPA              = mtlb_refill_content_or_t.T2GPA;           
-        assign mtlb_refill_req_o.EN_PRI             = mtlb_refill_content_or_t.EN_PRI;          
-        assign mtlb_refill_req_o.EN_ATS             = mtlb_refill_content_or_t.EN_ATS;          
-        assign mtlb_refill_req_o.V                  = mtlb_refill_content_or_t.V;               
+        assign mtlb_refill_req_o.msi_addr_mask      = mtlb_refill_content_or_t.msi_addr_mask;
+        assign mtlb_refill_req_o.msipip_mode        = mtlb_refill_content_or_t.msipip_mode;
+        assign mtlb_refill_req_o.msipip_ppn         = mtlb_refill_content_or_t.msipip_ppn;
+        assign mtlb_refill_req_o.fsc_mode           = mtlb_refill_content_or_t.fsc_mode;
+        assign mtlb_refill_req_o.fsc_ppn            = mtlb_refill_content_or_t.fsc_ppn;
+        assign mtlb_refill_req_o.PSCID              = mtlb_refill_content_or_t.PSCID;
+        assign mtlb_refill_req_o.S2MODE             = mtlb_refill_content_or_t.S2MODE;
+        assign mtlb_refill_req_o.GSCID              = mtlb_refill_content_or_t.GSCID;
+        assign mtlb_refill_req_o.S2PPN              = mtlb_refill_content_or_t.S2PPN;
+        assign mtlb_refill_req_o.SXL                = mtlb_refill_content_or_t.SXL;
+        assign mtlb_refill_req_o.SBE                = mtlb_refill_content_or_t.SBE;
+        assign mtlb_refill_req_o.DPE                = mtlb_refill_content_or_t.DPE;
+        assign mtlb_refill_req_o.SADE               = mtlb_refill_content_or_t.SADE;
+        assign mtlb_refill_req_o.GADE               = mtlb_refill_content_or_t.GADE;
+        assign mtlb_refill_req_o.PRPR               = mtlb_refill_content_or_t.PRPR;
+        assign mtlb_refill_req_o.PDTV               = mtlb_refill_content_or_t.PDTV;
+        assign mtlb_refill_req_o.DTF                = mtlb_refill_content_or_t.DTF;
+        assign mtlb_refill_req_o.T2GPA              = mtlb_refill_content_or_t.T2GPA;
+        assign mtlb_refill_req_o.EN_PRI             = mtlb_refill_content_or_t.EN_PRI;
+        assign mtlb_refill_req_o.EN_ATS             = mtlb_refill_content_or_t.EN_ATS;
+        assign mtlb_refill_req_o.V                  = mtlb_refill_content_or_t.V;
     end
     else begin
         assign mtlb_refill_req_o.idx                = {1'b1, TLB_QIDX_WIDTH'(0)};
@@ -340,12 +340,12 @@ generate
         assign mtlb_refill_req_o.device_id          = mtlb_refill_tag_or_t.device_id;
         assign mtlb_refill_req_o.process_id         = mtlb_refill_tag_or_t.process_id;
         assign mtlb_refill_req_o.lvl                = mtlb_refill_content_or_t.lvl;
-        assign mtlb_refill_req_o.fsc_mode           = mtlb_refill_content_or_t.fsc_mode;        
-        assign mtlb_refill_req_o.fsc_ppn            = mtlb_refill_content_or_t.fsc_ppn;         
-        assign mtlb_refill_req_o.PSCID              = mtlb_refill_content_or_t.PSCID;           
-        assign mtlb_refill_req_o.SUM                = mtlb_refill_content_or_t.SUM;             
-        assign mtlb_refill_req_o.ENS                = mtlb_refill_content_or_t.ENS;             
-        assign mtlb_refill_req_o.V                  = mtlb_refill_content_or_t.V;               
+        assign mtlb_refill_req_o.fsc_mode           = mtlb_refill_content_or_t.fsc_mode;
+        assign mtlb_refill_req_o.fsc_ppn            = mtlb_refill_content_or_t.fsc_ppn;
+        assign mtlb_refill_req_o.PSCID              = mtlb_refill_content_or_t.PSCID;
+        assign mtlb_refill_req_o.SUM                = mtlb_refill_content_or_t.SUM;
+        assign mtlb_refill_req_o.ENS                = mtlb_refill_content_or_t.ENS;
+        assign mtlb_refill_req_o.V                  = mtlb_refill_content_or_t.V;
     end
 endgenerate
 
@@ -378,7 +378,7 @@ endgenerate
 // just store lvl0 by now                end
 // just store lvl0 by now            end
 // just store lvl0 by now        end
-// just store lvl0 by now    
+// just store lvl0 by now
 // just store lvl0 by now        always@(*) begin
 // just store lvl0 by now            lookup_ack_l[1]       = 'd0;
 // just store lvl0 by now            lookup_ack_l_valid[1] = 'd0;
@@ -389,7 +389,7 @@ endgenerate
 // just store lvl0 by now                end
 // just store lvl0 by now            end
 // just store lvl0 by now        end
-// just store lvl0 by now    
+// just store lvl0 by now
 // just store lvl0 by now        always@(*) begin
 // just store lvl0 by now            lookup_ack_l[2]       = 'd0;
 // just store lvl0 by now            lookup_ack_l_valid[2] = 'd0;
@@ -492,7 +492,7 @@ generate
         .CONTENT_TYPE               (MICROTLB_CONTENT_TYPE      ), // = iommu_atd_cache_pkg::ddtc_microtlb_content_t,
         .INV_TAG_TYPE               (MICROTLB_INV_TAG_TYPE      ), // = iommu_atd_cache_pkg::ddtc_microtlb_inv_tag_t,
         .SPARE_PARAM                (0                          )  // = 0
-        ) u_micro_tlb_entry(                                                                
+        ) u_micro_tlb_entry(
         .clk                        (clk                        ),
         .rstn                       (rstn                       ),
         .lookup_req_valid_i         (entry_lookup_req_valid_i   [i]),

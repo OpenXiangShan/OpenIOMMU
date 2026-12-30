@@ -130,7 +130,7 @@ module iommu_acd_bus_handler_slv_intf import iommu_acd_pkg::*; #(
     logic [1:0]                         out_arb_valid;
     logic [1:0]                         out_arb_gnt, out_arb_mask;
     logic                               mst_arvalid, mst_awvalid;
-    
+
     typedef struct packed {
         ch_ax_t                         axi_info;
         logic                           wr;
@@ -373,8 +373,8 @@ endgenerate
         .length_i                       (s2q_axpayld_o.axlen    ),
         .size_i                         (s2q_axpayld_o.axsize   ),
         .violation_o                    (s2q_bc_fail_o          )
-    ); 
-    
+    );
+
     assign out_arb_mask             = out_arb_gnt                               ;
     //assign s2q_wr_o                 = ~out_arb_mask[0]                  ;
     assign s2q_wr_o                 = out_arb_data_o.wr                         ;
@@ -433,5 +433,3 @@ endgenerate
     assign bh2inv_outstanding_rw_list_o = token_rw_pool;
 
 endmodule
-
-

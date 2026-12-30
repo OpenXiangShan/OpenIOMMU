@@ -427,6 +427,3 @@ atd_rou_ad
 
 
 endmodule
-
-
-

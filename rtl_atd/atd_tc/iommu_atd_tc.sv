@@ -32,7 +32,7 @@ module iommu_atd_tc
     input  [31:0]                   atd_iocntovf_i,
     input  [63:0]                   atd_hpmctr_i[30:0],
     input  [63:0]                   atd_hpmevt_i[30:0],
-    input                           atd_pmip_clr_i, 
+    input                           atd_pmip_clr_i,
     output                          atd_ipsr_pmip_o,
     ////////**********************************************************************************************************///////
     //receive acd
@@ -92,7 +92,7 @@ module iommu_atd_tc
     logic   [63:0]                  iommu_tr_req_ctl;
 
     logic   [31:0]                  iommu_acd_cfg_rdata;
-    logic   [30:0]                  iommu_acd_iocntovf;             
+    logic   [30:0]                  iommu_acd_iocntovf;
     logic                           iommu_acd_cfg_wvalid;
     logic   [63:0]                  iommu_acd_cfg;
 
@@ -172,7 +172,7 @@ iommu_atd_c2t u1_iommu_atd_c2t
     .acd_fq_valid_o                 (acd_fq_valid_o     ),
     .acd_fq_record_o                (acd_fq_record_o    ),
     .acd_fq_ready_i                 (acd_fq_ready_i     ),
-    
+
     .atd_fq_ack_valid_o             (acd_fq_valid       ),
     .atd_c2t_dbg_end_i              (atd_c2t_dbg_end    ),
     .atd_c2t_dbg_ack_o              (atd_c2t_dbg_ack    ),
@@ -231,6 +231,3 @@ iommu_atd_t2c u2_iommu_atd_t2c
 
 
 endmodule
-
-
-

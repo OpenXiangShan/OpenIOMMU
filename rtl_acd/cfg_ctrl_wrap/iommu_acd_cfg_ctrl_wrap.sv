@@ -35,7 +35,7 @@ module iommu_acd_cfg_ctrl_wrap #(
 
     input  logic                                        clk,
     input  logic                                        rstn,
-    // PTW                                              
+    // PTW
     input  logic                                        ptw_req_valid_i,
     output logic                                        ptw_req_ready_o,
     input  PTW_REQ_TYPE                                 ptw_req_i,
@@ -48,7 +48,7 @@ module iommu_acd_cfg_ctrl_wrap #(
     input  logic                                        msg_pready_i,
     output logic [63:0]                                 msg_pdata_o,
     output logic                                        msg_plast_o,
-    // INV                                              
+    // INV
     output logic                                        inv_tlbcache_req_valid_o,
     input  logic                                        inv_tlbcache_req_ready_i,
     output INVALID_REQ_TYPE                             inv_tlbcache_req_o,
@@ -61,10 +61,10 @@ module iommu_acd_cfg_ctrl_wrap #(
     input  logic                                        msg_iready_i,
     output iommu_acd_pkg::MSG_INV_ACK_TYPE              msg_idata_o,
     output logic                                        msg_ilast_o,
-    // Info from TLBQUEUE                               
+    // Info from TLBQUEUE
     input  TLBQ2INV_TYPE                                qinfo2_inv_i,
     input  PTW_REQ_GRP_TYPE                             ptwreqinfo2_ptw_i,
-    // FAULT                                            
+    // FAULT
     input  logic                                        fault_rpt_valid_i,
     output logic                                        fault_rpt_ready_o,
     input  iommu_acd_pkg::FAULT_RPT_TYPE                fault_rpt_i,
@@ -75,7 +75,7 @@ module iommu_acd_cfg_ctrl_wrap #(
     input  logic                                        msg_fready_i,
     output logic [63:0]                                 msg_fdata_o,
     output logic                                        msg_flast_o,
-    // CFG                                              
+    // CFG
     output logic                                        iommu_fctl_gxl_o,
     output logic [3:0]                                  iommu_ddtp_iommu_mode_o,
     output logic                                        iommu_ipsr_pmip_clr_o,
@@ -100,7 +100,7 @@ module iommu_acd_cfg_ctrl_wrap #(
     output logic [63:0]                                 iohpmctr_counter_o  [1:31],
     input  logic                                        iohpmevt_of_i       [1:31],
     input  logic [63:0]                                 iohpmctr_counter_i  [1:31],
-    // INTERRUPT                                        
+    // INTERRUPT
     output logic                                        msg_nvalid_o,
     input  logic                                        msg_nready_i,
     output iommu_acd_pkg::MSG_INT_TYPE                  msg_ndata_o,
@@ -108,9 +108,9 @@ module iommu_acd_cfg_ctrl_wrap #(
     // Bus_handler
     input  logic [BUS_INFLY_TOKEN_NUM-1:0]              bh2inv_outstanding_list_i,
     input  logic [BUS_INFLY_TOKEN_NUM-1:0]              bh2inv_outstanding_rw_list_i,
-    //                                                  
+    //
     input  logic [1:0]                                  trans_unit_ecc_err_i,
-    //                                                  
+    //
     input  logic                                        spare_in
 );
 //=== Declare ===
@@ -187,7 +187,7 @@ module iommu_acd_cfg_ctrl_wrap #(
     .TLB_QIDX_WIDTH             (TLB_QIDX_WIDTH                             ), // = iommu_acd_pkg::TLB_QIDX_WIDTH,
     .TLBQ2INV_TYPE              (TLBQ2INV_TYPE                              ), // = iommu_acd_pkg::tlbq2inv_t,
     .SPARE_PARAM                (1'b0                                       )  // = 0
-    ) U_inv(                                                                                    
+    ) U_inv(
     .clk                                        (clk                                        ),
     .rstn                                       (rstn                                       ),
     .inv_tlbcache_req_valid_o                   (inv_tlbcache_req_valid_o                   ),
@@ -219,7 +219,7 @@ module iommu_acd_cfg_ctrl_wrap #(
     .PTW_ACK_TYPE                               (PTW_ACK_TYPE                               ), // = logic,
     .PTW_REQ_GRP_TYPE                           (PTW_REQ_GRP_TYPE                           ), // = iommu_acd_pkg::ptw_req_grp_t,
     .SPARE_PARAM                                (0                                          ) // = 0
-    ) U_ptw(                                                                                    
+    ) U_ptw(
     .clk                                        (clk                                        ),
     .rstn                                       (rstn                                       ),
     .ptw_req_valid_i                            (ptw_req_valid_i                            ),
@@ -268,7 +268,7 @@ module iommu_acd_cfg_ctrl_wrap #(
     .INV_IDX_WIDTH                              (INV_IDX_WIDTH                              ), // = iommu_acd_pkg::INV_IDX_WIDTH,
     .INVALID_REQ_TYPE                           (INVALID_REQ_TYPE                           ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
     .SPARE_PARAM                                (1'b0                                       )  // = 0
-    ) U_paf(                                                
+    ) U_paf(
     .clk                                        (clk                                        ),
     .rstn                                       (rstn                                       ),
     .ptw_ack_valid_i                            (ptw_ptw_ack_valid_o                        ),

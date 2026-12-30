@@ -36,23 +36,23 @@ module iommu_acd_mtlb_upd_cabin_wrap #(
     parameter               BANK_1G_SET_NUM             = 2**BANK_1G_SET_IDX_WIDTH,
     parameter               BANK_0T_SET_NUM             = 2**BANK_0T_SET_IDX_WIDTH,
     parameter               SPARE_PARAM                 = 0
-)(                                                      
+)(
 
     input  logic                                        clk,
     input  logic                                        rstn,
-    // UPD INPUT                                        
+    // UPD INPUT
     input  logic                                        update_req_valid_i,
     output logic                                        update_req_ready_o,
     input  UPDATE_REQ_TYPE                              update_req_i,
-    // UPD OUTPUT                                       
+    // UPD OUTPUT
     output logic                                        update_ack_valid_o,
     input  logic                                        update_ack_ready_i,
     output UPDATE_REQ_TYPE                              update_ack_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic             [3:0] [CABIN_NUM-1:0]      upd2bank_req_valid_o,   // [0]: BANK_4K, [1]: BANK_2M, [2]:BANK_1G, [3]:BANK_512G
     input  logic             [3:0] [CABIN_NUM-1:0]      upd2bank_req_ready_i,
     output BANK_UPD_REQ_TYPE [3:0] [CABIN_NUM-1:0]      upd2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic             [3:0] [CABIN_NUM-1:0]      bank2upd_ack_valid_i,
     input  BANK_UPD_ACK_TYPE [3:0] [CABIN_NUM-1:0]      bank2upd_ack_i,
     //

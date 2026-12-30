@@ -331,7 +331,7 @@ module iommu_atd_tw #(
     logic [3:0]                     inv_ack_valid;
     logic [3:0] [INV_IDX_WIDTH-1:0] inv_ack_idx;
 
-assign atd_hpm_rvalid_o = atd_hpm_rvalid; 
+assign atd_hpm_rvalid_o = atd_hpm_rvalid;
 assign atd_hpmctr_o = atd_hpmctr;
 assign atd_hpmevt_o = atd_hpmevt;
 assign atd_iocntovf_o = {atd_iocntovf,atd_hpmcnt_cy};
@@ -342,7 +342,7 @@ iommu_tw_apb u0_iommu_tw_apb
     (
     .iommu_clk                      (iommu_clk),
     .iommu_rstn                     (iommu_rstn),
-    
+
     .iommu_penable_i                (iommu_penable_i),
     .iommu_apb_wen_i                (iommu_apb_wen_i),
     .iommu_apb_addr_i               (iommu_apb_addr_i),
@@ -390,7 +390,7 @@ iommu_atd_hpm u1_iommu_atd_hpm (
     .atd_iocntinh_i                 (atd_iocntinh[i]),
     .atd_hpmctr_i                   (atd_hpmctr_r[i]),
     .atd_hpmevt_i                   (atd_hpmevt[i]),
-    
+
     .atd_hpm_rvalid_o               (atd_hpm_rvalid[i]),
     .atd_iocntovf_o                 (atd_iocntovf[i]),
     .atd_hpmctr_o                   (atd_hpmctr[i])
@@ -935,6 +935,3 @@ u8_iommu_atd_s2ptc_wrap
     );
 
 endmodule
-
-
-

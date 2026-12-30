@@ -58,7 +58,7 @@ module iommu_acd_t2c_if import iommu_acd_pkg::*; #(
     input  logic                                tc_if_is_connected_i,
     output logic                                msg_connect_ack_got_o,
     //
-    input  logic                                spare_in         
+    input  logic                                spare_in
 );
 //=== Declare
     localparam S_IDLE                           = 4'b0000;
@@ -170,9 +170,9 @@ module iommu_acd_t2c_if import iommu_acd_pkg::*; #(
     assign msg_gwdata_o = (cs==S_WAIT_GLAST | ns==S_WAIT_GLAST | (cs==S_IDLE & msg_code==MSGCODE_DBG))                                      ? t2c_tdata_i : 'd0;
 
 // timing loop as FM's ns use t2c_tready_o
-//    assign t2c_tready_o = (cs==S_WAIT_PLAST | ns==S_WAIT_PLAST | (cs==S_IDLE & msg_code==MSGCODE_PTW_ACK))                                  ? msg_pready_i : 
-//                          (cs==S_WAIT_ILAST | ns==S_WAIT_ILAST | (cs==S_IDLE & (msg_code==MSGCODE_INV_REQ | msg_code==MSGCODE_FENCE_REQ)))  ? msg_iready_i : 
-//                          (cs==S_WAIT_FLAST | ns==S_WAIT_FLAST | (cs==S_IDLE & msg_code==MSGCODE_FAULT_ACK))                                ? msg_fready_i : 
+//    assign t2c_tready_o = (cs==S_WAIT_PLAST | ns==S_WAIT_PLAST | (cs==S_IDLE & msg_code==MSGCODE_PTW_ACK))                                  ? msg_pready_i :
+//                          (cs==S_WAIT_ILAST | ns==S_WAIT_ILAST | (cs==S_IDLE & (msg_code==MSGCODE_INV_REQ | msg_code==MSGCODE_FENCE_REQ)))  ? msg_iready_i :
+//                          (cs==S_WAIT_FLAST | ns==S_WAIT_FLAST | (cs==S_IDLE & msg_code==MSGCODE_FAULT_ACK))                                ? msg_fready_i :
 //                          (cs==S_WAIT_RLAST | ns==S_WAIT_RLAST | (cs==S_IDLE & msg_code==MSGCODE_CFG_ACCESS))                               ? msg_cready_i : 1'b1;
 assign t2c_tready_o = cs==S_IDLE        ?   (
                                               msg_code==MSGCODE_PTW_ACK                                 ? msg_pready_i :

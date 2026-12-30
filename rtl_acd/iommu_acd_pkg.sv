@@ -2,17 +2,17 @@ package iommu_acd_pkg;
 ////////////////////////////////////////////////////////////////////////
 // global param setting
 ////////////////////////////////////////////////////////////////////////
-                                                            
+
 localparam IOMMU_MODE_BARE                                  = 3'd1;
 localparam IOMMU_MODE_OFF                                   = 3'd0;
 localparam IOMMU_MODE_2LVL                                  = 3'd3;
 localparam IOMMU_MODE_1LVL                                  = 3'd2;
-                                                            
+
 localparam PDTMODE_BARE                                     = 4'd0;
 localparam PDTMODE_PD8                                      = 4'd1;
 localparam PDTMODE_PD17                                     = 4'd2;
 localparam PDTMODE_PD20                                     = 4'd3;
-                                                            
+
 localparam FCODE_INSTRUCTION_PAGE_FAULT                     = 12'd12;
 localparam FCODE_READ_PAGE_FAULT                            = 12'd13;
 localparam FCODE_WRITE_AMO_PAGE_FAULT                       = 12'd15;
@@ -195,16 +195,16 @@ typedef struct packed {
     parameter   SLV_AR_REGSLICE             = 1;
     parameter   SLV_R_REGSLICE              = 1;
     parameter   SLV_B_REGSLICE              = 1;
-                            
+
     parameter   MST_AW_REGSLICE             = 1;
     parameter   MST_W_REGSLICE              = 1;
     parameter   MST_AR_REGSLICE             = 1;
     parameter   MST_R_REGSLICE              = 1;
     parameter   MST_B_REGSLICE              = 1;
-                            
+
     parameter   BUS_INFLY_TOKEN_WIDTH       = 6;
     parameter   BUS_INFLY_TOKEN_NUM         = 2**BUS_INFLY_TOKEN_WIDTH;
-                            
+
     parameter   BUS_ADDR_WIDTH              = 64;
     parameter   BUS_DATA_WIDTH              = 128;
     parameter   BUS_SIZE_WIDTH              = 3;
@@ -212,7 +212,7 @@ typedef struct packed {
     parameter   BUS_ID_WIDTH                = 8;
     parameter   BUS_USER_WIDTH              = 8;
     parameter   BUS_LOOP_WIDTH              = 1;
-                            
+
     parameter   INV_IDX_WIDTH               = 2;                    // should not bigger than 4
     parameter   INV_INFLY_NUM               = 2**INV_IDX_WIDTH;
     parameter   FAULT_TOKEN_WIDTH           = 5;                    // should not bigger than 12
@@ -224,7 +224,7 @@ typedef struct packed {
     parameter   TRANS_QUEUE_DEPTH           = 2**TRANS_QIDX_WIDTH;
     parameter   TLB_QIDX_WIDTH              = 3;
     parameter   TLB_QUEUE_DEPTH             = 2**TLB_QIDX_WIDTH;    // should equal or less than PTW_INFLY_NUM
-                            
+
     parameter   MICRO_TLB_IDX_WIDTH         = 5;
     parameter   DTC_WAY_IDX_WIDTH           = 2;
     parameter   DTC_SET_IDX_WIDTH           = 6;
@@ -239,13 +239,13 @@ typedef struct packed {
     parameter   PTC_INV_DID_WIDTH           = 4;
     parameter   PTC_INV_PID_WIDTH           = 6;
     parameter   PTC_INV_ADDR_WIDTH          = 8;
-                            
+
     parameter   CTIF_DATA_WIDTH             = 64;                   // can not change
     parameter   CTIF_STRB_WIDTH             = CTIF_DATA_WIDTH/8;
     parameter   CTIF_ID_WIDTH               = 4;
     parameter   CTIF_DEST_WIDTH             = 4;
     parameter   CTIF_USER_WIDTH             = 1;
-    
+
 // iommu_acd
     typedef struct packed {
         logic [BUS_ID_WIDTH-1:0]                        axid    ;
@@ -265,21 +265,21 @@ typedef struct packed {
         logic                                           axidunq ;
         logic [ 5:0]                                    axatop  ;
         logic [BUS_LOOP_WIDTH-1:0]                      axloop  ;
-    } ch_ax_t;                                          
-    typedef struct packed {                             
+    } ch_ax_t;
+    typedef struct packed {
         logic [BUS_DATA_WIDTH-1:0]                      wdata   ;
         logic [BUS_STRB_WIDTH-1:0]                      wstrb   ;
         logic                                           wlast   ;
         logic [BUS_USER_WIDTH-1:0]                      wuser   ;
-    } ch_w_t;                                           
-    typedef struct packed {                             
+    } ch_w_t;
+    typedef struct packed {
         logic [BUS_ID_WIDTH-1:0]                        bid     ;
         logic [ 1:0]                                    bresp   ;
         logic [BUS_USER_WIDTH-1:0]                      buser   ;
         logic                                           bidunq  ;
         logic [BUS_LOOP_WIDTH-1:0]                      bloop   ;
-    } ch_b_t;                                           
-    typedef struct packed {                             
+    } ch_b_t;
+    typedef struct packed {
         logic [BUS_ID_WIDTH-1:0]                        rid     ;
         logic [BUS_DATA_WIDTH-1:0]                      rdata   ;
         logic [ 1:0]                                    rresp   ;
@@ -302,9 +302,9 @@ typedef struct packed {
         logic [19:0]                                    process_id;
         logic [23:0]                                    device_id;
         logic [63:12]                                   va;
-    } TRANSLATE_REQ_TYPE ;                              
-                                                        
-    typedef struct packed {                             
+    } TRANSLATE_REQ_TYPE ;
+
+    typedef struct packed {
         logic [TRANS_QIDX_WIDTH:0]                      idx;            // bit[TRANS_QIDX_WIDTH]==1, indicates the debug request
         logic [1:0]                                     resp;
         logic [1:0]                                     pbmt;
@@ -313,9 +313,9 @@ typedef struct packed {
         logic [55:12]                                   nppn;
         logic [2:0]                                     trange;          // 3'b111 : iommu_bypass or S1/S2 both BARE; 3'b100: Svnapot64K; 3'b000: 4K; 3'b001: 2M/4M; 3'b010: 1G/4G; 3'b011:512G; 3'b101: MRIF
         logic [63:12]                                   pa;
-    } TRANSLATE_ACK_TYPE;                               
-                                                        
-    typedef struct packed {                             
+    } TRANSLATE_ACK_TYPE;
+
+    typedef struct packed {
         logic [INTERNAL_INV_IDX_WIDTH:0]                idx;            // invalid cmd idx, highest bit indicates tlb_queue's internal invalid_req or not
         logic [1:0]                                     itype;          // type. 00:INVAL_DDT 01:INV_PDT 10:VMA 11:GVMA
         logic                                           dv_gv;
@@ -324,9 +324,9 @@ typedef struct packed {
         logic [19:0]                                    pid_pscid;
         logic                                           av;
         logic [63:12]                                   addr;
-    } INVALID_REQ_TYPE;                                 
-                                                        
-    typedef struct packed {                             
+    } INVALID_REQ_TYPE;
+
+    typedef struct packed {
         logic [TLB_QIDX_WIDTH:0]                        idx;            // bit[TLB_QIDX_WIDTH], indicates the debug request
         logic                                           priv;
         logic                                           ext;
@@ -336,9 +336,9 @@ typedef struct packed {
         logic [19:0]                                    process_id;
         logic [23:0]                                    device_id;
         logic [63:12]                                   va;
-    } PTW_REQ_TYPE ;                                    
-                                                        
-    typedef struct packed {                             
+    } PTW_REQ_TYPE ;
+
+    typedef struct packed {
         logic [TLB_QIDX_WIDTH:0]                        idx;            // bit[TLB_QIDX_WIDTH], indicates the debug request
         logic [2:0]                                     opcode;         // bit[1:0] 00: translate&permission success 01: translate success but permission fail 10: translate fail, bit[2] 1: do not cache
         logic                                           MRIF;
@@ -364,7 +364,7 @@ typedef struct packed {
 //        logic [15:0]                                    S2_PERM_A;
         logic [4:0]                                     S2_PERM;        // G U X W R
         logic [1:0]                                     S1SIZE;         // 00:4K; 01:2M; 10:1G; 11:512G
-        logic [1:0]                                     S2SIZE;         // 
+        logic [1:0]                                     S2SIZE;         //
         logic [3:0]                                     S1MODE;
         logic [3:0]                                     S2MODE;
         logic [3:0]                                     PDTMODE;
@@ -410,8 +410,8 @@ typedef struct packed {
         logic [19:0]                                    process_id;
         logic [23:0]                                    device_id;
         logic [63:12]                                   va;
-    } lookup_req_t;                                     
-    typedef struct packed {                             
+    } lookup_req_t;
+    typedef struct packed {
         logic [TLB_QIDX_WIDTH:0]                        idx;            // bit[TLB_QIDX_WIDTH] indicates the DEBUG request
         logic                                           hit;
         logic [1:0]                                     PBMT;
@@ -436,15 +436,15 @@ typedef struct packed {
 //        logic [15:0]                                    S2_PERM_A;
         logic [4:0]                                     S2_PERM;        // G U X W R
         logic [1:0]                                     S1SIZE;         // 00:4K; 01:2M; 10:1G; 11:512G
-        logic [1:0]                                     S2SIZE;         // 
+        logic [1:0]                                     S2SIZE;         //
         logic [3:0]                                     S1MODE;
         logic [3:0]                                     S2MODE;
         logic [3:0]                                     PDTMODE;
         logic [19:0]                                    PSCID;
         logic [15:0]                                    GSCID;
         logic [63:12]                                   PPN;
-    } lookup_ack_t;                                     
-    typedef struct packed {                             
+    } lookup_ack_t;
+    typedef struct packed {
         logic [TLB_QIDX_WIDTH:0]                        idx;
         logic                                           is_translated;
         logic                                           process_id_valid;
@@ -470,7 +470,7 @@ typedef struct packed {
 //        logic [15:0]                                    S2_PERM_A;
         logic [4:0]                                     S2_PERM;        // G U X W R
         logic [1:0]                                     S1SIZE;         // 00:4K; 01:2M; 10:1G; 11:512G
-        logic [1:0]                                     S2SIZE;         // 
+        logic [1:0]                                     S2SIZE;         //
         logic [3:0]                                     S1MODE;
         logic [3:0]                                     S2MODE;
         logic [3:0]                                     PDTMODE;
@@ -480,7 +480,7 @@ typedef struct packed {
         logic [19:0]                                    process_id;
         logic [23:0]                                    device_id;
         logic [63:12]                                   va;
-    } update_req_t;                                     
+    } update_req_t;
 
 
 
@@ -629,7 +629,7 @@ typedef struct packed {
     } bank_req_t;
 
 // iommu_ack_tlb_wrap
-    typedef struct packed {                             
+    typedef struct packed {
         logic                                           valid;
         logic                                           N;
         logic                                           SXL;
@@ -642,7 +642,7 @@ typedef struct packed {
         logic [19:0]                                    process_id;
         logic [23:0]                                    device_id;
         logic [63:12]                                   va;
-    } mtlb_tag_t;                                     
+    } mtlb_tag_t;
 
     typedef struct packed {
         logic [61:12]                                   GPPN;
@@ -655,7 +655,7 @@ typedef struct packed {
         logic [MAX_BANK_WAY_NUM-2:0]                    plru_list;
     } mtlb_utag_t;
 
-    typedef struct packed {                             
+    typedef struct packed {
         logic [1:0]                                     PBMT;
         logic                                           ENATS;
         logic                                           T2GPA;
@@ -677,25 +677,25 @@ typedef struct packed {
         logic [4:0]                                     S2_PERM;
         logic [3:0]                                     PDTMODE;
         logic [63:12]                                   PPN;
-    } mtlb_dat_t;                                       
+    } mtlb_dat_t;
 
 
 // iommu_acd_micro_tlb
-    typedef struct packed {                             
+    typedef struct packed {
         logic                                           is_translated;
         logic                                           process_id_valid;
         logic [19:0]                                    process_id;
         logic [23:0]                                    device_id;
         logic [63:12]                                   va;
-    } microtlb_tag_t;                                            
-                                                        
-    typedef struct packed {                             
+    } microtlb_tag_t;
+
+    typedef struct packed {
         logic [61:12]                                   GPPN;
         logic [19:0]                                    PSCID;
         logic [15:0]                                    GSCID;
-    } microtlb_inv_tag_t;                                        
-                                                        
-    typedef struct packed {                             
+    } microtlb_inv_tag_t;
+
+    typedef struct packed {
         logic [1:0]                                     PBMT;
         logic                                           ENATS;
         logic                                           T2GPA;
@@ -717,12 +717,12 @@ typedef struct packed {
 //        logic [15:0]                                    S2_PERM_A;
         logic [4:0]                                     S2_PERM;        // G U X W R
         logic [1:0]                                     S1SIZE;         // 00:4K; 01:2M; 10:1G; 11:512G
-        logic [1:0]                                     S2SIZE;         // 
+        logic [1:0]                                     S2SIZE;         //
         logic [3:0]                                     S1MODE;
         logic [3:0]                                     S2MODE;
         logic [3:0]                                     PDTMODE;
         logic [63:12]                                   PPN;
-    } microtlb_content_t;                                        
+    } microtlb_content_t;
 
 
 

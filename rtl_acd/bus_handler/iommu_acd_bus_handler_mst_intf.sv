@@ -20,11 +20,11 @@
 //      3. generate B/R resp for fault AW/AR, and corresponding sequence control
 //      4. parametered insertion regslice for each channel
 //
-// use to connect outside AXI SLV 
+// use to connect outside AXI SLV
 //
 // AW.VALID shoud aligned with corresponding W.VALID
 // next AW never input before current W.LAST
-// 
+//
 ///////////////////////////////////////////////////////////////////////////////////////////
 module iommu_acd_bus_handler_mst_intf #(
     parameter MST_AW_REGSLICE                       = 1,
@@ -103,7 +103,7 @@ module iommu_acd_bus_handler_mst_intf #(
     input  logic [BUS_INFLY_TOKEN_WIDTH-1:0]        q2m_pair_token_i,
     input  logic                                    q2m_fault_i     ,
     //
-    input  logic                                    spare_in         
+    input  logic                                    spare_in
 
 );
 //=== Declare ===
@@ -424,16 +424,16 @@ endgenerate
                                                                               {r2m_mrif_i,  r2m_arpayld_i.axloop,    r2m_arpayld_i.axidunq,  r2m_arpayld_i.axlen, r2m_token_i,                                   r2m_fault_i};
     assign ar_token_fifo_id_in      = ((BUS_PROPERTY_BAR!=0) & bar_out_valid[0]) ? q2m_axpayld_i.axid :
                                                                               r2m_arpayld_i.axid;   // push coupled AR.ID
-    
+
     assign ar_token_fifo_out_fault  = ar_token_fifo_out.fault;                                      // indicates if the current oldest fifo output is fault
     assign ar_token_fifo_out_mrif   = ar_token_fifo_out.mrif;
-    
+
     assign ar_token_fifo_pop        = (ar_token_fifo_out_fault  | ar_token_fifo_out_mrif)   ? (err_rvalid & err_rready & err_rpayld.rlast) :
                                       (ar_token_fifo_match_fault| ar_token_fifo_match_mrif) ? (err_rvalid & err_rready & err_rpayld.rlast) : (mst_r_regslice_out_valid & mst_r_regslice_out_ready & mst_r_regslice_out.rlast);
                                                                                                                                             // when current oldest fifo out is fault, AR.ID is given to slv_err, after R finish, slv_err use the this as RID to pop
-    
+
     assign ar_token_fifo_id_pop     = (ar_token_fifo_out_fault  | ar_token_fifo_out_mrif)   ? err_rpayld.rid : mst_r_regslice_out.rid;      //     otherwise, use the RID input to pop
-    
+
     assign ar_token_fifo_match_fault= (ar_token_fifo_id_out != ar_token_fifo_id_pop) & (ar_token_fifo_data_pop.fault==1'b1) & mst_r_regslice_out_valid;     //     only POP with RLAST
     assign ar_token_fifo_match_mrif = (ar_token_fifo_id_out != ar_token_fifo_id_pop) & (ar_token_fifo_data_pop.mrif ==1'b1) & mst_r_regslice_out_valid;
 
@@ -575,6 +575,3 @@ generate
 endgenerate
 
 endmodule
-
-
-

@@ -797,7 +797,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         pq_cfg_ren <= 1'b0;
     else if ((msi_cs == AW_REQ) || (msi_cs == IDLE))
         pq_cfg_ren <= 1'b0;
-    else if (msi_cs == GET_PM_CFG)
+    else if (msi_cs == GET_PQ_CFG)
         pq_cfg_ren <= 1'b1;
     else
         pq_cfg_ren <= pq_cfg_ren;

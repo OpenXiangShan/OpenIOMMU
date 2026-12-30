@@ -366,7 +366,7 @@ typedef struct packed {
         logic [19:0]                        PSCID;
         logic [63:12]                       PPN;
     } PTW_ACK_TYPE;
-                                                        
+
    typedef struct packed {
         logic [TLB_QUEUE_DEPTH-1:0]         valid;
         logic [TLB_QUEUE_DEPTH-1:0]         wr;
@@ -548,7 +548,7 @@ typedef struct packed {
     logic [63:0]                            iohpmctr_counter   [1:31];
     logic [63:0]                            iohpmctr_counter_r [1:31];
     logic                                   iommu_ipsr_pmip_clr;
-    
+
     logic                                   msg_nvalid_i;
     logic                                   msg_nready_o;
     iommu_acd_pkg::MSG_INT_TYPE             msg_ndata_i ;

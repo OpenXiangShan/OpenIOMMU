@@ -19,7 +19,7 @@ module iommu_acd_bus_handler_bar_queue_entry #(
     parameter   BUS_ID_WIDTH            = 8             ,
     parameter   BUS_INFLY_TOKEN_WIDTH   = 6             ,
     parameter type          TQE_INFO_TYPE           = iommu_acd_pkg::tqe_info_t,
-    parameter   IDX_VECTOR_WIDTH        = 2**IDX_WIDTH  
+    parameter   IDX_VECTOR_WIDTH        = 2**IDX_WIDTH
 )(
     input  logic                                    clk,
     input  logic                                    rstn,
@@ -37,7 +37,7 @@ module iommu_acd_bus_handler_bar_queue_entry #(
     output logic                                    output_wait_o   ,
     output logic [BUS_INFLY_TOKEN_WIDTH-1:0]        output_pair_token_o,
 
-    input  logic                                    spare_in        
+    input  logic                                    spare_in
 );
 //=== Declare ===
     localparam S_IDLE   = 3'b000;
@@ -148,6 +148,3 @@ module iommu_acd_bus_handler_bar_queue_entry #(
     assign valid_o = (cs!=S_IDLE);
 
 endmodule
-
-
-

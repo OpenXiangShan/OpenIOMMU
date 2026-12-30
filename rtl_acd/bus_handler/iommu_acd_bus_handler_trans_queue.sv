@@ -86,15 +86,15 @@ module iommu_acd_bus_handler_trans_queue #(
     output logic [BUS_INFLY_TOKEN_WIDTH-1:0]        q2m_token_o                 ,
     output logic [BUS_INFLY_TOKEN_WIDTH-1:0]        q2m_pair_token_o            ,
     output logic                                    q2m_fault_o                 ,
-    
-    input  logic                                    spare_in                     
+
+    input  logic                                    spare_in
 );
 //=== Declare ===
     typedef logic [TRANS_QUEUE_IDX_WIDTH-1:0] entry_idx_t;
     localparam WR_ONLY_DEPTH = TRANS_QUEUE_DEPTH / 3;
     localparam RD_ONLY_DEPTH = WR_ONLY_DEPTH;
     localparam SHARE_DEPTH   = TRANS_QUEUE_DEPTH - WR_ONLY_DEPTH - RD_ONLY_DEPTH;
-    
+
     typedef struct packed {
     logic                               mrif    ;
     logic                               fault   ;
@@ -183,7 +183,7 @@ generate
                                                     1'b0            ,
                                                     s2q_wr_i        ,
                                                     s2q_axpayld_i   ,
-                                                    s2q_token_i     
+                                                    s2q_token_i
                                                     };
         assign entry_trans_bc_fail_i         [i] = s2q_bc_fail_i;
 
@@ -194,7 +194,7 @@ generate
             end
         end
 
-        assign entry_wdata_ready_i           [i] = wdata_ready_i[entry_token_o[i]];                 // AXI W.DATA ready flag 
+        assign entry_wdata_ready_i           [i] = wdata_ready_i[entry_token_o[i]];                 // AXI W.DATA ready flag
 
         //assign entry_ptw_req_ready_i=;
         assign entry_ptw_ack_valid_i         [i] = ptw_ack_valid_i & (ptw_ack_i.idx == i);          // PTW ack demux
@@ -255,7 +255,7 @@ endgenerate
                           s2q_wr_i                                    ?  (wr_only_ready | share_ready) :
                                                                          (rd_only_ready | share_ready);         // ready to slv_intf
     assign s2q_w_can_enqueue_hint_o = wr_only_ready & (~share_ready) & (~rd_only_ready);                        // arb hint to slv_intf, indicates that W transaction can enqueue
-    assign share_update_valid_low_bits = s2q_wr_i ? entry_valid_o[(WR_ONLY_DEPTH-1):0] : 
+    assign share_update_valid_low_bits = s2q_wr_i ? entry_valid_o[(WR_ONLY_DEPTH-1):0] :
                                                     entry_valid_o[(TRANS_QUEUE_DEPTH-1):(TRANS_QUEUE_DEPTH-RD_ONLY_DEPTH)];
 
 //genvar j,k,l;
@@ -369,7 +369,7 @@ genvar bar;
 generate
     if(BUS_PROPERTY_BAR) begin: bar_gen
         assign bar_ready = ~(&bar_entry_valid_o);
-    
+
         always@(posedge clk or negedge rstn) begin
             if(~rstn)
                 bar_w_cnt <= 'd0;
@@ -380,7 +380,7 @@ generate
                     bar_w_cnt <= bar_w_cnt + 'd1;
             end
         end
-    
+
         always@(posedge clk or negedge rstn) begin
             if(~rstn)
                 bar_r_cnt <= 'd0;
@@ -391,14 +391,14 @@ generate
                     bar_r_cnt <= bar_r_cnt + 'd1;
             end
         end
-    
+
         assign bar_pair_got = s2q_valid_i & s2q_axpayld_i.axbar[0] & bar_ready &
                               ((s2q_wr_i & |bar_r_cnt) | (~s2q_wr_i & |bar_w_cnt));
-    
+
         assign bar_pair_token_fifo_push = s2q_valid_i & s2q_axpayld_i.axbar[0] & bar_ready & ~bar_pair_got;
         assign bar_pair_token_fifo_in   = s2q_token_i;
         assign bar_pair_token_fifo_pop  = bar_pair_got;
-    
+
         acd_sync_fifo #(
         .FIFOTYPE       (0                      ), // = 0,    // 0:FF 1:RAM
         .WIDTH          (BUS_INFLY_TOKEN_WIDTH  ), // = 128,
@@ -417,8 +417,8 @@ generate
         .rdata_o                (bar_pair_token_fifo_out    ),
         .spare_in               ()
         );
-    
-    
+
+
         always@(posedge clk or negedge rstn) begin
             if(~rstn)
                 bar_entry_wr_ptr <= 'd0;
@@ -427,7 +427,7 @@ generate
                     bar_entry_wr_ptr <= bar_entry_wr_ptr + 'd1;
             end
         end
-    
+
         always@(posedge clk or negedge rstn) begin
             if(~rstn)
                 bar_entry_rd_ptr <= 'd0;
@@ -436,14 +436,14 @@ generate
                     bar_entry_rd_ptr <= bar_entry_rd_ptr + 'd1;
             end
         end
-    
+
         always@(*) begin
             bar_entry_output_valid_int      = bar_entry_output_valid_o[bar_entry_rd_ptr];
             bar_entry_output_cont_int       = bar_entry_output_cont_o[bar_entry_rd_ptr];
             bar_output_wait                 = bar_entry_output_wait_o[bar_entry_rd_ptr];
             bar_entry_output_pair_token_int = bar_entry_output_pair_token_o[bar_entry_rd_ptr];
         end
-    
+
         assign q2m_valid_o      = bar_entry_output_valid_int;
         assign bar_entry_output_ready_int = q2m_ready_i;
         assign q2m_wr_o         = bar_entry_output_cont_int.wr;
@@ -451,7 +451,7 @@ generate
         assign q2m_token_o      = bar_entry_output_cont_int.token;
         assign q2m_pair_token_o = bar_entry_output_pair_token_int;
         assign q2m_fault_o      = 1'b0;
-    
+
         for(bar=0; bar<TRANS_QUEUE_DEPTH; bar++) begin : bar_entry_gen
             assign bar_entry_update_i[bar]      = bar_pair_got & (bar_entry_wr_ptr==bar);
             assign bar_entry_trans_info_i[bar]  = {
@@ -459,7 +459,7 @@ generate
                                                     1'b0            ,
                                                     s2q_wr_i        ,
                                                     s2q_axpayld_i   ,
-                                                    s2q_token_i     
+                                                    s2q_token_i
                                                     };
             assign bar_entry_pair_token_i[bar]  = bar_pair_token_fifo_out;
             always@(*) begin
@@ -469,7 +469,7 @@ generate
             end
             assign bar_entry_wbuf_dequeue_fifo_empty_i[bar]=wbuf_dequeue_fifo_empty_i;
             assign bar_entry_output_ready_i[bar]= bar_entry_output_ready_int & (bar_entry_rd_ptr==TRANS_QUEUE_IDX_WIDTH'(bar));
-        
+
             iommu_acd_bus_handler_bar_queue_entry #(
             .IDX_WIDTH              (TRANS_QUEUE_IDX_WIDTH      ), // = 8                             ,
             .BUS_ADDR_WIDTH         (BUS_ADDR_WIDTH             ), // = 64                            ,
@@ -582,6 +582,3 @@ endgenerate
     end
 
 endmodule
-
-
-

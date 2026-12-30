@@ -153,9 +153,9 @@ generate
         end
     end
 endgenerate
-    
+
     assign addr_hit = vpn0_hit & vpn1_hit & vpn2_hit & vpn3_hit & vpn4_hit & vpn5_hit;
-    
+
     assign tag_hit  = addr_hit & gscid_hit & pscid_hit & valid_i;
 
 

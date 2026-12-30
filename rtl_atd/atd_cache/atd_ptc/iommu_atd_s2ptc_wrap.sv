@@ -37,7 +37,7 @@ module iommu_atd_s2ptc_wrap #(
     parameter  BANK_L3_WAY_IDX_WIDTH       = iommu_atd_cache_pkg::S2PTC_BANK_L3_WAY_IDX_WIDTH,
     parameter  BANK_L4_WAY_IDX_WIDTH       = iommu_atd_cache_pkg::S2PTC_BANK_L4_WAY_IDX_WIDTH,
     parameter  ECC_ENABLE                  = 1,
-    parameter  SPARE_PARAM                 = 0 
+    parameter  SPARE_PARAM                 = 0
 )(
 // IO
     input  logic                                        clk,
@@ -82,7 +82,7 @@ module iommu_atd_s2ptc_wrap #(
     input  logic [63:12]                                update_req_gpa_i,
     output logic                                        update_ack_valid_o,
     output logic [TLB_QIDX_WIDTH-1:0]                   update_ack_idx_o,
-    //  
+    //
     input  logic                                        csr_fctl_gxl_i,
     input  logic                                        multi_hit_check_i,
     output logic                                        multi_hit_fault_o,
@@ -99,14 +99,14 @@ module iommu_atd_s2ptc_wrap #(
     localparam MAX_BANK_IDX_WIDTH_01= (MAX_BANK_IDX_WIDTH_0 > MAX_BANK_IDX_WIDTH_1) ? MAX_BANK_IDX_WIDTH_0 : MAX_BANK_IDX_WIDTH_1;
     localparam MAX_BANK_IDX_WIDTH   = (MAX_BANK_IDX_WIDTH_2 > MAX_BANK_IDX_WIDTH_01)? MAX_BANK_IDX_WIDTH_2 : MAX_BANK_IDX_WIDTH_01;
     localparam MAX_BANK_NUM         = 2**MAX_BANK_IDX_WIDTH;
-    
+
     localparam MAX_BANK_SET_IDX_WIDTH_0 = (BANK_L0_SET_IDX_WIDTH > BANK_L1_SET_IDX_WIDTH) ? BANK_L0_SET_IDX_WIDTH : BANK_L1_SET_IDX_WIDTH;
     localparam MAX_BANK_SET_IDX_WIDTH_1 = (BANK_L2_SET_IDX_WIDTH > BANK_L3_SET_IDX_WIDTH) ? BANK_L2_SET_IDX_WIDTH : BANK_L3_SET_IDX_WIDTH;
     localparam MAX_BANK_SET_IDX_WIDTH_2 =  BANK_L4_SET_IDX_WIDTH;
     localparam MAX_BANK_SET_IDX_WIDTH_01= (MAX_BANK_SET_IDX_WIDTH_0 > MAX_BANK_SET_IDX_WIDTH_1) ? MAX_BANK_SET_IDX_WIDTH_0 : MAX_BANK_SET_IDX_WIDTH_1;
     localparam MAX_BANK_SET_IDX_WIDTH   = (MAX_BANK_SET_IDX_WIDTH_2 > MAX_BANK_SET_IDX_WIDTH_01)? MAX_BANK_SET_IDX_WIDTH_2 : MAX_BANK_SET_IDX_WIDTH_01;
     localparam MAX_BANK_SET_NUM         = 2**MAX_BANK_SET_IDX_WIDTH;
-    
+
     localparam MAX_BANK_WAY_IDX_WIDTH_0 = (BANK_L0_WAY_IDX_WIDTH > BANK_L1_WAY_IDX_WIDTH) ? BANK_L0_WAY_IDX_WIDTH : BANK_L1_WAY_IDX_WIDTH;
     localparam MAX_BANK_WAY_IDX_WIDTH_1 = (BANK_L2_WAY_IDX_WIDTH > BANK_L3_WAY_IDX_WIDTH) ? BANK_L2_WAY_IDX_WIDTH : BANK_L3_WAY_IDX_WIDTH;
     localparam MAX_BANK_WAY_IDX_WIDTH_2 =  BANK_L4_WAY_IDX_WIDTH;
@@ -128,16 +128,16 @@ module iommu_atd_s2ptc_wrap #(
         logic [19:0]                                    pid_pscid;
         logic                                           av;
         logic [63:12]                                   addr;
-    } INVALID_REQ_TYPE;                                 
-                                                        
-    typedef struct packed {                             
+    } INVALID_REQ_TYPE;
+
+    typedef struct packed {
         logic [TLB_QIDX_WIDTH-1:0]                      idx;
         logic [63:12]                                   addr;
         logic [15:0]                                    gscid;
 //        logic [19:0]                                    pscid;
-    } lookup_req_t;                                     
-                                                        
-    typedef struct packed {                             
+    } lookup_req_t;
+
+    typedef struct packed {
         logic [TLB_QIDX_WIDTH-1:0]                      idx;
         logic [2:0]                                     lvl;
         logic                                           hit;
@@ -152,9 +152,9 @@ module iommu_atd_s2ptc_wrap #(
         logic [55:12]                                   PPN;
         logic [4:0]                                     PERM;
         logic                                           V;
-    } lookup_ack_t;                                     
-                                                        
-    typedef struct packed {                                         // 3bit     1bit         
+    } lookup_ack_t;
+
+    typedef struct packed {                                         // 3bit     1bit
         logic [TLB_QIDX_WIDTH+3:0]                      idx;        //{pte_idx, refill_flag, tlb_qidx}
         logic [2:0]                                     lvl;
         logic                                           prefetched;
@@ -173,7 +173,7 @@ module iommu_atd_s2ptc_wrap #(
         logic                                           V;
     } update_req_t;
 
-    typedef struct packed {                             
+    typedef struct packed {
         logic                                           valid;
         logic                                           prefetched;
         logic [63:12]                                   addr;
@@ -184,26 +184,26 @@ module iommu_atd_s2ptc_wrap #(
 //        logic [19:0]                                    pscid;
 //        logic                                           sxl;
         logic [2:0]                                     lvl;
-    } mtlb_tag_t;                                       
-    
+    } mtlb_tag_t;
+
     typedef struct packed {
         logic                                           rsv;
     } mtlb_itag_t;
-    
+
     typedef struct packed {
         logic [MAX_BANK_WAY_NUM-2:0]                    plru_list;
     } mtlb_utag_t;
-    
-    typedef struct packed {                             
+
+    typedef struct packed {
         logic [1:0]                                     PBMT;
         logic                                           D;
         logic                                           A;
         logic [55:12]                                   PPN;
         logic [4:0]                                     PERM;
         logic                                           V;
-    } mtlb_dat_t_nl;                                    
-    
-    typedef struct packed {                             
+    } mtlb_dat_t_nl;
+
+    typedef struct packed {
         logic                                           N;
         logic [1:0]                                     PBMT;
 //        logic [15:0]                                    D;
@@ -213,21 +213,21 @@ module iommu_atd_s2ptc_wrap #(
         logic [55:12]                                   PPN;
         logic [4:0]                                     PERM;
         logic                                           V;
-    } mtlb_dat_t_l;                                     
+    } mtlb_dat_t_l;
 
-    typedef struct packed {                             
+    typedef struct packed {
         logic                                           prefetched;
         logic [63:12]                                   addr;
         logic [15:0]                                    gscid;
 //        logic [19:0]                                    pscid;
 //        logic                                           sxl;
-    } microtlb_tag_t;                                   
-                                                        
-    typedef struct packed {                             
+    } microtlb_tag_t;
+
+    typedef struct packed {
         logic                                           rsv;
-    } microtlb_inv_tag_t;                               
-                                                        
-    typedef struct packed {                             
+    } microtlb_inv_tag_t;
+
+    typedef struct packed {
         logic [2:0]                                     lvl;
         logic                                           N;
         logic [1:0]                                     PBMT;
@@ -238,7 +238,7 @@ module iommu_atd_s2ptc_wrap #(
         logic [55:12]                                   PPN;
         logic [4:0]                                     PERM;
         logic                                           V;
-    } microtlb_content_t;                               
+    } microtlb_content_t;
 
 
     logic                                               tc_lookup_req_valid_i ;
@@ -263,7 +263,7 @@ module iommu_atd_s2ptc_wrap #(
     logic [63:0]                                        update_pte;
     logic                                               update_pte_is_svnapot;
     logic [3:0]                                         update_pte_position;
-    
+
 //=== Main Code ===
 //=== LOOKUP
     assign tc_lookup_req_valid_i        = tc_ram_initial_done_o & lookup_req_valid_i;
@@ -326,7 +326,7 @@ endgenerate
 //                                     (update_req_lvl_i=='d2) ? {1'b0, update_req_gpa_i[32:30]} :
 //                                     (update_req_lvl_i=='d1) ? (csr_fctl_gxl_i==1'b1 ? {1'b0, update_req_gpa_i[24:22]} : {1'b0, update_req_gpa_i[23:21]}) :
 //                                     (update_req_lvl_i=='d0) ? {1'b0, update_req_gpa_i[14:12]} : 4'b0;
-//    
+//
 //        always@(*) begin
 //                case(update_pte_position)
 //                4'b0000: update_pte = update_req_i[63 :  0];
@@ -341,7 +341,7 @@ endgenerate
 //                endcase
 //        end
 //        assign update_pte_is_svnapot        = update_pte[63];
-//    
+//
 //        assign tc_update_req_valid_i        = tc_ram_initial_done_o & update_req_valid_i;
 //        assign update_req_ready_o           = tc_ram_initial_done_o & tc_update_req_ready_o;
 //        assign tc_update_req_i.idx          = {1'b0, update_req_idx_i};
@@ -360,7 +360,7 @@ endgenerate
 //        assign tc_update_req_i.PPN          = update_pte[53:10];
 //        assign tc_update_req_i.PERM         = update_pte[5:1];
 //        assign tc_update_req_i.V            = update_pte[0];
-//     
+//
 //        assign update_ack_valid_o           = tc_update_ack_valid_o & ~tc_update_ack_o.idx[TLB_QIDX_WIDTH];
 //        assign update_ack_idx_o             = tc_update_ack_o.idx[TLB_QIDX_WIDTH-1:0];
     iommu_atd_ptc_multiupdate #(

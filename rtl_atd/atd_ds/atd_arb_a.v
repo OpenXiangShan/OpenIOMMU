@@ -14,7 +14,7 @@
 ***************************************************************************************/
 
 module atd_arb_a
-#( 
+#(
    parameter pPORT_N=32
   ,parameter pARID_W=5
   ,parameter pMID_W =5
@@ -54,7 +54,7 @@ assign rstn = pin_rstn;
 //wire and reg define
 //----------------------------------------------------
 reg [pDATA_W-1:0]				arb_araddr;
-reg [pARID_W-1:0]				arb_arid  ; 
+reg [pARID_W-1:0]				arb_arid  ;
 reg [pPORT_N-1:0]				bus_grant,bus_grant_d;
 reg [pMID_W-1:0]				arb_mid;
 
@@ -66,8 +66,8 @@ wire [pPORT_N*pDATA_W-1:0]		bus_araddr     = buffer_araddr;
 wire [pPORT_N*pARID_W-1:0]		bus_arid        = buffer_arid;
 wire [pPORT_N-1:0]				req_in          = buffer_req;
 //assign                       buffer_grant    = bus_grant_d;
-assign							buffer_grant    = bus_grant&{pPORT_N{buffer_wen}}; 
-wire							grant_from_input= sram_grant;                        
+assign							buffer_grant    = bus_grant&{pPORT_N{buffer_wen}};
+wire							grant_from_input= sram_grant;
 wire [pPORT_N-1:0]				req_mask        = ~bus_grant_d;
 
 reg [pPORT_N-1:0]            rr_req;
@@ -113,7 +113,7 @@ end
 
 //case1 is corner case,it is total two req :for example
 //new req   :1001
-//loop mask :1100  
+//loop mask :1100
 wire both_new_req  = ~rr_valid & high_new_req_valid & low_new_req_valid & buffer_wen;
 
 wire high_req_done = ~(|(bus_req&(~bus_grant))) & buffer_wen;
@@ -146,7 +146,7 @@ end
 localparam pBUF_DW = pFID_W+pDATA_W;
 wire                          buffer_empty,buffer_full;
 wire [pBUF_DW-1:0]            buffer_dout;
-wire [pBUF_DW-1:0]            buffer_din     = {arb_mid,arb_arid,arb_araddr}; 
+wire [pBUF_DW-1:0]            buffer_din     = {arb_mid,arb_arid,arb_araddr};
 wire                          buffer_ren     = ~buffer_empty & grant_from_input;
 assign                        buffer_wen     = ~buffer_full & req_valid;
 assign                        cb_req         = ~buffer_empty;
@@ -161,32 +161,32 @@ generate
                     arb_araddr  = 'b0;
                     arb_arid    = 'b0;
                     arb_mid     = 'b0;
-					bus_grant   = 3'b000;	
+					bus_grant   = 3'b000;
                 end
                 begin
 					if (bus_req[0])
 						arb_araddr = bus_araddr[1*pDATA_W-1:0*pDATA_W];
-					else if (bus_req[1]) 
+					else if (bus_req[1])
 						arb_araddr = bus_araddr[2*pDATA_W-1:1*pDATA_W];
-					else if (bus_req[2]) 
+					else if (bus_req[2])
 						arb_araddr = bus_araddr[3*pDATA_W-1:2*pDATA_W];
 					else
 						arb_araddr  = 'b0;
-		
+
 					if (bus_req[0])
 						arb_arid = bus_arid[1*pARID_W-1:0*pARID_W];
-					else if (bus_req[1]) 
+					else if (bus_req[1])
 						arb_arid = bus_arid[2*pARID_W-1:1*pARID_W];
-					else if (bus_req[2]) 
+					else if (bus_req[2])
 						arb_arid= bus_arid[3*pARID_W-1:2*pARID_W];
 					else
 						arb_arid = 'b0;
 
 					if (bus_req[0])
 						arb_mid = 'd0;
-					else if (bus_req[1]) 
+					else if (bus_req[1])
 						arb_mid = 'd1;
-					else if (bus_req[2]) 
+					else if (bus_req[2])
 						arb_mid=  'd2;
 					else
 						arb_mid = 'd0;
@@ -195,8 +195,8 @@ generate
 						bus_grant =  3'b001;
 					else if (bus_req[1])
 						bus_grant =  3'b010;
-					else if (bus_req[2]) 
-						bus_grant =  3'b100;	
+					else if (bus_req[2])
+						bus_grant =  3'b100;
 					else
 						bus_grant = 3'b000;
 				end
@@ -208,38 +208,38 @@ generate
                     arb_araddr  = 'b0;
                     arb_arid    = 'b0;
                     arb_mid     = 'b0;
-					bus_grant   = 4'b0000;	
+					bus_grant   = 4'b0000;
                 end
                 begin
-					if (bus_req[0])   
+					if (bus_req[0])
 						arb_araddr = bus_araddr[1*pDATA_W-1:0*pDATA_W];
-					else if (bus_req[1]) 
+					else if (bus_req[1])
 						arb_araddr = bus_araddr[2*pDATA_W-1:1*pDATA_W];
-					else if (bus_req[2]) 
+					else if (bus_req[2])
 						arb_araddr = bus_araddr[3*pDATA_W-1:2*pDATA_W];
-					else if (bus_req[3]) 
-						arb_araddr = bus_araddr[4*pDATA_W-1:3*pDATA_W];	
+					else if (bus_req[3])
+						arb_araddr = bus_araddr[4*pDATA_W-1:3*pDATA_W];
 					else
 						arb_araddr  = 'b0;
 
 					if (bus_req[0])
 						arb_arid = bus_arid[1*pARID_W-1:0*pARID_W];
-					else if (bus_req[1]) 
+					else if (bus_req[1])
 						arb_arid = bus_arid[2*pARID_W-1:1*pARID_W];
-					else if (bus_req[2]) 
+					else if (bus_req[2])
 						arb_arid = bus_arid[3*pARID_W-1:2*pARID_W];
-					else if (bus_req[3]) 
+					else if (bus_req[3])
 						arb_arid = bus_arid[4*pARID_W-1:3*pARID_W];
 					else
 						arb_arid = 'b0;
 
 					if (bus_req[0])
 						arb_mid = 'd0;
-					else if (bus_req[1]) 
+					else if (bus_req[1])
 						arb_mid = 'd1;
-					else if (bus_req[2]) 
+					else if (bus_req[2])
 						arb_mid=  'd2;
-					else if (bus_req[3]) 
+					else if (bus_req[3])
 						arb_mid=  'd3;
 					else
 						arb_mid = 'd0;
@@ -248,9 +248,9 @@ generate
 						bus_grant =  4'b0001;
 					else if (bus_req[1])
 						bus_grant =  4'b0010;
-					else if (bus_req[2]) 
+					else if (bus_req[2])
 						bus_grant =  4'b0100;
-					else if (bus_req[3]) 
+					else if (bus_req[3])
 						bus_grant =  4'b1000;
 					else
 						bus_grant = 4'b0000;
@@ -262,7 +262,7 @@ endgenerate
 always @(posedge clk or negedge rstn) begin
     if (!rstn)
         bus_grant_d   <= 'b0;
-    else if (buffer_wen) 
+    else if (buffer_wen)
         bus_grant_d   <= bus_grant;
     else
         bus_grant_d   <= 'b0;
@@ -272,8 +272,8 @@ always @(posedge clk or negedge rstn) begin
     if (!rstn)
         rr_req   <= 'b0;
     else if (buffer_wen)
-        rr_req   <= (bus_req&(~bus_grant)) | 
-                        ({pPORT_N{low_prio_req_load_en_c1}}&low_prio_new_req) | 
+        rr_req   <= (bus_req&(~bus_grant)) |
+                        ({pPORT_N{low_prio_req_load_en_c1}}&low_prio_new_req) |
                         ({pPORT_N{low_prio_req_load_en_c2}}&low_prio_new_req);
                         //({pPORT_N{low_prio_req_load_en_c2}}&low_prio_new_req_r);
 end
@@ -285,7 +285,7 @@ end
 // parameter USE_RS:
 // 0 - USE FIFO
 // 1 - USE Regsiter Slice
- 
+
 // When USE_RS=1
 // parameter TMO:
 // 0 - pass through mode
@@ -295,7 +295,7 @@ end
  atd_sync_fifo_wrap
        #(
          .USE_RS    (   1   )
-        ,.FIFO_TMO  (   1   ) 
+        ,.FIFO_TMO  (   1   )
         ,.FIFO_WID  (pBUF_DW)
         ,.FIFO_DEPTH_WID(1)       //depth 2
        )
@@ -312,4 +312,3 @@ end
 
 
 endmodule
-

@@ -1098,5 +1098,3 @@ iommu_atd_ds u4_iommu_atd_ds
 
 endmodule
 //# Disabled verilator_lint_on WIDTH
-
-

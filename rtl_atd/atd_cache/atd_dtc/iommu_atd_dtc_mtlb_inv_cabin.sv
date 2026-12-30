@@ -45,11 +45,11 @@ module iommu_atd_dtc_mtlb_inv_cabin #(
     output logic                                        inv_ack_valid_o,
     input  logic                                        inv_ack_ready_i,
     output INVALID_REQ_TYPE                             inv_ack_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic [2:0]                                  inv2bank_req_valid_o,   // [0]: BANK_L0, [1]: BANK_L1, [2]:BANK_L2
     input  logic [2:0]                                  inv2bank_req_ready_i,
     output BANK_INV_REQ_TYPE [2:0]                      inv2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic [2:0]                                  bank2inv_ack_valid_i,
     input  BANK_INV_ACK_TYPE [2:0]                      bank2inv_ack_i,
     // INV TO MICRO TLB
@@ -257,7 +257,7 @@ endgenerate
     assign inv2bank_req[0].bank_set_idx = (cs==S_ALL) ? inv_all_cnt[0][MAX_BANK_SET_IDX_WIDTH-1:0] : {{(MAX_BANK_SET_IDX_WIDTH-BANK_L0_SET_IDX_WIDTH){1'b0}}, idx_l0[BANK_L0_SET_IDX_WIDTH-1:0]};
     assign inv2bank_req[1].bank_set_idx = (cs==S_ALL) ? inv_all_cnt[1][MAX_BANK_SET_IDX_WIDTH-1:0] : {{(MAX_BANK_SET_IDX_WIDTH-BANK_L1_SET_IDX_WIDTH){1'b0}}, idx_l1[BANK_L1_SET_IDX_WIDTH-1:0]};
     assign inv2bank_req[2].bank_set_idx = (cs==S_ALL) ? inv_all_cnt[2][MAX_BANK_SET_IDX_WIDTH-1:0] : {{(MAX_BANK_SET_IDX_WIDTH-BANK_L2_SET_IDX_WIDTH){1'b0}}, idx_l2[BANK_L2_SET_IDX_WIDTH-1:0]};
-    
+
     assign inv2bank_req[0].bank_idx_val = (cs!=S_ALL);
     assign inv2bank_req[1].bank_idx_val = (cs!=S_ALL);
     assign inv2bank_req[2].bank_idx_val = (cs!=S_ALL);
@@ -269,7 +269,7 @@ endgenerate
     assign inv2bank_req[0].req          = req;
     assign inv2bank_req[1].req          = req;
     assign inv2bank_req[2].req          = req;
-    
+
     assign inv2bank_req_o[0]            = inv2bank_req[0];
     assign inv2bank_req_o[1]            = inv2bank_req[1];
     assign inv2bank_req_o[2]            = inv2bank_req[2];

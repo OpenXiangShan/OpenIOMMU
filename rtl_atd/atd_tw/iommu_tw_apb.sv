@@ -266,7 +266,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
             12'h23c : iommu_hpmevt[27][63:32] <= iommu_apb_wdata_i;
             12'h244 : iommu_hpmevt[28][63:32] <= iommu_apb_wdata_i;
             12'h24c : iommu_hpmevt[29][63:32] <= iommu_apb_wdata_i;
-            12'h254 : iommu_hpmevt[30][63:32] <= iommu_apb_wdata_i;           
+            12'h254 : iommu_hpmevt[30][63:32] <= iommu_apb_wdata_i;
             default:
                 begin
                     iommu_fctl <= iommu_fctl;

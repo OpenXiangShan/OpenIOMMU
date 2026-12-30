@@ -46,7 +46,7 @@ generate
         assign valid_o[i] = valid_i & ~valid_mask[i];
     end
 endgenerate
-    
+
     assign ready_o = &valid_accp;
 
 endmodule

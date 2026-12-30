@@ -22,15 +22,15 @@ module iommu_acd_hpm_tlbqueue #(
 
     input  logic                                        clk,
     input  logic                                        rstn,
-    
+
     input  logic                                        ptw_ack_valid_i,
     input  PTW_ACK_TYPE                                 ptw_ack_i,
     input  logic                                        entry_info_process_id_valid_i[0:TLB_QUEUE_DEPTH-1],
     input  logic [19:0]                                 entry_info_process_id_i      [0:TLB_QUEUE_DEPTH-1],
     input  logic [23:0]                                 entry_info_device_id_i       [0:TLB_QUEUE_DEPTH-1],
-    
+
     output iommu_acd_pkg::RISCV_HPMEVT_TYPE             riscv_hpmevt_intf_o,
-    
+
     input  logic                                        spare_in
 );
 

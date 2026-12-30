@@ -26,11 +26,11 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
     parameter   CTIF_DEST_WIDTH             = 4,
     parameter   CTIF_USER_WIDTH             = 1,
     parameter   SPARE_PARAM                 = 0
-)(                                                      
+)(
 
     input  logic                                        clk,
     input  logic                                        rstn,
-    // C2T                                              
+    // C2T
     output logic                                        c2t_tvalid_o,
     input  logic                                        c2t_tready_i,
     output logic [CTIF_DATA_WIDTH-1:0]                  c2t_tdata_o,
@@ -40,22 +40,22 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
     output logic [CTIF_ID_WIDTH-1:0]                    c2t_tid_o, //
     output logic [CTIF_DEST_WIDTH-1:0]                  c2t_tdest_o, //
     output logic [CTIF_USER_WIDTH-1:0]                  c2t_tuser_o, //
-    // PTW                                              
+    // PTW
     input  logic                                        msg_pvalid_i,
     output logic                                        msg_pready_o,
     input  logic [63:0]                                 msg_pdata_i,
     input  logic                                        msg_plast_i,
-    // INV                                              
+    // INV
     input  logic                                        msg_ivalid_i,
     output logic                                        msg_iready_o,
     input  MSG_INV_ACK_TYPE                             msg_idata_i,
     input  logic                                        msg_ilast_i,
-    // FAULT                                            
+    // FAULT
     input  logic                                        msg_fvalid_i,
     output logic                                        msg_fready_o,
     input  logic [63:0]                                 msg_fdata_i,
     input  logic                                        msg_flast_i,
-    // CFG                                              
+    // CFG
     input  logic                                        msg_rvalid_i,
     output logic                                        msg_rready_o,
     input  MSG_CFG_ACK_TYPE                             msg_rdata_i,
@@ -70,13 +70,13 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
     output logic                                        msg_gready_o,
     input  MSG_DBG_ACK_TYPE                             msg_gdata_i,
     input  logic                                        msg_glast_i,
-    //                                                  
+    //
     input  logic [CTIF_ID_WIDTH-1:0]                    acd_tid_i,
     input  logic [CTIF_DEST_WIDTH-1:0]                  acd_tdest_i,
     input  logic                                        msg_connect_ack_got_i,
     output logic                                        tc_if_is_connected_o,
-    //                                                  
-    input  logic                                        spare_in         
+    //
+    input  logic                                        spare_in
 );
 //=== Declare
     localparam S_IDLE                                   = 4'b0000;
@@ -89,7 +89,7 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
     localparam S_CONNECT                                = 4'b0101;
     localparam S_WAIT_GLAST                             = 4'b1111;
     logic [3:0]                                         cs, ns;
-                                                        
+
     logic                                               connected;
     logic [3:0]                                         init_cnt;
 
@@ -124,7 +124,7 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
                     if(c2t_tready_i) begin
                         if(c2t_tready_i)
                             ns = S_IDLE;
-                        else 
+                        else
                             ns = S_WAIT_NLAST;
                     end
                     else begin
@@ -254,7 +254,7 @@ module iommu_acd_c2t_if import iommu_acd_pkg::*; #(
         else if(msg_connect_ack_got_i & (cs==S_CONNECT))
             connected <= 1'b1;
     end
-    
+
     assign tc_if_is_connected_o = connected;
 
     assign c2t_tvalid_o = (cs==S_IDLE & ~connected)                                           ? 1'b1         :

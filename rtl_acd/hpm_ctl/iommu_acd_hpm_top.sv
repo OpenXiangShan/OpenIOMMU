@@ -16,7 +16,7 @@
 module iommu_acd_hpm_top (
     input  logic                                    clk,
     input  logic                                    rstn,
-    // CSR                                          
+    // CSR
     input  logic                                    iocountinh_i         [1:31],
     input  logic [14:0]                             iohpmevt_eventid_i   [1:31],
     input  logic                                    iohpmevt_dmask_i     [1:31],
@@ -29,9 +29,9 @@ module iommu_acd_hpm_top (
     input  logic [63:0]                             iohpmctr_counter_i   [1:31],
     output logic                                    iohpmevt_of_o        [1:31],
     output logic [63:0]                             iohpmctr_counter_o   [1:31],
-    // event                                        
+    // event
     input  iommu_acd_pkg::RISCV_HPMEVT_TYPE         riscv_hpmevt_intf_i[1:0],
-    //                                              
+    //
     input  logic                                    spare_in
 );
 
@@ -40,7 +40,7 @@ generate
     for(i=1; i<32; i++) begin : hpm_cnt_gen
         iommu_acd_riscv_hpm_cnt#(
         .EVTIN_NUM              (2                          )  // = 0
-        ) U_riscv_hpm_cnt(                                                                                          
+        ) U_riscv_hpm_cnt(
         .clk                        (clk                        ),
         .rstn                       (rstn                       ),
         .inhibit_i                  (iocountinh_i            [i]),

@@ -56,11 +56,11 @@ module iommu_atd_ptc_mtlb_lkp_cabin #(
     input  logic                                        lkp_ack_ready_i,
     output UPDATE_REQ_TYPE                              lkp_ack_o,
     output logic                                        lkp_ack_hit_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic [4:0]                                  lkp2bank_req_valid_o,   // [0]: BANK_L0, [1]: BANK_L1, [2]:BANK_L2 ..
     input  logic [4:0]                                  lkp2bank_req_ready_i,
     output BANK_LKP_REQ_TYPE [4:0]                      lkp2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic [4:0]                                  bank2lkp_ack_valid_i,
     input  BANK_LKP_ACK_TYPE [4:0]                      bank2lkp_ack_i,
     // VALID OUT
@@ -78,7 +78,7 @@ module iommu_atd_ptc_mtlb_lkp_cabin #(
     localparam MAX_BANK_IDX_WIDTH_2 =  BANK_L4_IDX_WIDTH;
     localparam MAX_BANK_IDX_WIDTH_01= (MAX_BANK_IDX_WIDTH_0 > MAX_BANK_IDX_WIDTH_1) ? MAX_BANK_IDX_WIDTH_0 : MAX_BANK_IDX_WIDTH_1;
     localparam MAX_BANK_IDX_WIDTH   = (MAX_BANK_IDX_WIDTH_2 > MAX_BANK_IDX_WIDTH_01)? MAX_BANK_IDX_WIDTH_2 : MAX_BANK_IDX_WIDTH_01;
-    
+
     localparam MAX_BANK_SET_IDX_WIDTH_0 = (BANK_L0_SET_IDX_WIDTH > BANK_L1_SET_IDX_WIDTH) ? BANK_L0_SET_IDX_WIDTH : BANK_L1_SET_IDX_WIDTH;
     localparam MAX_BANK_SET_IDX_WIDTH_1 = (BANK_L2_SET_IDX_WIDTH > BANK_L3_SET_IDX_WIDTH) ? BANK_L2_SET_IDX_WIDTH : BANK_L3_SET_IDX_WIDTH;
     localparam MAX_BANK_SET_IDX_WIDTH_2 =  BANK_L4_SET_IDX_WIDTH;
@@ -367,7 +367,7 @@ endgenerate
 //            end
 //        end
 //    end
-    
+
     assign lkp2bank_req_valid_o[0] = lkp2bank_req_valid[0];
     assign lkp2bank_req_valid_o[1] = lkp2bank_req_valid[1];
     assign lkp2bank_req_valid_o[2] = lkp2bank_req_valid[2];

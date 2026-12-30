@@ -50,7 +50,7 @@ module iommu_acd_mtlb_ram_wrap #(
 )(
     input  logic                                                                        clk,
     input  logic                                                                        rstn,
-    // RAM                                                                              
+    // RAM
     output logic                                                                        ram_initial_done_o,
 
     input  logic [BANK_4K_NUM-1:0] [BANK_4K_WAY_NUM-1:0]                                b00_tram_cs_i,
@@ -73,7 +73,7 @@ module iommu_acd_mtlb_ram_wrap #(
     input  logic [BANK_4K_NUM-1:0] [BANK_4K_WAY_NUM-1:0] [BANK_4K_SET_IDX_WIDTH-1:0]    b00_dram_addr_i,
     input  logic [BANK_4K_NUM-1:0] [BANK_4K_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]           b00_dram_wdata_i,
     output logic [BANK_4K_NUM-1:0] [BANK_4K_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]           b00_dram_rdata_o,
-                                                                                        
+
     input  logic [BANK_2M_NUM-1:0] [BANK_2M_WAY_NUM-1:0]                                b01_tram_cs_i,
     input  logic [BANK_2M_NUM-1:0] [BANK_2M_WAY_NUM-1:0]                                b01_tram_wr_i,
     input  logic [BANK_2M_NUM-1:0] [BANK_2M_WAY_NUM-1:0] [BANK_2M_SET_IDX_WIDTH-1:0]    b01_tram_addr_i,
@@ -94,7 +94,7 @@ module iommu_acd_mtlb_ram_wrap #(
     input  logic [BANK_2M_NUM-1:0] [BANK_2M_WAY_NUM-1:0] [BANK_2M_SET_IDX_WIDTH-1:0]    b01_dram_addr_i,
     input  logic [BANK_2M_NUM-1:0] [BANK_2M_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]           b01_dram_wdata_i,
     output logic [BANK_2M_NUM-1:0] [BANK_2M_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]           b01_dram_rdata_o,
-                                                                                        
+
     input  logic [BANK_1G_NUM-1:0] [BANK_1G_WAY_NUM-1:0]                                b10_tram_cs_i,
     input  logic [BANK_1G_NUM-1:0] [BANK_1G_WAY_NUM-1:0]                                b10_tram_wr_i,
     input  logic [BANK_1G_NUM-1:0] [BANK_1G_WAY_NUM-1:0] [BANK_1G_SET_IDX_WIDTH-1:0]    b10_tram_addr_i,
@@ -115,7 +115,7 @@ module iommu_acd_mtlb_ram_wrap #(
     input  logic [BANK_1G_NUM-1:0] [BANK_1G_WAY_NUM-1:0] [BANK_1G_SET_IDX_WIDTH-1:0]    b10_dram_addr_i,
     input  logic [BANK_1G_NUM-1:0] [BANK_1G_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]           b10_dram_wdata_i,
     output logic [BANK_1G_NUM-1:0] [BANK_1G_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]           b10_dram_rdata_o,
-                                                                                        
+
     input  logic [BANK_0T_NUM-1:0] [BANK_0T_WAY_NUM-1:0]                                b11_tram_cs_i,
     input  logic [BANK_0T_NUM-1:0] [BANK_0T_WAY_NUM-1:0]                                b11_tram_wr_i,
     input  logic [BANK_0T_NUM-1:0] [BANK_0T_WAY_NUM-1:0] [BANK_0T_SET_IDX_WIDTH-1:0]    b11_tram_addr_i,
@@ -229,16 +229,16 @@ module iommu_acd_mtlb_ram_wrap #(
             ram_initial_scnt <= ram_initial_scnt+'d1;
         end
     end
-    
+
     assign ram_initial_done = ( ram_initial_scnt=={MAX_BANK_SET_IDX_WIDTH{1'b1}} );
-    
+
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             ram_initial_done_ff <= 1'b0;
         else if(ram_initial_done)
             ram_initial_done_ff <= 1'b1;
     end
-    
+
     assign ram_initial_done_o = ram_initial_done_ff;
 //=== RAM Inst
 //=== 4K

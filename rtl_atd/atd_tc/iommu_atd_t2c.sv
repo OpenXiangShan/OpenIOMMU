@@ -49,7 +49,7 @@ module iommu_atd_t2c
     output                          atd_t2c_dbg_end_o,
     input                           atd_t2c_cfg_ack_i,
     input                           atd_t2c_dbg_ack_i,
-    
+
     //output to acd
     output                          atd_t2c_tvalid_o,
     input                           atd_t2c_tready_i,
@@ -379,7 +379,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     else if (!atd_t2c_connected_i)
         cq_req_idx <= 4'd0;
     else if (atd_t2c_cq_ack_i && cq_wfifo_ren)
-        cq_req_idx <= cq_req_idx; 
+        cq_req_idx <= cq_req_idx;
     else if (atd_t2c_cq_ack_i)
         cq_req_idx <= cq_req_idx - 1'b1;
     else if (cq_wfifo_ren)
@@ -439,6 +439,3 @@ end
 
 
 endmodule
-
-
-

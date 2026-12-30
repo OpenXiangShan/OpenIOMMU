@@ -60,38 +60,38 @@ module iommu_acd_main_tlb #(
 )(
     input  logic                                                                        clk,
     input  logic                                                                        rstn,
-    // LOOKUP INPUT                                                                     
+    // LOOKUP INPUT
     input  logic                                                                        lookup_req_valid_i,
     output logic                                                                        lookup_req_ready_o,
     input  LOOKUP_REQ_TYPE                                                              lookup_req_i,
-    // UPDATE INPUT                                                                     
+    // UPDATE INPUT
     input  logic                                                                        update_req_valid_i,
     output logic                                                                        update_req_ready_o,
     input  UPDATE_REQ_TYPE                                                              update_req_i,
-    // REFILL INPUT                                                                     
+    // REFILL INPUT
     input  logic                                                                        refill_req_valid_i,
     output logic                                                                        refill_req_ready_o,
     input  UPDATE_REQ_TYPE                                                              refill_req_i,
-    // INV INPUT                                                                        
+    // INV INPUT
     input  logic                                                                        invalid_req_valid_i,
     output logic                                                                        invalid_req_ready_o,
     input  INVALID_REQ_TYPE                                                             invalid_req_i,
-    // LOOKUP ACK                                                                       
+    // LOOKUP ACK
     output logic                                                                        lookup_ack_valid_o,
     input  logic                                                                        lookup_ack_ready_i,
     output UPDATE_REQ_TYPE                                                              lookup_ack_o,
     output logic                                                                        lookup_ack_hit_o,
-    // UPDATE ACK                                                                       
+    // UPDATE ACK
     output logic                                                                        update_ack_valid_o,
     output UPDATE_REQ_TYPE                                                              update_ack_o,       // only idx used by now, other constant 0
-    // INV ACK                                                                          
+    // INV ACK
     output logic                                                                        invalid_ack_valid_o,
     output INVALID_REQ_TYPE                                                             invalid_ack_o,          // only idx used by now, other constant 0
-    // INV REQ TO microTLB                                                              
+    // INV REQ TO microTLB
     output logic                                                                        invalid_req_valid_o,
     input  logic                                                                        invalid_req_ready_i,
     output INVALID_REQ_TYPE                                                             invalid_req_o,
-    // RAM                                                                              
+    // RAM
     output logic [BANK_4K_NUM-1:0] [BANK_4K_WAY_NUM-1:0]                                b00_tram_cs_o,
     output logic [BANK_4K_NUM-1:0] [BANK_4K_WAY_NUM-1:0]                                b00_tram_wr_o,
     output logic [BANK_4K_NUM-1:0] [BANK_4K_WAY_NUM-1:0] [BANK_4K_SET_IDX_WIDTH-1:0]    b00_tram_addr_o,
@@ -175,12 +175,12 @@ module iommu_acd_main_tlb #(
     output logic [BANK_0T_NUM-1:0] [BANK_0T_WAY_NUM-1:0] [BANK_0T_SET_IDX_WIDTH-1:0]    b11_dram_addr_o,
     output logic [BANK_0T_NUM-1:0] [BANK_0T_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]           b11_dram_wdata_o,
     input  logic [BANK_0T_NUM-1:0] [BANK_0T_WAY_NUM-1:0] [DRAM_DAT_WIDTH-1:0]           b11_dram_rdata_i,
-    // CFG                                                                              
+    // CFG
     input  logic                                                                        csr_fctl_gxl_i,
     input  logic                                                                        multi_hit_check_i,
     output logic [3:0]                                                                  multi_hit_fault_o,
     output logic [1:0]                                                                  ecc_err_o,
-    //                                                                                  
+    //
     input  logic                                                                        spare_in
 );
 //=== Declare ===
@@ -396,7 +396,7 @@ generate
 endgenerate
 
 //=== UPD_CABIN_WRAP inst
-    
+
     assign upd_cabin_in_arb_valid_mux[1]= update_req_valid_i;
     assign update_req_ready_o           = upd_cabin_in_arb_ready_mux[1];
     assign upd_cabin_in_arb_data_mux[1] = update_req_i;
@@ -499,7 +499,7 @@ endgenerate
     .BANK_1G_SET_IDX_WIDTH          (BANK_1G_SET_IDX_WIDTH      ), // = 1,
     .BANK_0T_SET_IDX_WIDTH          (BANK_0T_SET_IDX_WIDTH      ), // = 1,
     .SPARE_PARAM                    (1'b0                       )  // = 0
-    ) U_inv_cabin_wrap(                                                      
+    ) U_inv_cabin_wrap(
     .clk                            (clk                        ),
     .rstn                           (rstn                       ),
     .invalid_req_valid_i            (inv_invalid_req_valid_i    ),
@@ -811,6 +811,3 @@ endgenerate
     );
 
 endmodule
-
-
-

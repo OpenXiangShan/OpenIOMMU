@@ -44,7 +44,7 @@ module iommu_acd_micro_tlb_inv_hit import iommu_acd_pkg::*; #(
     input  logic                                        content_n,
     input  logic                                        content_G,
     output logic                                        inv_hit,
-    input  logic                                        spare_in           
+    input  logic                                        spare_in
 );
 
     logic [63:12]                                       inv_tag_gpa;
@@ -55,7 +55,7 @@ module iommu_acd_micro_tlb_inv_hit import iommu_acd_pkg::*; #(
     logic                                               inv_vpn3_hit;
     logic                                               inv_vpn4_hit;
     logic                                               addr_inv_hit;
-                                                        
+
     logic [63:12]                                       inv_addr_i     ;
     logic [21:12]                                       inv_vpn0_sv32  ;
     logic [31:22]                                       inv_vpn1_sv32  ;
@@ -131,16 +131,16 @@ module iommu_acd_micro_tlb_inv_hit import iommu_acd_pkg::*; #(
     assign inv_vpn2_sv57x4    = inv_addr_i[38:30];
     assign inv_vpn3_sv57x4    = inv_addr_i[47:39];
     assign inv_vpn4_sv57x4    = inv_addr_i[58:48];
-    //===                     
+    //===
     assign inval_ddt_i        = inv_req_i.itype == INVTYPE_INVALID_DDT;
     assign inval_pdt_i        = inv_req_i.itype == INVTYPE_INVALID_PDT;
     assign inv_process_id_i   = inv_req_i.pid_pscid;
     assign inv_device_id_i    = inv_req_i.did_gscid;
     assign inv_dv_i           = inv_req_i.dv_gv;
-    assign device_id_inv_hit  =  ~inv_dv_i 
+    assign device_id_inv_hit  =  ~inv_dv_i
                                | (inv_device_id_i == hit_tag_device_id);
     assign process_id_inv_hit = (inv_process_id_i == hit_tag_process_id);
-    //===                     
+    //===
     assign vma_i              = inv_req_i.itype == INVTYPE_VMA;
     assign gvma_i             = inv_req_i.itype == INVTYPE_GVMA;
     assign inv_av_i           = inv_req_i.av;
@@ -227,7 +227,7 @@ module iommu_acd_micro_tlb_inv_hit import iommu_acd_pkg::*; #(
             inv_vpn4_hit = ((s1_sv32   | s1_sv39   | s1_sv48  )                     | (inv_vpn4_sv57 == inv_tag_va[56:48]));
         end
     end
-    assign addr_inv_hit =  ~inv_av_i 
+    assign addr_inv_hit =  ~inv_av_i
                          | (gvma_i & ~inv_gv_i)                                                             // when GV==0, AV in GVMA is ignored, invalid information cached from any level of the second stage page table, for all VM address space
                          | (inv_vpn0_hit & inv_vpn1_hit & inv_vpn2_hit & inv_vpn3_hit & inv_vpn4_hit);
     assign inv_hit      = inv_req_valid_i & (
@@ -235,9 +235,7 @@ module iommu_acd_micro_tlb_inv_hit import iommu_acd_pkg::*; #(
                             | (gvma_i      & gscid_inv_hit                     & addr_inv_hit & ~s2_bare)   // when AV==1, only invlaid leaf second PTE, but there's only leaf PTE in ACD
                             | (inval_ddt_i & device_id_inv_hit                                          )   // if DV==0, invalid all DDT and PDT for all devices; if DV==1, invalid leaf level DDT identified by DID, but there's only leaf DDT in ACD
                             | (inval_pdt_i & device_id_inv_hit & process_id_inv_hit                     )   // if INVALD_PDT, invalid leaf PDT for the specified  PID & DID, but there's only leaf PDT in ACD
-                          );  
+                          );
 
 
 endmodule
-
-

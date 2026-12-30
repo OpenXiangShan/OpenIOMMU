@@ -62,34 +62,34 @@ module iommu_acd_translate_unit #(
     parameter type          LOOKUP_REQ_TYPE             = iommu_acd_pkg::lookup_req_t,
     parameter type          LOOKUP_ACK_TYPE             = iommu_acd_pkg::lookup_ack_t,
     parameter type          UPDATE_REQ_TYPE             = iommu_acd_pkg::update_req_t,
-    parameter   SPARE_PARAM                 = 0 
+    parameter   SPARE_PARAM                 = 0
 )(
     input  logic                                        clk,
     input  logic                                        rstn,
-    // BUS_HANDLER                                      
+    // BUS_HANDLER
     input  logic                                        translate_req_valid_i,
     output logic                                        translate_req_ready_o,
     input  TRANSLATE_REQ_TYPE                           translate_req_i,
     output logic                                        translate_ack_valid_o,
     output TRANSLATE_ACK_TYPE                           translate_ack_o,
     input  logic                                        mrif_credit_grant_valid_i,
-    // PTW from queue                                   
+    // PTW from queue
     output logic                                        ptw_req_valid_o,
     input  logic                                        ptw_req_ready_i,
     output PTW_REQ_TYPE                                 ptw_req_o,
     input  logic                                        ptw_ack_valid_i,
     input  PTW_ACK_TYPE                                 ptw_ack_i,
-    // FAULT from queue                                 
+    // FAULT from queue
     output logic                                        fault_rpt_valid_o,
     input  logic                                        fault_rpt_ready_i,
     output FAULT_RPT_TYPE                               fault_rpt_o,
-    // INV to cache                                     
+    // INV to cache
     input  logic                                        inv_tlbcache_req_valid_i,
     output logic                                        inv_tlbcache_req_ready_o,
     input  INVALID_REQ_TYPE                             inv_tlbcache_req_i,
     output logic                                        inv_tlbcache_ack_valid_o,
     output INVALID_REQ_TYPE                             inv_tlbcache_ack_o,
-    // Info to INV                                      
+    // Info to INV
     output TLBQ2INV_TYPE                                qinfo2_inv_o,
     output PTW_REQ_GRP_TYPE                             ptwreqinfo2_ptw_o,
     // CFG
@@ -144,7 +144,7 @@ module iommu_acd_translate_unit #(
     .INTERNAL_INV_IDX_WIDTH     (INTERNAL_INV_IDX_WIDTH     ), // = iommu_acd_pkg::INTERNAL_INV_IDX_WIDTH,
     .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
     .SPARE_PARAM                (1'b0                       )  // = 0
-    ) U_tlb_queue(                                                                      
+    ) U_tlb_queue(
     .clk                        (clk                        ),
     .rstn                       (rstn                       ),
     .translate_req_valid_i      (translate_req_valid_i      ),

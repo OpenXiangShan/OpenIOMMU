@@ -15,10 +15,10 @@
 
 module iommu_acd_cfg import iommu_acd_pkg::*; #(
     parameter   SPARE_PARAM         = 0
-)(                                              
+)(
     input  logic                                clk                                         ,
     input  logic                                rstn                                        ,
-    // CSR OUT                                  
+    // CSR OUT
     output logic                                iommu_fctl_gxl_o                            ,
     output logic [3:0]                          iommu_ddtp_iommu_mode_o                     ,
     output logic                                iommu_ipsr_pmip_clr_o                       ,
@@ -36,29 +36,29 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     input  logic                                iohpmevt_of_i                         [1:31],
     input  logic [63:0]                         iohpmctr_counter_i                    [1:31],
     output logic [31:1]                         iocountovf_pos_o                            ,
-    // RAW Interrupt                            
+    // RAW Interrupt
     input  logic                                int_multi_hit_check_fail_i                  ,
     input  logic                                int_inv_buf_overflow_i                      ,
     input  logic                                int_fault_buf_overflow_i                    ,
     input  logic                                int_performance_buf_overflow_i              ,
-    // Int enable out                           
+    // Int enable out
     output logic                                int_multi_hit_check_fail_en_o               ,
     output logic                                int_inv_buf_overflow_en_o                   ,
     output logic                                int_fault_buf_overflow_en_o                 ,
     output logic                                int_performance_buf_overflow_en_o           ,
-    // T2C IF                                   
+    // T2C IF
     input  logic                                msg_valid_i                                 ,
     output logic                                msg_ready_o                                 ,
     input  MSG_CFG_ACCESS_TYPE                  msg_wdata_i                                 ,
-    // C2T IF                                   
+    // C2T IF
     output logic                                msg_rvalid_o                                ,
     input  logic                                msg_rready_i                                ,
     output MSG_CFG_ACK_TYPE                     msg_rdata_o                                 ,
     output logic                                msg_rlast_o                                 ,
-    //                                          
+    //
     input  logic [1:0]                          trans_unit_ecc_err_i                        ,
     output logic [1:0]                          ecc_err_o                                   ,
-    //                                          
+    //
     input  logic                                spare_in
 );
 //=== Declare
@@ -72,13 +72,13 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     localparam ACD_FAULT_CTRL                   = 10'h280;
     localparam ACD_INT_EN                       = 10'h290;
     localparam ACD_INT_ST                       = 10'h298;
-                                                
+
     logic [31:0]                                iommu_fctl     ;
     logic [31:0]                                iommu_ddtp     ;
     logic [31:0]                                acd_fault_ctrl ;
     logic [31:0]                                acd_int_en     ;
     logic [31:0]                                acd_int_st, acd_int_st_ff     ;
-    logic                                       iommu_ipsr_pmip_clr;                                            
+    logic                                       iommu_ipsr_pmip_clr;
 //    logic                                       ipsr_pmip;
     logic [31:0]                                iocountovf;
     logic [31:0]                                iocountinh            ;
@@ -90,9 +90,9 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     logic                                       iohpmevt_dv_gscv      [1:31];
     logic                                       iohpmevt_idt          [1:31];
     logic [63:0]                                iohpmevt_rdata        [1:31];
-                                                
+
     logic [63:0]                                iohpmctr_counter      [1:31];
-                                                
+
     logic                                       csr_wr, csr_rd;
     logic                                       msg_wr        ;
     logic [9:0]                                 msg_addr      ;
@@ -118,7 +118,7 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
             iommu_fctl <= msg_wdata;
         end
     end
-    
+
     assign iommu_fctl_gxl_o = iommu_fctl[2];
 
 //= IOMMU_DDTP
@@ -130,7 +130,7 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
             iommu_ddtp <= {msg_wdata[31:5], 1'b0, msg_wdata[3:0]};
         end
     end
-    
+
     assign iommu_ddtp_iommu_mode_o = iommu_ddtp[3:0];
 
 
@@ -138,12 +138,12 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             iommu_ipsr_pmip_clr <= 1'b0;
-        else if(csr_wr & (msg_addr == IOMMU_IPSR       )) 
+        else if(csr_wr & (msg_addr == IOMMU_IPSR       ))
             iommu_ipsr_pmip_clr <= msg_wdata[2];
         else
             iommu_ipsr_pmip_clr <= 1'b0;
     end
-    
+
     assign iommu_ipsr_pmip_clr_o = iommu_ipsr_pmip_clr;
 
 
@@ -495,6 +495,3 @@ endgenerate
     assign msg_ready_o = msg_rvalid_o ? msg_rready_i : 1'b1;
 
 endmodule
-
-
-

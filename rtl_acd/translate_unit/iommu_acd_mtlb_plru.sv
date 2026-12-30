@@ -65,7 +65,7 @@ generate
                 .point_ori          (plru_list_ori[2**i-1+j]    ),
                 .point_new          (plru_list_new[2**i-1+j]    ),
                 .point_in           (point_in[2**i-1+j]         ),
-                .point_out          (point_out[2**i-1+j]        ) 
+                .point_out          (point_out[2**i-1+j]        )
             );
         end
     end

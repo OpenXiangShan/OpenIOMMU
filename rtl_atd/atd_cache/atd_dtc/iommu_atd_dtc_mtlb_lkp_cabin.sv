@@ -48,11 +48,11 @@ module iommu_atd_dtc_mtlb_lkp_cabin #(
     input  logic                                        lkp_ack_ready_i,
     output UPDATE_REQ_TYPE                              lkp_ack_o,
     output logic                                        lkp_ack_hit_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic [2:0]                                  lkp2bank_req_valid_o,   // [0]: BANK_L0, [1]: BANK_L1, [2]:BANK_L2
     input  logic [2:0]                                  lkp2bank_req_ready_i,
     output BANK_LKP_REQ_TYPE [2:0]                      lkp2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic [2:0]                                  bank2lkp_ack_valid_i,
     input  BANK_LKP_ACK_TYPE [2:0]                      bank2lkp_ack_i,
     // VALID OUT
@@ -285,7 +285,7 @@ endgenerate
 //            end
 //        end
 //    end
-    
+
     assign lkp2bank_req_valid_o[0] = lkp2bank_req_valid[0];
     assign lkp2bank_req_valid_o[1] = lkp2bank_req_valid[1];
     assign lkp2bank_req_valid_o[2] = lkp2bank_req_valid[2];

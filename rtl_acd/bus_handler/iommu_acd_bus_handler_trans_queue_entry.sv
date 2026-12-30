@@ -30,7 +30,7 @@ module iommu_acd_bus_handler_trans_queue_entry #(
     parameter type          TQE_INFO_TYPE           = iommu_acd_pkg::tqe_info_t,
     parameter   IDX_VECTOR_WIDTH        = 2**IDX_WIDTH  ,
     parameter type          TRANSLATE_REQ_TYPE      = iommu_acd_pkg::TRANSLATE_REQ_TYPE,
-    parameter type          TRANSLATE_ACK_TYPE      = iommu_acd_pkg::TRANSLATE_ACK_TYPE 
+    parameter type          TRANSLATE_ACK_TYPE      = iommu_acd_pkg::TRANSLATE_ACK_TYPE
 )(
     input  logic                                    clk                         ,
     input  logic                                    rstn                        ,
@@ -77,7 +77,7 @@ module iommu_acd_bus_handler_trans_queue_entry #(
     localparam S_WAIT_DEPEND                        = 3'b010;
     localparam S_WAIT_DATA                          = 3'b100;
     localparam S_MEM_ACC                            = 3'b111;
-    
+
     logic [2:0] cs, ns;
     logic [IDX_VECTOR_WIDTH-1:0]                    depend_bits, depend_status;
     TQE_INFO_TYPE                                   transaction_info, fast_transaction_info;
@@ -186,9 +186,9 @@ module iommu_acd_bus_handler_trans_queue_entry #(
             transaction_info.axpayld.axdomain<= ptw_ack_i.pbmt=='d1 ? 2'b11 :      // Svpbmt.NC => AMBA.NORMAL_NON_CACHEALBE   {SYSTEM}
                                                 ptw_ack_i.pbmt=='d2 ? 2'b11 :      // Svpbmt.IO => AMBA.DEVICE_nGnRnE          {SYSTEM}
                                                 transaction_info.axpayld.axdomain; // Svpbmt no active, keep original value
-            transaction_info.axpayld.axsnoop <= transaction_info.wr ? {transaction_info.axpayld.axsnoop[3:1], 
+            transaction_info.axpayld.axsnoop <= transaction_info.wr ? {transaction_info.axpayld.axsnoop[3:1],
                                                                        {transaction_info.axpayld.axsnoop[0]&(transaction_info.axpayld.axsnoop[3]|(^fast_transaction_info.axpayld.axdomain))}
-                                                                       } :         // WR, keep awsnoop[0] whith STASH_Transaction, otherwise keep awsnoop[0]==0 when awdomain=={NOSHAREABLE|SYSTEM} 
+                                                                       } :         // WR, keep awsnoop[0] whith STASH_Transaction, otherwise keep awsnoop[0]==0 when awdomain=={NOSHAREABLE|SYSTEM}
                                                                                    // and keep original value with awdomain=={INNER_SHAREABLE|OUTER_SHAREABLE}
                                                                       transaction_info.axpayld.axsnoop;  // RD, keep arsnoop[0]
         end
@@ -211,9 +211,9 @@ module iommu_acd_bus_handler_trans_queue_entry #(
             fast_transaction_info.axpayld.axdomain = ptw_ack_i.pbmt=='d1 ? 2'b11 :      // Svpbmt.NC => AMBA.NORMAL_NON_CACHEALBE   {SYSTEM}
                                                      ptw_ack_i.pbmt=='d2 ? 2'b11 :      // Svpbmt.IO => AMBA.DEVICE_nGnRnE          {SYSTEM}
                                                      transaction_info.axpayld.axdomain; // Svpbmt no active, keep original value
-            fast_transaction_info.axpayld.axsnoop  = transaction_info.wr ? {transaction_info.axpayld.axsnoop[3:1], 
+            fast_transaction_info.axpayld.axsnoop  = transaction_info.wr ? {transaction_info.axpayld.axsnoop[3:1],
                                                                             {transaction_info.axpayld.axsnoop[0]&(transaction_info.axpayld.axsnoop[3]|(^fast_transaction_info.axpayld.axdomain))}
-                                                                            } :         // WR, keep awsnoop[0] whith STASH_Transaction, otherwise keep awsnoop[0]==0 when awdomain=={NOSHAREABLE|SYSTEM} 
+                                                                            } :         // WR, keep awsnoop[0] whith STASH_Transaction, otherwise keep awsnoop[0]==0 when awdomain=={NOSHAREABLE|SYSTEM}
                                                                                         // and keep original value with awdomain=={INNER_SHAREABLE|OUTER_SHAREABLE}
                                                                            transaction_info.axpayld.axsnoop;  // RD, keep arsnoop[0]
         end
@@ -221,7 +221,7 @@ module iommu_acd_bus_handler_trans_queue_entry #(
             fast_transaction_info = transaction_info;
         end
     end
-//=== 
+//===
     always @(posedge clk or negedge rstn) begin
         if (~rstn)begin
             ptw_valid_o <= 1'b0;
@@ -248,8 +248,8 @@ module iommu_acd_bus_handler_trans_queue_entry #(
                     trans_is_translated_i           ,
                     trans_process_id_valid_i        ,
                     trans_process_id_i              ,
-                    trans_device_id_i               ,   // 
-                    trans_info_i.axpayld.axaddr[BUS_ADDR_WIDTH-1:12] 
+                    trans_device_id_i               ,   //
+                    trans_info_i.axpayld.axaddr[BUS_ADDR_WIDTH-1:12]
                 };
         end
     end
@@ -319,6 +319,3 @@ module iommu_acd_bus_handler_trans_queue_entry #(
     end
 
 endmodule
-
-
-

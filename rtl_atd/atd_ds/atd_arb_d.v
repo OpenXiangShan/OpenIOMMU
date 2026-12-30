@@ -14,7 +14,7 @@
 ***************************************************************************************/
 
 module atd_arb_d
-#( 
+#(
    parameter pPORT_N=32
   ,parameter pARID_W=5
   ,parameter pDATA_W=512
@@ -49,8 +49,8 @@ assign rstn = pin_rstn;
 //wire and reg define
 //----------------------------------------------------
 reg [pDATA_W-1:0]            arb_rdata;
-reg [pARID_W-1:0]            arb_arid  ; 
-reg                          arb_ren   ; 
+reg [pARID_W-1:0]            arb_arid  ;
+reg                          arb_ren   ;
 reg [pPORT_N-1:0]            bus_grant,bus_grant_d ;
 
 //arbiter input and output logic
@@ -81,14 +81,14 @@ wire                         low_new_req_valid  = (|low_prio_new_req);
 wire                         rr_valid        = (|rr_req);
 
 //3 type of case  request for arbiter:
-//case1:rr_req ,no new request,they are buffered request before 
+//case1:rr_req ,no new request,they are buffered request before
 //case2:high_new_req_valid,high bit requests will be first granted when sampling new request;
 //case3:low_new_req_valid,if high bit no request,than low bit request will be granted when sample new request;
 //2 and 3 is different from case1,they are both new request
 
 //for example
 //new request is 8'b1111_0011,loop mask is 8'h1110_0000;
-//case2 will be first executed : request bit5 will be first granted; 
+//case2 will be first executed : request bit5 will be first granted;
 //case1 will be second executed: request bit6~bit7
 
 wire [pPORT_N-1:0]           bus_req         = ({pPORT_N{rr_valid}}& rr_req)|
@@ -99,13 +99,13 @@ wire [pPORT_N-1:0]           bus_req         = ({pPORT_N{rr_valid}}& rr_req)|
 wire                         req_valid       = (|bus_req);
 
 
-//update RR arbitration priority logic 
+//update RR arbitration priority logic
 //----------------------------------------------
-//update condition:  
+//update condition:
 //new req(req_in & req_mask) number is more than one
-//excepet for low_prio_req_load_en_c1  
+//excepet for low_prio_req_load_en_c1
 //----------------------------------------------
-//notes: rr_valid low is the new request sample window 
+//notes: rr_valid low is the new request sample window
 //once rr_valid jump to high from low ,indicate new request have multi requests;
 //once rr_valid jump to low from high ,indcicate this loop arbitration will
 //end,and new request sample window will comming.
@@ -145,7 +145,7 @@ end
 //low bit range :
 //for example
 //new req   :4'b1001
-//loop mask :4'b1100  
+//loop mask :4'b1100
 //valid high req = 4'b1000;
 //valid low req  = 4'b0001
 wire both_new_req  = ~rr_valid & high_new_req_valid & low_new_req_valid & buffer_wen;
@@ -160,7 +160,7 @@ wire low_prio_req_load_en_c1 =  both_new_req & high_req_done;
 //low bit range than one
 //for example
 //new req   :4'b1101
-//loop mask :4'b1100  
+//loop mask :4'b1100
 //valid high req = 4'b1100;
 //valid low req  = 4'b0001
 //this case is very common at our system;
@@ -190,7 +190,7 @@ end
 localparam pBUF_DW = pARID_W+pDATA_W;
 wire                          buffer_empty,buffer_full;
 wire [pBUF_DW-1:0]            buffer_dout;
-wire [pBUF_DW-1:0]            buffer_din     = {arb_arid,arb_rdata}; 
+wire [pBUF_DW-1:0]            buffer_din     = {arb_arid,arb_rdata};
 assign                        buffer_wen     = ~buffer_full & req_valid;
 wire                          buffer_ren     = ~buffer_empty & grant_from_input;
 
@@ -201,7 +201,7 @@ assign                       {port_rid,port_rdata} = buffer_dout;
 
 //arbiter main logic
 //-----------------------------------------------------------
-generate		
+generate
     if ( pPORT_N==3 ) begin : ARB_3TO1
         always @(*) begin
             begin
@@ -213,18 +213,18 @@ generate
 
 				if (bus_req[0])
 					arb_rdata = bus_rdata[1*pDATA_W-1:0*pDATA_W];
-				else if (bus_req[1]) 
+				else if (bus_req[1])
 					arb_rdata = bus_rdata[2*pDATA_W-1:1*pDATA_W];
-				else if (bus_req[2]) 
+				else if (bus_req[2])
 					arb_rdata = bus_rdata[3*pDATA_W-1:2*pDATA_W];
 				else
 					arb_rdata = 'b0;
-				
+
 				if (bus_req[0])
 					arb_arid = bus_arid[1*pARID_W-1:0*pARID_W];
-				else if (bus_req[1]) 
+				else if (bus_req[1])
 					arb_arid = bus_arid[2*pARID_W-1:1*pARID_W];
-				else if (bus_req[2]) 
+				else if (bus_req[2])
 					arb_arid = bus_arid[3*pARID_W-1:2*pARID_W];
 				else
 					arb_arid = 'b0;
@@ -240,7 +240,7 @@ generate
             end
         end
 	end
-	else if ( pPORT_N==4 ) begin : ARB_4TO1     
+	else if ( pPORT_N==4 ) begin : ARB_4TO1
         always @(*) begin
             begin
                 arb_rdata  = 'b0;
@@ -251,22 +251,22 @@ generate
 
 				if (bus_req[0])
 					arb_rdata = bus_rdata[1*pDATA_W-1:0*pDATA_W];
-				else if (bus_req[1]) 
+				else if (bus_req[1])
 					arb_rdata = bus_rdata[2*pDATA_W-1:1*pDATA_W];
-				else if (bus_req[2]) 
+				else if (bus_req[2])
 					arb_rdata = bus_rdata[3*pDATA_W-1:2*pDATA_W];
-				else if (bus_req[3]) 
+				else if (bus_req[3])
 					arb_rdata = bus_rdata[4*pDATA_W-1:3*pDATA_W];
 				else
 					arb_rdata = 'b0;
 
 				if (bus_req[0])
 					arb_arid = bus_arid[1*pARID_W-1:0*pARID_W];
-				else if (bus_req[1]) 
+				else if (bus_req[1])
 					arb_arid = bus_arid[2*pARID_W-1:1*pARID_W];
-				else if (bus_req[2]) 
+				else if (bus_req[2])
 					arb_arid = bus_arid[3*pARID_W-1:2*pARID_W];
-				else if (bus_req[3]) 
+				else if (bus_req[3])
 					arb_arid = bus_arid[4*pARID_W-1:3*pARID_W];
 				else
 					arb_arid = 'b0;
@@ -286,11 +286,11 @@ generate
 	end
 endgenerate
 
-//--------------------------------      
+//--------------------------------
 always @(posedge clk or negedge rstn) begin
     if (!rstn)
         bus_grant_d   <= 'b0;
-    else if (buffer_wen) 
+    else if (buffer_wen)
         bus_grant_d   <= bus_grant;
     else
         bus_grant_d   <= 'b0;
@@ -313,7 +313,7 @@ end
 // parameter USE_RS:
 // 0 - USE FIFO
 // 1 - USE Regsiter Slice
- 
+
 // When USE_RS=1
 // parameter TMO:
 // 0 - pass through mode
@@ -336,11 +336,11 @@ end
           .dout     (buffer_dout),
           .full     (buffer_full),
           .empty    (buffer_empty)
-  ); 
+  );
 `ifdef DEGUG_INFO_ON
-//---------------------------------------------------------  
+//---------------------------------------------------------
 //Verilog Assertion
-//---------------------------------------------------------  
+//---------------------------------------------------------
 //synopsys translate_off
 localparam pER_BW = 5;
 reg [pER_BW-1:0 ] assert_err;

@@ -34,7 +34,7 @@ module iommu_atd_dtc_micro_tlb_tag_hit #(
     logic [16:8]  pid1_i;
     logic [19:17] pid2_i;
     logic pid0_hit, pid1_hit, pid2_hit;
-    
+
     assign did0_i = device_id_i[5:0];
     assign did1_i = device_id_i[14:6];
     assign did2_i = device_id_i[23:15];

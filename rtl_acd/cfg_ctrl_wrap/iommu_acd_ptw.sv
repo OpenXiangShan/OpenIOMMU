@@ -26,26 +26,26 @@ module iommu_acd_ptw #(
 
     input  logic                                        clk,
     input  logic                                        rstn,
-    // TLB_QUEUE                                        
+    // TLB_QUEUE
     input  logic                                        ptw_req_valid_i,
     output logic                                        ptw_req_ready_o,
     input  PTW_REQ_TYPE                                 ptw_req_i,
     output logic                                        ptw_ack_valid_o,
     output PTW_ACK_TYPE                                 ptw_ack_o,
     output PTW_REQ_TYPE                                 ptw_req_o,  // original ptw_req out for invalid filter
-    // T2C IF                                           
+    // T2C IF
     input  logic                                        msg_valid_i,
     output logic                                        msg_ready_o,
     input  logic [63:0]                                 msg_wdata_i,
-    // C2T IF                                           
+    // C2T IF
     output logic                                        msg_pvalid_o,
     input  logic                                        msg_pready_i,
     output logic [63:0]                                 msg_pdata_o,
     output logic                                        msg_plast_o,
     // INFO from TLBQUEUE
     input  PTW_REQ_GRP_TYPE                             ptwreqinfo2_ptw_i,
-    //                                                  
-    input  logic                                        spare_in            
+    //
+    input  logic                                        spare_in
 );
 //=== Declare
     logic [3:0]                                         ocnt;
@@ -56,7 +56,7 @@ module iommu_acd_ptw #(
     logic                                               ptw_ack_got;
     logic [3:0]                                         incnt;
     logic [PTW_IDX_WIDTH:0 ]                            token;
-                                                        
+
     logic [7:0]                                         ack_idx;
     logic [2:0]                                         ack_opcode;
     logic [1:0]                                         ack_s1size;
@@ -144,7 +144,7 @@ endgenerate
                                   (~fifo_out.is_translated &  fifo_out.wr)                ? iommu_acd_pkg::FTTYP_UNTRANSLATED_WRITE_AMO_TRANSACTION :
                                   ( fifo_out.is_translated & ~fifo_out.wr & fifo_out.ext) ? iommu_acd_pkg::FTTYP_TRANSLATED_READ_FOR_EXECUTE_TRANSACTION :
                                   ( fifo_out.is_translated & ~fifo_out.wr)                ? iommu_acd_pkg::FTTYP_TRANSLATED_READ_TRANSACTION :
-                                  ( fifo_out.is_translated &  fifo_out.wr)                ? iommu_acd_pkg::FTTYP_TRANSLATED_WRITE_AMO_TRANSACTION : 
+                                  ( fifo_out.is_translated &  fifo_out.wr)                ? iommu_acd_pkg::FTTYP_TRANSLATED_WRITE_AMO_TRANSACTION :
                                                                                             6'd0;
     assign msg_ptw_req.attr[6]  = fifo_out.priv;
     assign msg_ptw_req.attr[11:7]= 'd0;

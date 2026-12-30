@@ -24,7 +24,7 @@ module iommu_atd_dtc_micro_tlb_inv_hit #(
     input  logic [19:0]                                 hit_tag_process_id,
     input  logic [1:0]                                  content_lvl,
     output logic                                        inv_hit,
-    input  logic                                        spare_in           
+    input  logic                                        spare_in
 );
     logic                                               inval_ddt_i,inval_pdt_i;
     logic [23:0]                                        inv_device_id_i;
@@ -38,7 +38,7 @@ module iommu_atd_dtc_micro_tlb_inv_hit #(
     assign inv_dv_i         = inv_req_i.dv_gv;
     assign inv_process_id_i = inv_req_i.pid_pscid;
 
-//    assign device_id_inv_hit  =  ~inv_dv_i 
+//    assign device_id_inv_hit  =  ~inv_dv_i
 //                               | (inv_device_id_i == hit_tag_device_id);
 //    assign process_id_inv_hit = inv_process_id_i == hit_tag_process_id;
 
@@ -72,7 +72,3 @@ endgenerate
 
 
 endmodule
-
-
-
-

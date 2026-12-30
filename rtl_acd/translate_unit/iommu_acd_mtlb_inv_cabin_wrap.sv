@@ -39,19 +39,19 @@ module iommu_acd_mtlb_inv_cabin_wrap #(
 )(
     input  logic                                        clk,
     input  logic                                        rstn,
-    // INV INPUT                                        
+    // INV INPUT
     input  logic                                        invalid_req_valid_i,
     output logic                                        invalid_req_ready_o,
     input  INVALID_REQ_TYPE                             invalid_req_i,
-    // INV ACK OUTPUT                                       
+    // INV ACK OUTPUT
     output logic                                        invalid_ack_valid_o,
     input  logic                                        invalid_ack_ready_i,
     output INVALID_REQ_TYPE                             invalid_ack_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic             [3:0] [CABIN_NUM-1:0]      inv2bank_req_valid_o,   // [0]: BANK_4K, [1]: BANK_2M, [2]:BANK_1G, [3]:BANK_512G
     input  logic             [3:0] [CABIN_NUM-1:0]      inv2bank_req_ready_i,
     output BANK_INV_REQ_TYPE [3:0] [CABIN_NUM-1:0]      inv2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic             [3:0] [CABIN_NUM-1:0]      bank2inv_ack_valid_i,
     input  BANK_INV_ACK_TYPE [3:0] [CABIN_NUM-1:0]      bank2inv_ack_i,
     // INV REQ TO microTLB

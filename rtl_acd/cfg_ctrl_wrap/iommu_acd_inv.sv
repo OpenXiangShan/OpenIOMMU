@@ -28,32 +28,32 @@ module iommu_acd_inv #(
 
     input  logic                                        clk,
     input  logic                                        rstn,
-    // INV to cache                                     
+    // INV to cache
     output logic                                        inv_tlbcache_req_valid_o,
     input  logic                                        inv_tlbcache_req_ready_i,
     output INVALID_REQ_TYPE                             inv_tlbcache_req_o,
     input  logic                                        inv_tlbcache_ack_valid_i,
     input  INVALID_REQ_TYPE                             inv_tlbcache_ack_i,
-    // Info from TLBQUEUE                               
+    // Info from TLBQUEUE
     input  TLBQ2INV_TYPE                                qinfo2_inv_i,
     // INV to ptw_ack_filter
     output logic [INV_INFLY_NUM-1:0]                    inv_ptwackfilter_req_valid_o,
     output INVALID_REQ_TYPE [INV_INFLY_NUM-1:0]         inv_ptwackfilter_req_o,
-    // T2C IF                                           
+    // T2C IF
     input  logic                                        msg_valid_i,
     output logic                                        msg_ready_o,
     input  logic [63:0]                                 msg_wdata_i,
-    // C2T IF                                           
+    // C2T IF
     output logic                                        msg_ivalid_o,
     input  logic                                        msg_iready_i,
     output iommu_acd_pkg::MSG_INV_ACK_TYPE              msg_idata_o,
     output logic                                        msg_ilast_o,
-    //                                                  
+    //
     output logic                                        inv_buf_overflow_err_o,
     //
     input  logic [BUS_INFLY_TOKEN_NUM-1:0]              bh2inv_outstanding_list_i,
     input  logic [BUS_INFLY_TOKEN_NUM-1:0]              bh2inv_outstanding_rw_list_i,
-    //                                                  
+    //
     input  logic                                        spare_in
 );
 //=== Declare
@@ -83,10 +83,10 @@ module iommu_acd_inv #(
     logic [INV_IDX_WIDTH:0]                             token;
     logic                                               doupdate, doupdate_ff;
     logic                                               doack;
-                                                        
+
     INVALID_REQ_TYPE                                    inv_req;
     logic                                               inv_req_is_fence;
-                                                        
+
     logic [6:0]                                         cmd_opcode;
     logic [2:0]                                         cmd_func3;
     logic                                               cmd_av;
@@ -96,9 +96,9 @@ module iommu_acd_inv #(
     logic [15:0]                                        cmd_gscid;
     logic [23:0]                                        cmd_did;
     logic [63:12]                                       cmd_addr;
-                                                        
+
     logic [INV_INFLY_NUM-1:0]                           inv_tlbcache_req_priority;
-                                                        
+
     logic                                               enqueue_fifo_push, enqueue_fifo_pop;
     logic [INV_IDX_WIDTH-1:0]                           enqueue_fifo_id_in, enqueue_fifo_id_out, enqueue_fifo_id_pop;
 
@@ -218,7 +218,7 @@ assign msg_ready_o = 1'b1;  // no flow_ctrl in LINK-LEVEL, cause PROTOCOL-LEVEL 
         end
 
         assign enqueue_fifo_pop = inv_tlbcache_req_valid_o & inv_tlbcache_req_ready_i;
-        
+
         always@(*) begin
             enqueue_fifo_id_pop = 'd0;
             for(int unsigned qq=0; qq<INV_INFLY_NUM; qq++) begin
@@ -268,7 +268,7 @@ assign msg_ready_o = 1'b1;  // no flow_ctrl in LINK-LEVEL, cause PROTOCOL-LEVEL 
     .data_o                 (msg_idata_o        ),
     .gnt_i                  (msg_iready_i       )
     );
-    
+
     assign msg_ilast_o = msg_ivalid_o;
 
 //=== inv req to ptw_ack_filter

@@ -522,7 +522,7 @@ always@(*) begin
                             (((cmd_iodirinval.func3 != DDT) && (cmd_iodirinval.func3 != PDT)) ||
                             inv_func_err || inv_did_err ||
                             (|cmd_iodirinval.rsv_1) || (|cmd_iodirinval.rsv_2) ||
-                            (|cmd_iodirinval.rsv_3) || (|cmd_iodirinval.rsv_4))) 
+                            (|cmd_iodirinval.rsv_3) || (|cmd_iodirinval.rsv_4)))
         cq_error_flag = 1'b1;
     else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_entry.opcode == 7'd4) &&
                             (((cq_entry.func3 != INVAL) && (cq_entry.func3 != PRGR)) ||
@@ -562,7 +562,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         cq_head <= RO_REG_CQH;
     else if ((cq_cs == DISPATCH) && cq_fifo_wen && (cq_entry.opcode != 7'd2))
         cq_head <= (cq_head + 1) & ~({32{1'b1}} << (iommu_cqb_size + 1));  // head is incremented after fetching a command
-    else if (((cq_cs == IOFENCE_END) && (cq_iofence_end && !cmd_iofence.av)) || 
+    else if (((cq_cs == IOFENCE_END) && (cq_iofence_end && !cmd_iofence.av)) ||
             ((cq_cs == IOFENCE_BRESP) && cq_iofence_wready_i && !cq_iofence_wrerr_i))
         cq_head <= (cq_head + 1) & ~({32{1'b1}} << (iommu_cqb_size + 1));  // head is incremented after fence wrote msi
     else
@@ -612,11 +612,11 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         cq_mf <= 1'b0;
     else if (cq_en && !cq_en_d) //rising_edge
         cq_mf <= 1'b0;
-    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && ((cq_rresp_i != RESP_OKAY) || 
+    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && ((cq_rresp_i != RESP_OKAY) ||
                 ((cq_entry.opcode == 7'd2) && cmd_iofence.av && (|cmd_iofence.addr[61:54])))) //access fault
         cq_mf <= 1'b1;
     else if ((cq_cs == IOFENCE_BRESP) && cq_iofence_wready_i && cq_iofence_wrerr_i)
-        cq_mf <= 1'b1;        
+        cq_mf <= 1'b1;
     else if (cq_mf_clr && !cq_mf_clr_d) //rising_edge
         cq_mf <= 1'b0;
     else
@@ -629,7 +629,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         cq_cmd_ill <= 1'b0;
     else if (cq_en && !cq_en_d) //rising_edge
         cq_cmd_ill <= 1'b0;
-    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_rresp_i == RESP_OKAY) && 
+    else if ((cq_cs == DECODE) && cq_rvalid_i && cq_rlast_i && (cq_rresp_i == RESP_OKAY) &&
                 cq_error_flag && !((cq_entry.opcode == 7'd2) && cmd_iofence.av && (|cmd_iofence.addr[61:54]))) //decoded fault
         cq_cmd_ill <= 1'b1;
     else if (cmd_ill_clr && !cmd_ill_clr_d) //rising_edge
@@ -1048,4 +1048,3 @@ u0_dvm_sync_fifo(
 
 
 endmodule
-

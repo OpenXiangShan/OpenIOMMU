@@ -415,7 +415,7 @@ generate
             end
         end
         assign entry_relook_hint_i          [i] = 1'b1;
-        
+
         iommu_acd_bus_handler_queue_entry_update #(.IDX_WIDTH(TLB_QIDX_WIDTH)) U_entry_valid_check(
             .valid_i    (entry_valid_o              ),
             .update_i   (translate_req_valid_i      ),
@@ -441,7 +441,7 @@ generate
         .INTERNAL_INV_IDX_WIDTH     (INTERNAL_INV_IDX_WIDTH     ), // = iommu_acd_pkg::INTERNAL_INV_IDX_WIDTH,
         .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
         .SPARE_PARAM                (1'b0                       )  // = 0
-        ) U_entry(                                                                      
+        ) U_entry(
         .clk                        (clk                                ),
         .rstn                       (rstn                               ),
         .idx                        ((TLB_QIDX_WIDTH+1)'(i)             ),
@@ -519,12 +519,12 @@ endgenerate
         assign dbg_entry_depend_bits_i          = 'd0;
         assign dbg_entry_valid_i                = 'd0;
         assign dbg_entry_relook_hint_i          = 1'b1;
-        
+
         // translate ack
         assign dbg_translate_ack_valid_o        = dbg_entry_translate_ack_valid_o;
         assign dbg_entry_translate_ack_ready_i  = 1'b1;
         assign dbg_translate_ack_o              = dbg_entry_translate_ack_o;
-        
+
         // nouse
         assign dbg_entry_update_req_ready_i     = 1'b1;
         assign dbg_entry_fault_rpt_ready_i      = 1'b1;
@@ -548,7 +548,7 @@ endgenerate
         .INTERNAL_INV_IDX_WIDTH     (INTERNAL_INV_IDX_WIDTH     ), // = iommu_acd_pkg::INTERNAL_INV_IDX_WIDTH,
         .INVALID_REQ_TYPE           (INVALID_REQ_TYPE           ), // = iommu_acd_pkg::INVALID_REQ_TYPE,
         .SPARE_PARAM                (1'b0                       )  // = 0
-        ) U_dbg_entry(                                                                      
+        ) U_dbg_entry(
         .clk                        (clk                            ),
         .rstn                       (rstn                           ),
         .idx                        (DBG_TLB_QUEUE_IDX              ),
@@ -624,6 +624,3 @@ endgenerate
     );
 
 endmodule
-
-
-

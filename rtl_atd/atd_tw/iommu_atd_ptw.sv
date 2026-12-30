@@ -640,7 +640,7 @@ always@(*) begin
             else
                 ptw_ns = PTW_LOOKUP_ACK;
         PTW_MSI_DELAY:
-            ptw_ns = S2_L1_PTE;//access msi_pte_req            
+            ptw_ns = S2_L1_PTE;//access msi_pte_req
         S1_L3_REQ:
             if (ptw_arready_i)
                 ptw_ns = S1_L3_PTE;

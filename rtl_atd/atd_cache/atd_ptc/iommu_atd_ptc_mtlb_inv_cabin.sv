@@ -53,11 +53,11 @@ module iommu_atd_ptc_mtlb_inv_cabin #(
     output logic                                        inv_ack_valid_o,
     input  logic                                        inv_ack_ready_i,
     output INVALID_REQ_TYPE                             inv_ack_o,
-    // BANK REQ                                         
+    // BANK REQ
     output logic [4:0]                                  inv2bank_req_valid_o,   // [0]: BANK_L0, [1]: BANK_L1, [2]:BANK_L2
     input  logic [4:0]                                  inv2bank_req_ready_i,
     output BANK_INV_REQ_TYPE [4:0]                      inv2bank_req_o,
-    // BANK ACK                                         
+    // BANK ACK
     input  logic [4:0]                                  bank2inv_ack_valid_i,
     input  BANK_INV_ACK_TYPE [4:0]                      bank2inv_ack_i,
     // INV TO MICRO TLB
@@ -75,13 +75,13 @@ module iommu_atd_ptc_mtlb_inv_cabin #(
     localparam MAX_BANK_IDX_WIDTH_2 =  BANK_L4_IDX_WIDTH;
     localparam MAX_BANK_IDX_WIDTH_01= (MAX_BANK_IDX_WIDTH_0 > MAX_BANK_IDX_WIDTH_1) ? MAX_BANK_IDX_WIDTH_0 : MAX_BANK_IDX_WIDTH_1;
     localparam MAX_BANK_IDX_WIDTH   = (MAX_BANK_IDX_WIDTH_2 > MAX_BANK_IDX_WIDTH_01)? MAX_BANK_IDX_WIDTH_2 : MAX_BANK_IDX_WIDTH_01;
-    
+
     localparam MAX_BANK_SET_IDX_WIDTH_0 = (BANK_L0_SET_IDX_WIDTH > BANK_L1_SET_IDX_WIDTH) ? BANK_L0_SET_IDX_WIDTH : BANK_L1_SET_IDX_WIDTH;
     localparam MAX_BANK_SET_IDX_WIDTH_1 = (BANK_L2_SET_IDX_WIDTH > BANK_L3_SET_IDX_WIDTH) ? BANK_L2_SET_IDX_WIDTH : BANK_L3_SET_IDX_WIDTH;
     localparam MAX_BANK_SET_IDX_WIDTH_2 =  BANK_L4_SET_IDX_WIDTH;
     localparam MAX_BANK_SET_IDX_WIDTH_01= (MAX_BANK_SET_IDX_WIDTH_0 > MAX_BANK_SET_IDX_WIDTH_1) ? MAX_BANK_SET_IDX_WIDTH_0 : MAX_BANK_SET_IDX_WIDTH_1;
     localparam MAX_BANK_SET_IDX_WIDTH   = (MAX_BANK_SET_IDX_WIDTH_2 > MAX_BANK_SET_IDX_WIDTH_01)? MAX_BANK_SET_IDX_WIDTH_2 : MAX_BANK_SET_IDX_WIDTH_01;
-    
+
     localparam S_IDLE = 4'b000;
     localparam S_TAG  = 4'b001;
     localparam S_ALL  = 4'b111;
@@ -281,7 +281,7 @@ endgenerate
     assign inv2bank_req[2].bank_set_idx = (cs==S_ALL) ? inv_all_cnt[2][MAX_BANK_SET_IDX_WIDTH-1:0] : {{(MAX_BANK_SET_IDX_WIDTH-BANK_L2_SET_IDX_WIDTH){1'b0}}, idx_l2[BANK_L2_SET_IDX_WIDTH-1:0]};
     assign inv2bank_req[3].bank_set_idx = (cs==S_ALL) ? inv_all_cnt[3][MAX_BANK_SET_IDX_WIDTH-1:0] : {{(MAX_BANK_SET_IDX_WIDTH-BANK_L3_SET_IDX_WIDTH){1'b0}}, idx_l3[BANK_L3_SET_IDX_WIDTH-1:0]};
     assign inv2bank_req[4].bank_set_idx = (cs==S_ALL) ? inv_all_cnt[4][MAX_BANK_SET_IDX_WIDTH-1:0] : {{(MAX_BANK_SET_IDX_WIDTH-BANK_L4_SET_IDX_WIDTH){1'b0}}, idx_l4[BANK_L4_SET_IDX_WIDTH-1:0]};
-    
+
     assign inv2bank_req[0].bank_idx_val = (cs!=S_ALL);
     assign inv2bank_req[1].bank_idx_val = (cs!=S_ALL);
     assign inv2bank_req[2].bank_idx_val = (cs!=S_ALL);
@@ -299,7 +299,7 @@ endgenerate
     assign inv2bank_req[2].req          = req;
     assign inv2bank_req[3].req          = req;
     assign inv2bank_req[4].req          = req;
-    
+
     assign inv2bank_req_o[0]            = inv2bank_req[0];
     assign inv2bank_req_o[1]            = inv2bank_req[1];
     assign inv2bank_req_o[2]            = inv2bank_req[2];

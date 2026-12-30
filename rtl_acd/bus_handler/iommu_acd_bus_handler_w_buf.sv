@@ -62,7 +62,7 @@ module iommu_acd_bus_handler_w_buf import iommu_acd_pkg::*; #(
     output logic                                w2m_fault_o     ,
     output logic                                w2m_mrif_o      ,
     output logic                                wbuf_dequeue_fifo_empty_o,
-    input  logic                                spare_in             
+    input  logic                                spare_in
 );
 //=== Declare ===
     typedef struct packed {
@@ -88,7 +88,7 @@ module iommu_acd_bus_handler_w_buf import iommu_acd_pkg::*; #(
     dequeue_data_t                              dequeue_token_fifo_wdata, dequeue_token_fifo_rdata;
     logic                                       dequeue_token_fifo_full,  dequeue_token_fifo_empty;
     logic                                       dequeue_token_fifo_push,  dequeue_token_fifo_pop;
-    
+
     BUS_CH_W_TYPE                               wfifo_wdata, wfifo_rdata;
     logic                                       wfifo_full,  wfifo_empty;
     logic                                       wfifo_push,  wfifo_pop;
@@ -194,7 +194,7 @@ generate
         assign w2m_wvalid_o     = w2m_awvalid_mask                  ? (~dequeue_token_fifo_empty) & wfifo_data_ready[dequeue_token_fifo_rdata.token] :
                                   (w2m_awvalid_o & w2m_awready_i)   ? (~dequeue_token_fifo_empty) & wfifo_data_ready[dequeue_token_fifo_rdata.token] : 1'b0;
         assign w2m_wpayld_o     = wfifo_rdata;
-        
+
         assign wfifo_rdata_last = (wfifo_rdata.wlast == 1'b1);
     end
     else begin : ram_type_wfifo_out_gen
@@ -211,7 +211,7 @@ generate
             end
         end
         assign w2m_wpayld_o     = wfifo_rdata;
-        
+
         assign wfifo_rdata_last = (wfifo_rdata.wlast == 1'b1);
     end
 endgenerate
@@ -246,7 +246,7 @@ endgenerate
     .rdata_o    (dequeue_token_fifo_rdata   ),
     .spare_in   (1'b0                       )
     );
-    
+
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             w2m_awvalid_mask <= 1'b0;
@@ -270,6 +270,3 @@ endgenerate
     assign wbuf_dequeue_fifo_empty_o = dequeue_token_fifo_empty;
 
 endmodule
-
-
-

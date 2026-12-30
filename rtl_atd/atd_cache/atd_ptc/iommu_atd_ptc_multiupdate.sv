@@ -348,7 +348,7 @@ endgenerate
             else if(ns==S_REQ) begin
                 if(cs==S_IDLE)                                              // the first pte
                     tc_update_req_valid_o <= 1'b1;
-                else if(tc_update_req_valid_o & (~tc_update_req_ready_i))   // a pte is pendding 
+                else if(tc_update_req_valid_o & (~tc_update_req_ready_i))   // a pte is pendding
                     tc_update_req_valid_o <= 1'b1;
                 else if(curr_update_req_idx != next_update_req_idx)         // more pte need send
                     tc_update_req_valid_o <= 1'b1;
@@ -453,7 +453,7 @@ generate
                         update_ack_entry[m].valid <= 1'b0;
                     end
 //                    else begin                                                      // monitor update_ack from TLB
-                        if( tc_update_ack_valid_i & 
+                        if( tc_update_ack_valid_i &
                             (tc_update_ack_i.idx[TLB_QIDX_WIDTH-1:0]==update_ack_entry[m].tlb_qidx) &
                             (tc_update_ack_i.idx[TLB_QIDX_WIDTH]==1'b0) &   // not a refile update_ack
                             1'b1
@@ -495,7 +495,7 @@ generate
         assign update_ack_entry_out_idx[m]  = update_ack_entry[m].tlb_qidx;
     end
 endgenerate
-    
+
     acd_trans_arb #(
     .ARB_TYPE            (0                          ),   //= 0,
     .REQ_NUM             (CABIN_UPD_NUM              ),   //= 2,

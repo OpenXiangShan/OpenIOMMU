@@ -123,7 +123,7 @@ module iommu_atd_pq #(
 
 ////////**********************************************************************************************************///////
 ////////pq sync fifo and AXI interface
-////////**********************************************************************************************************/////// 
+////////**********************************************************************************************************///////
 assign pq_accept_en = pq_en && (((pq_ctrl_cs == PQ_CTRL_ON) && !(!pq_rfifo_empty && (masked_tail == masked_head))) ||
                                  (pq_ctrl_cs == PQ_AW_REQ) ||
                                  (pq_ctrl_cs == PQ_W_DATA) ||
@@ -184,7 +184,7 @@ assign pq_bready_o = ((pq_ctrl_cs == PQ_B_RESP) && pq_bvalid_i);
 
 ////////**********************************************************************************************************///////
 ////////pq csr register input
-////////**********************************************************************************************************///////  
+////////**********************************************************************************************************///////
 
 //pq input signals register
 always@(posedge iommu_clk or negedge iommu_rstn) begin
@@ -382,7 +382,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         pq_busy <= 1'b0;
     else if ((pq_ctrl_cs == PQ_CTRL_IDLE) && (pq_en && !pq_en_d) ||
-             (pq_ctrl_cs == PQ_CTRL_RFIFO_RESET) || 
+             (pq_ctrl_cs == PQ_CTRL_RFIFO_RESET) ||
              ((pq_ctrl_cs == PQ_CTRL_ERROR_HOLD) && ((pq_mf && (pq_mf_clr && !pq_mf_clr_d)) || (pq_of && (pq_of_clr && !pq_of_clr_d)))) ||
              (!pq_en && (pq_ctrl_cs != PQ_CTRL_IDLE)))
         pq_busy <= 1'b1;

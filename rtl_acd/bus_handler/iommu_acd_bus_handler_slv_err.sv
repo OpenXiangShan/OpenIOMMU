@@ -75,7 +75,7 @@ module iommu_acd_bus_handler_slv_err  #(
     //
     output logic [BUS_INFLY_TOKEN_WIDTH-1:0]        slv_r_token_o   ,
     //
-    input  logic                                    spare_in         
+    input  logic                                    spare_in
 );
 //=== Declare ===
 //=== W fault, genenrate B resp
@@ -117,7 +117,7 @@ module iommu_acd_bus_handler_slv_err  #(
 
     assign slv_wready_o = (wcs == WS_IDLE);                     // can only handle one outstanding transaction
     assign slv_awready_o = slv_wready_o;                        // AW valid should align with W valid, accept AW and W at the same time
-    
+
     always@(posedge clk or negedge rstn) begin                  // B resp generate
         if(~rstn) begin
             slv_bvalid_o    <= 1'b0;
@@ -215,7 +215,3 @@ module iommu_acd_bus_handler_slv_err  #(
     assign slv_arready_o = (rcs == RS_IDLE);                    // can only handle one outstanding transaction
 
 endmodule
-
-
-
-

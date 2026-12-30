@@ -18,15 +18,15 @@ module acd_trans_arb #(
     parameter   REQ_NUM         = 2,
     parameter type          DATA_TYPE       = logic,
     parameter   AXIVLDRDY       = 1
-)(                                          
+)(
     input  logic                            clk,
     input  logic                            rstn,
-                                            
+
     input  logic [REQ_NUM-1:0]              req_i,
     input  logic [REQ_NUM-1:0]              req_prior_i,
     input  DATA_TYPE [REQ_NUM-1:0]          data_i,
     output logic [REQ_NUM-1:0]              gnt_o,
-                                            
+
     output logic                            req_o,
     output DATA_TYPE                        data_o,
     input  logic                            gnt_i
@@ -38,7 +38,7 @@ DATA_TYPE [REQ_NUM-2:0]                     data_nodes;
 logic     [REQ_NUM-2:0]                     req_nodes;
 logic     [REQ_NUM-2:0]                     gnt_nodes;
 logic     [REQ_NUM-2:0]                     req_prior_nodes;
-                                            
+
 logic     [REQ_NUM-1:0]                     gnt_q;
 logic     [REQ_NUM-1:0]                     rr_prior;
 
@@ -60,7 +60,7 @@ assign req_prior_d  = (lock_q) ? req_prior_q : req_prior_i;
 always@(posedge clk or negedge rstn) begin
     if (~rstn) begin
         lock_q <= '0;
-    end 
+    end
     else begin
         lock_q <= lock_d;
     end
@@ -100,16 +100,16 @@ assign rr_prior = ~gnt_q & req_d;
 //=== ARB TREE ===
 //                      node[0]                                 level 0
 //                  Idx0=0,Idx1=1
-//    
-//    
+//
+//
 //          node[1]                 node[2]                     level 1
 //      l=0,Idx0=1,Idx1=3       l=1,Idx0=2,Idx1=5
-//    
-//    
+//
+//
 //    node[3]   node[4]         node[5]     node[6]             level 2
 // l=0,Idx0=3  l=1,Idx0=4      l=2,Idx0=5  l=3,Idx0=6
 //
-//    
+//
 generate
     if(REQ_NUM==1) begin : req_num0_gen
         assign req_nodes[0]  = req_i;
@@ -166,5 +166,5 @@ generate
     end
 endgenerate
 
-    
+
 endmodule

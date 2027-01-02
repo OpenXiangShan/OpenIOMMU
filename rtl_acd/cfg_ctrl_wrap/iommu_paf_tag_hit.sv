@@ -225,21 +225,23 @@ module iommu_paf_tag_hit #(
         inv_vpn3_hit = 1'b0;
         inv_vpn4_hit = 1'b0;
         if(gvma_i & ~s2_bare) begin
-            inv_vpn0_hit = ((s2_sv32x4 & (inv_vpn0_sv32x4 == inv_tag_gpa[21:12]))   | (inv_vpn0_sv39x4 == inv_tag_gpa[20:12]));
-            inv_vpn1_hit = ((s2_sv32x4 & (inv_vpn1_sv32x4 == inv_tag_gpa[33:22]))   | (inv_vpn1_sv39x4 == inv_tag_gpa[29:21]));
-            inv_vpn2_hit = ( s2_sv32x4                                              | (s2_sv39x4 ? (inv_vpn2_sv39x4 == inv_tag_gpa[40:30]) : (inv_vpn2_sv48x4 == inv_tag_gpa[38:30])));
+            inv_vpn0_hit = ((s2_sv32x4 & (inv_vpn0_sv32x4 == inv_tag_gpa[21:12]))   | (inv_vpn0_sv39x4 == inv_tag_gpa[20:12])) | s2_2m | s2_1g | s2_512g;
+            inv_vpn1_hit = ((s2_sv32x4 & (inv_vpn1_sv32x4 == inv_tag_gpa[33:22]))   | (inv_vpn1_sv39x4 == inv_tag_gpa[29:21])) | s2_1g | s2_512g;
+            inv_vpn2_hit = ( s2_sv32x4                                              | (s2_sv39x4 ? (inv_vpn2_sv39x4 == inv_tag_gpa[40:30]) : (inv_vpn2_sv48x4 == inv_tag_gpa[38:30]))) | s2_512g;
             inv_vpn3_hit = ((s2_sv32x4 | s2_sv39x4)                                 | (s2_sv48x4 ? (inv_vpn3_sv48x4 == inv_tag_gpa[49:39]) : (inv_vpn3_sv57x4 == inv_tag_gpa[47:39])));
             inv_vpn4_hit = ((s2_sv32x4 | s2_sv39x4 | s2_sv48x4)                     | (inv_vpn4_sv57x4 == inv_tag_gpa[58:48]));
         end
         else if(vma_i & ~s1_bare) begin
-            if (ptw_ack_i.N)
+            if(s1_2m | s1_1g | s1_512g)
+                inv_vpn0_hit = 1'b1;
+            else if(ptw_ack_i.N)
                 inv_vpn0_hit = s1_sv32 ? (inv_vpn0_sv32[21:16] == hit_tag_va[21:16]) :
                                          (inv_vpn0_sv39[20:16] == hit_tag_va[20:16]);
             else
                 inv_vpn0_hit = s1_sv32 ? (inv_vpn0_sv32 == hit_tag_va[21:12]) :
                                          (inv_vpn0_sv39 == hit_tag_va[20:12]);
-            inv_vpn1_hit = ((s1_sv32   & (inv_vpn1_sv32   == hit_tag_va[31:22]))    | (inv_vpn1_sv39 == hit_tag_va[29:21]));
-            inv_vpn2_hit = ( s1_sv32                                                | (inv_vpn2_sv39 == hit_tag_va[38:30]));
+            inv_vpn1_hit = ((s1_sv32   & (inv_vpn1_sv32   == hit_tag_va[31:22]))    | (inv_vpn1_sv39 == hit_tag_va[29:21])) | s1_1g | s1_512g;
+            inv_vpn2_hit = ( s1_sv32                                                | (inv_vpn2_sv39 == hit_tag_va[38:30])) | s1_512g;
             inv_vpn3_hit = ((s1_sv32   | s1_sv39)                                   | (inv_vpn3_sv48 == hit_tag_va[47:39]));
             inv_vpn4_hit = ((s1_sv32   | s1_sv39 | s1_sv48)                         | (inv_vpn4_sv57 == hit_tag_va[56:48]));
         end

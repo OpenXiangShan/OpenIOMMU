@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="485.8" height="588.2" viewBox="-15.8 1.0 485.8 588.2">
+<rect data-bg="1" x="-15.8" y="1.0" width="485.8" height="588.2" fill="#ffffff"/>
+<rect x="16.5" y="16.5" width="73.7" height="30.6" rx="0" fill="#000000" fill-opacity="0.25" stroke="none"/>
+<rect x="14.0" y="14.0" width="73.7" height="30.6" rx="0" fill="#fff2cc" stroke="#d6b656" stroke-width="0.75"/>
+<text x="50.8" y="32.3" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Software</text>
+<rect x="134.9" y="14.0" width="73.7" height="30.6" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="171.7" y="27.1" font-family="Carlito" font-size="8.571428571428571" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">ATD:</text>
+<text x="171.7" y="37.4" font-family="Carlito" font-size="8.571428571428571" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">ACD-Link Slice</text>
+<rect x="255.8" y="14.0" width="73.7" height="30.6" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="292.6" y="27.1" font-family="Carlito" font-size="8.571428571428571" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">ACD: Debug</text>
+<text x="292.6" y="37.4" font-family="Carlito" font-size="8.571428571428571" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">Translation (E)</text>
+<rect x="376.6" y="14.0" width="73.7" height="30.6" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="413.5" y="27.1" font-family="Carlito" font-size="8.571428571428571" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">ACD: TLB Queue</text>
+<text x="413.5" y="37.4" font-family="Carlito" font-size="8.571428571428571" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">(debug entry)</text>
+<path d="M50.8,44.6 L50.8,448.6" fill="none" stroke="#666666" stroke-width="0.8"/>
+<path d="M171.7,44.6 L171.7,448.6" fill="none" stroke="#666666" stroke-width="0.8"/>
+<path d="M292.6,44.6 L292.6,448.6" fill="none" stroke="#666666" stroke-width="0.8"/>
+<path d="M413.5,44.6 L413.5,448.6" fill="none" stroke="#666666" stroke-width="0.8"/>
+<path d="M50.8,76.4 L168.7,76.4" fill="none" stroke="#000000" stroke-width="1.0"/>
+<polygon points="171.7,76.4 165.7,73.8 165.7,79.0" fill="#000000"/>
+<text x="111.3" y="72.4" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">and the upper word of tr_req_ctl</text>
+<text x="111.3" y="63.4" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">writes tr_req_iova, then the low</text>
+<rect x="58.5" y="80.9" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="62.8" y="90.8" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">1</text>
+<rect x="147.5" y="95.9" width="48.5" height="16.9" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="171.7" y="107.2" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">busy bit set</text>
+<path d="M171.7,143.2 L289.6,143.2" fill="none" stroke="#000000" stroke-width="1.0"/>
+<polygon points="292.6,143.2 286.6,140.6 286.6,145.8" fill="#000000"/>
+<text x="232.1" y="139.2" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">code, IOVA[63:12], tr_req_ctl</text>
+<text x="232.1" y="130.2" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">DBG request (T2C, 3 beats):</text>
+<rect x="179.4" y="147.7" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="183.7" y="157.6" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">2</text>
+<rect x="237.2" y="165.9" width="110.7" height="26.5" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="292.6" y="177.2" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">takes device ID, PV, process ID,</text>
+<text x="292.6" y="186.8" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">NW, execute and privilege</text>
+<rect x="223.9" y="165.5" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="228.2" y="175.3" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">3</text>
+<path d="M292.6,234.0 L410.5,234.0" fill="none" stroke="#000000" stroke-width="1.0"/>
+<polygon points="413.5,234.0 407.5,231.4 407.5,236.6" fill="#000000"/>
+<text x="353.0" y="230.0" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">dbg_translate_req</text>
+<rect x="300.3" y="238.5" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="304.6" y="248.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">4</text>
+<rect x="370.0" y="249.9" width="87.0" height="36.2" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="413.5" y="261.1" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">lookup; walk on a miss;</text>
+<text x="413.5" y="270.8" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">result not cached,</text>
+<text x="413.5" y="280.4" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">fault not reported</text>
+<path d="M413.5,326.8 L295.6,326.8" fill="none" stroke="#000000" stroke-width="1.0"/>
+<polygon points="292.6,326.8 298.6,329.4 298.6,324.2" fill="#000000"/>
+<text x="353.0" y="322.8" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">dbg_translate_ack</text>
+<path d="M292.6,366.6 L174.7,366.6" fill="none" stroke="#000000" stroke-width="1.0"/>
+<polygon points="171.7,366.6 177.7,369.2 177.7,364.0" fill="#000000"/>
+<text x="232.1" y="362.6" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">code, tr_response word</text>
+<text x="232.1" y="353.6" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">DBG response (C2T, 2 beats):</text>
+<rect x="179.4" y="371.1" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="183.7" y="381.0" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">5</text>
+<rect x="134.7" y="386.5" width="74.1" height="36.2" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="171.7" y="397.7" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">stores tr_response;</text>
+<text x="171.7" y="407.4" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">clears the busy bit</text>
+<text x="171.7" y="417.0" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">and tr_req_ctl</text>
+<rect x="121.4" y="386.1" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="125.7" y="395.9" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">6</text>
+<text x="298.6" y="103.8" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="italic" fill="#000" text-anchor="start">IDLE</text>
+<text x="298.6" y="215.6" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="italic" fill="#000" text-anchor="start">REQ</text>
+<text x="298.6" y="280.4" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="italic" fill="#000" text-anchor="start">BUSY</text>
+<text x="298.6" y="346.7" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="italic" fill="#000" text-anchor="start">ACK0, ACK1</text>
+<text x="298.6" y="404.6" font-family="Carlito" font-size="7.5" font-weight="normal" font-style="italic" fill="#000" text-anchor="start">IDLE</text>
+<circle cx="54.8" cy="519.6" r="19.0" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="54.8" y="522.8" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">IDLE</text>
+<circle cx="144.5" cy="519.6" r="19.0" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="144.5" y="522.8" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">REQ</text>
+<circle cx="234.1" cy="519.6" r="19.0" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="234.1" y="522.8" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">BUSY</text>
+<circle cx="323.8" cy="519.6" r="19.0" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="323.8" y="522.8" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">ACK0</text>
+<circle cx="413.5" cy="519.6" r="19.0" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="413.5" y="522.8" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">ACK1</text>
+<path d="M17.8,519.6 L32.8,519.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="35.8,519.6 29.8,517.0 29.8,522.2" fill="#000000"/>
+<text x="14.8" y="522.6" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="end">reset</text>
+<path d="M72.9,513.8 Q99.7,505.2 119.7,511.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="126.4,513.8 118.9,514.3 120.6,509.0" fill="#000000"/>
+<text x="99.7" y="493.0" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 99.7 493.0)">third beat of</text>
+<text x="99.7" y="502.5" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 99.7 502.5)">the request</text>
+<path d="M162.6,513.8 Q189.3,505.2 209.4,511.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="216.1,513.8 208.5,514.3 210.2,509.0" fill="#000000"/>
+<text x="189.3" y="493.0" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 189.3 493.0)">request</text>
+<text x="189.3" y="502.5" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 189.3 502.5)">accepted</text>
+<path d="M252.2,513.8 Q279.0,505.2 299.0,511.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="305.7,513.8 298.2,514.3 299.9,509.0" fill="#000000"/>
+<text x="279.0" y="493.0" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 279.0 493.0)">result</text>
+<text x="279.0" y="502.5" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 279.0 502.5)">returned</text>
+<path d="M341.9,513.8 Q368.6,505.2 388.7,511.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="395.4,513.8 387.9,514.3 389.6,509.0" fill="#000000"/>
+<text x="368.6" y="493.0" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 368.6 493.0)">beat</text>
+<text x="368.6" y="502.5" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 368.6 502.5)">accepted</text>
+<path d="M397.0,529.0 Q234.1,621.6 77.4,532.4" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="71.3,529.0 78.8,530.0 76.0,534.9" fill="#000000"/>
+<text x="234.1" y="568.3" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 234.1 568.3)">last beat accepted</text>
+<text x="14.0" y="468.6" font-family="Carlito" font-size="8.571428571428571" font-weight="bold" font-style="normal" fill="#000" text-anchor="start">States of the Debug Translation block</text>
+<rect x="-14.8" y="2.0" width="483.8" height="586.2" fill="none" stroke="#002060" stroke-width="1"/>
+</svg>

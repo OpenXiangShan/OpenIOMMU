@@ -1,0 +1,82 @@
+[[sec-hpm-debug]]
+== Performance Monitor and Debug Translation
+
+The Performance Monitor (block F in <<fig-acd-blocks>>) and the Debug Translation block (block E) of the ACD work together with the ACD-link slice and the walk slice of the ATD. The performance monitor and the debug translation registers are reached by software through the register page of the ATD.
+
+[[sec-hpm]]
+=== Performance Monitor
+
+Both halves of OpenIOMMU have their own hardware performance monitor, and software sees them as one set of iohpm registers through the register page (see <<tab-registers>>). The two halves are shown in <<fig-hpm>>.
+
+Each half has 31 counters (1 to 31) of 64 bits, and the ATD also has the cycle counter iohpmcycles. The events that the counters can count are listed in <<tab-hpm-events>>.
+
+[[tab-hpm-events]]
+.Performance Monitor Events
+[cols="8,10,12,70",options="header"]
+|===
+|S.No. |Event ID |Half |Counted
+
+|1 |1 |ACD |Untranslated requests: one for each translation request of the Bus Handler, tagged with the device ID, PV and process ID.
+|2 |2 |ACD |Translated requests: as event 1, for requests that the device has already translated.
+|3 |4 |ACD |TLB misses: one for each walk result of a normal TLB Queue entry, tagged with GV, GSCID, PSCV and PSCID.
+|4 |5 |ATD |Device-directory walk: one for each memory read of a device-directory level.
+|5 |6 |ATD |Process-directory walk: one for each memory read of a process-directory level.
+|6 |7 |ATD |First-stage page-table access: one for each memory read of a page-table level and for each A or D write.
+|7 |8 |ATD |Second-stage page-table access: as event 7, for the second stage.
+|===
+
+[page-layout=landscape]
+<<<
+
+[[fig-hpm]]
+.Performance Monitor in the ACD and the ATD
+image::ch16/fig-16-01-hpm.svg[Performance Monitor in the ACD and the ATD,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+The following hold for the connections of <<fig-hpm>>:
+
+. Each half counts its own events: the ACD those of the Bus Handler and the TLB Queue, the ATD the walk events of the CDW and the PTW.
+. The ACD Registers keep the event selections, inhibit bits and counter values that software writes for the ACD, and the walk slice those of the ATD.
+. The overflow bits of both halves set pmip; the ACD bits travel to the ATD in INTERRUPT messages (see <<sec-acd-interrupts>>).
+. Software reads a counter through the ACD-link slice, which takes an ACD value by a CFG_ACCESS.
+. Writing 1 to ipsr.pmip clears the overflow bits (see <<sec-interrupt-flow>>).footnote:[The present design differs: while the reload value of a counter has bit 63 set, the counter takes the same value again and its overflow bit and pmip stay set (see <<sec-known-issues,known issue 46>>).]
+
+Each counter can be filtered by device ID or GSCID, and by process ID or PSCID, with the IDT, DV_GSCV, PV_PSCV and DMASK fields of iohpmevt. A counter overflows when it increments from all ones, at bit 63. In the ATD, the overflow bit is raised only if iohpmevt.OF is not already set.footnote:[The present design differs: the overflow bit of the ATD is raised whenever bit 63 of the counter is 1 and OF is 0, also when the value was loaded by software, and a counter of a walk event clears it again when it wraps (see <<sec-known-issues,known issue 46>>).] In the ACD, each counter watches two event inputs, one from the Bus Handler and one from the TLB Queue, of which only one can carry the event ID of the counter, so it counts at most one event per cycle. How an ACD overflow reaches the ATD is described in <<sec-acd-interrupts>>.
+
+iohpmcycles counts every clock while iocountinh.CY is 0. A write to iohpmcycles or to iohpmctr1 to 31 sets the counter at once, whether counting is inhibited or not, so the next read returns the written value plus the cycles or events counted since.footnote:[The present design differs: a write sets a reload value. The counter takes this value only when counting is enabled again in iocountinh, or when 1 is written to ipsr.pmip while bit 63 of the counter is set (see <<sec-known-issues,known issue 23>>).]
+
+[[sec-debug-translation]]
+=== Debug Translation
+
+Software can ask for a debug translation through the registers tr_req_iova (0x258 and 0x25C), tr_req_ctl (0x260 and 0x264) and tr_response (0x268 and 0x26C), which are held in the ATD. The steps of a debug translation are shown in <<fig-debug-translation>>, in which the red numbers are the numbers of the steps below; the states of the Debug Translation block are drawn in the inset of the figure.
+
+[[fig-debug-translation]]
+.Debug Translation
+image::ch16/fig-16-02-debug-translation.svg[Debug Translation,pdfwidth=100%]
+
+A debug translation is carried out as follows:
+
+. Software writes tr_req_iova and the low word of tr_req_ctl, and then the upper word of tr_req_ctl, which starts the translation and sets the busy bit (bit 0).
+. The ATD sends a DBG request to the ACD (see <<sec-link-dbg>>).
+. The Debug Translation block of the ACD takes the device ID [63:40], PV [32], process ID [31:12], NW [3], execute [2] and privilege [1] from tr_req_ctl.
+. The block sends the request to the debug entry of the TLB Queue (see <<sec-tlb-queue>>), and handles one request at a time, in the states IDLE, REQ, BUSY, ACK0 and ACK1.
+. The block returns the result in a DBG response: a word in the tr_response format, with the fault flag, PBMT, S (superpage) and the PPN, written in NAPOT form for a superpage.
+. The ATD stores the word as tr_response and clears the busy bit, which also clears tr_req_ctl.
+
+The time from the write that starts a debug translation to the clearing of the busy bit depends on what the walk has to read, as listed in <<tab-debug-timing>> for a table-walk read latency of 20 cycles.
+
+[[tab-debug-timing]]
+.Debug Translation Time
+[cols="8,52,14,26",options="header"]
+|===
+|S.No. |Case |Cycles |Comment
+
+|1 |First translation of a device, with no context or page-table entry cached |194 |
+|2 |A second translation in the same page |94 |
+|3 |An address that is not mapped |114 |The fault flag is set in tr_response.
+|4 |An address in a 2MB page |114 |S = 1, and the PPN is in NAPOT form.
+|===
+
+The Debug Translation block decodes the page-size code 3'b101 as 4MB and 3'b110 as 4GB.footnote:[The Translate Unit uses 3'b101 for MRIF, so a debug translation of an MRIF MSI address is reported as a 4MB page; 2MB and 4MB share 3'b001 (see <<tab-size-codes>> and <<sec-known-issues,known issue 16>>).]

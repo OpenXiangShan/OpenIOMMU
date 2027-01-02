@@ -1,0 +1,66 @@
+= OpenIOMMU: Micro-Architecture Specification
+:doctype: book
+:revnumber: 1.0
+:revdate: December 18, 2026
+:running-title: OpenIOMMU Micro-Architecture Specification v1.0
+:footer-left: OpenIOMMU
+:footer-center: Final
+:title-page:
+:toc:
+:toc-title: Contents
+:toclevels: 4
+:sectnums:
+:chapter-signifier!:
+:sectnumlevels: 5
+:xrefstyle: short
+:figure-caption: Figure
+:table-caption: Table
+:imagesdir: figures
+:pdf-theme: uarch-theme.yml
+:pdf-themesdir: {docdir}/theme
+:pdf-fontsdir: {docdir}/fonts;GEM_FONTS_DIR
+:chapters: chapters
+
+ifdef::backend-pdf[]
+:sectnums!:
+include::{chapters}/front-figures.adoc[]
+
+include::{chapters}/front-tables.adoc[]
+:sectnums:
+endif::[]
+
+include::{chapters}/ch01-preface.adoc[]
+
+include::{chapters}/ch02-open-questions.adoc[]
+
+include::{chapters}/ch03-terminology.adoc[]
+
+include::{chapters}/ch04-overview.adoc[]
+
+include::{chapters}/ch04a-cache-architecture.adoc[]
+
+include::{chapters}/ch05-bus-handler.adoc[]
+
+include::{chapters}/ch06-translate-unit.adoc[]
+
+include::{chapters}/ch07-link.adoc[]
+
+include::{chapters}/ch16-hpm-debug.adoc[]
+
+include::{chapters}/ch08-context-walker.adoc[]
+
+include::{chapters}/ch09-page-table-walker.adoc[]
+
+include::{chapters}/ch10-atd-caches.adoc[]
+
+include::{chapters}/ch12-software-interface.adoc[]
+
+include::{chapters}/ch11-invalidation.adoc[]
+
+include::{chapters}/ch13-interrupts.adoc[]
+
+include::{chapters}/ch14-ats-link.adoc[]
+
+include::{chapters}/ch15-memory-port.adoc[]
+
+include::{chapters}/ch17-integration.adoc[]

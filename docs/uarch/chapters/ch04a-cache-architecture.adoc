@@ -1,0 +1,426 @@
+[[sec-cache-architecture]]
+== Cache Architecture
+
+OpenIOMMU has five translation caches, and all five are built on one common architecture. The following five caches are present in the design:
+
+. *ACD TLB*: Holds translations of device addresses for the Translate Unit of the ACD (see <<sec-micro-tlb>> and <<sec-main-tlb>>).
+. *DDTC*: Holds device contexts for the CDW (see <<sec-ddtc>>).
+. *PDTC*: Holds process contexts for the CDW (see <<sec-pdtc>>).
+. *S1PTC*: Holds first-stage PTEs for the PTW (see <<sec-ptc>>).
+. *S2PTC*: Holds second-stage PTEs for the PTW (see <<sec-ptc>>).
+
+The bank-pipeline figures show one bank of the 4KB group of the ACD TLB in the LITE configuration (16 sets, 8 ways, 4 cabins of each kind).
+
+[[sec-cache-features]]
+=== Features
+
+The common cache architecture has the following features:
+
+. *Two tiers*: A fully associative Micro TLB in flip-flops in front of a set-associative Main TLB in single-port SRAMs (see <<sec-cache-organisation>>).
+. *Groups*: One Main TLB group per page size (ACD TLB) or table level (ATD caches), each made of banks, sets and ways (see <<sec-main-tlb-common>>).
+. *Hashed index*: A 16-bit XOR hash of the masked lookup key selects the set and the bank (see <<sec-cache-index>>).
+. *Cabins*: Separate lookup, update and invalidation cabins (see <<sec-main-tlb-cabins>>).
+. *Pipeline*: A 4-stage pipeline per bank (see <<sec-main-tlb-pipeline>>).
+. *Replacement*: Tree-PLRU in both tiers (see <<sec-cache-replacement>>).
+. *Protection*: SECDED ECC on the Main TLB RAMs (see <<sec-cache-ecc>>).
+. *Initialisation*: All RAMs cleared after reset (see <<sec-cache-reset>>).
+
+The sizes of all caches in both configurations are listed in <<tab-config>>.
+
+[[sec-cache-organisation]]
+=== Organisation
+
+The organisation is shown in <<fig-atd-cache>> for an ATD cache; the ACD TLB has the same parts, with page-size groups in place of level groups (see <<fig-main-tlb>>). A lookup goes first to the Micro TLB and, on a miss, to the Main TLB; each of the two is called a tier.
+
+[page-layout=landscape]
+<<<
+
+[[fig-atd-cache]]
+.Cache Organisation
+image::ch10/fig-10-01-atd-cache.svg[Cache Organisation,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+In the ACD TLB, every Main TLB hit fills the Micro TLB. The output multiplexer returns the Main TLB result in every cycle in which the Main TLB answers, and the Micro TLB result otherwise; the Micro TLB holds its result meanwhile. In the S1PTC and the S2PTC, the Multi-Update block splits each 64-byte PTE line from the walker into one update per PTE (see <<sec-ptc>>), and the result is the PTE placed in a 64-byte line, as the walker reads it from memory.
+
+[[sec-cache-micro]]
+==== Micro TLB
+
+The Micro TLB holds its entries in flip-flops and compares all of them with the lookup key in parallel. The match masks the address bits that the page size or the table level of the entry covers. Each entry registers its compare result, so that a hit is answered 1 cycle after the lookup, from a register. A miss is passed on to the Main TLB in that same cycle, from a register that holds the lookup.
+
+The Micro TLB serves one request per cycle. A lookup is refused in a cycle in which a fill or an invalidation is presented, so the priority is fill, then invalidation, then lookup.
+
+The Micro TLB is filled only from Main TLB hits, never directly by a walker, and in the ATD caches only from hits on level-0 entries. A fill that matches an existing entry is dropped. Otherwise the fill goes into a free entry or, when the Micro TLB is full, into the PLRU victim. The victim is then written back into the Main TLB as a refill, and the fill waits until the Main TLB has accepted it. Refills have priority over walker updates at the update cabins of the Main TLB.
+
+The Micro TLB has no ECC. Its multi-hit check is described in <<sec-micro-tlb>>.
+
+[[sec-main-tlb-common]]
+==== Main TLB
+
+The Main TLB is made of groups, and each group of banks. Each bank of each group has the following four kinds of RAM, all single-port SRAMs:
+
+. *Tag RAM*: One for each way, with one word for each set. It holds the valid bit and the key of the entry.
+. *Invalidation-tag RAM*: One for each way, in the ACD TLB only. It holds fields that only invalidations compare and that the result carries (see <<tab-main-tlb-entry>>). The ATD caches have none (see <<sec-atd-cache-organisation>>).
+. *Data RAM*: One for each way. It holds the result of the entry.
+. *PLRU RAM*: One for each bank, with one tree-PLRU state for each set (see <<sec-cache-replacement>>).
+
+The sizes of the RAMs of each cache are stated in the section of the cache.
+
+A lookup is sent to all groups in parallel. An update is sent only to the group of its page size or level. Inside a group, a lookup or an update goes only to the bank selected by its bank index. An invalidation that visits every set goes to all banks of the group at once, and moves on only when every bank has taken it. The answers of the banks of a group are merged into one answer for each cabin.
+
+[[sec-main-tlb-cabins]]
+==== Cabins
+
+A cabin holds one request until all the groups involved have answered. There are three kinds of cabin, lookup, update and invalidation, and the number of cabins of each kind is listed in <<tab-config>>. A request is accepted while any cabin of its kind is free, and a kind of request is refused while all its cabins are busy. Each cabin is run by a state machine.
+
+The lookup cabin has the following four states, and its datapath is shown in <<fig-lookup-cabin>>:
+
+. *IDLE*: The cabin is free. When it takes a lookup, it computes the bank and set of every group (see <<sec-cache-index>>), loads one request for each group and moves to ALL.
+. *ALL*: The requests go to the groups, and the cabin keeps the answer of each group as it arrives. The cabin moves to ACK as soon as a group hits and every smaller page size or lower level has missed, or when all groups have answered.
+. *ACK*: The result is presented to the requester until it is accepted. The cabin then moves to IDLE if all groups have answered, and to WAIT_ALL_ACK otherwise.
+. *WAIT_ALL_ACK*: The cabin waits for the answers of the remaining groups, and then moves to IDLE.
+
+[[fig-lookup-cabin]]
+.Lookup Cabin: Index Generation and Result Collection
+image::ch10/fig-10-03-lookup-cabin.svg[Lookup Cabin,pdfwidth=100%]
+
+The cabin computes the index of each group in the cycle in which it takes the lookup, and holds each group request in a register until the group takes it. It keeps each group's answer until it is idle again, and loads the result register in the cycle after the deciding answer has been recorded. The request stays in the cabin for the whole lookup, since the result carries its index and its key.
+
+The update cabin has IDLE, ACK and one state for each group. It sends the entry only to the group of its page size or level, waits in the state of that group (S4K, S2M, S1G or S0T in the ACD TLB; S_L0 to S_L4 in the S1PTC and the S2PTC) until that group acknowledges it, and then presents its acknowledgement in ACK.
+
+The invalidation cabin has the following five states besides IDLE:
+
+. *TAG*: An invalidation that names one address is sent to the hashed set of each group.
+. *ALL*: Every other invalidation visits every set of every bank: a counter for each group steps through the sets, and all banks of a group take the same set at the same time.
+. *WAIT*: Once all its requests have been accepted, the cabin waits until every group has returned an acknowledgement, and then 2 cycles more.
+. *FTLB*: The cabin invalidates the Micro TLB.
+. *ACK*: The acknowledgement is presented to the requester until it is accepted.
+
+In the ATD caches, the invalidation cabin also has a state NOP, for the commands that the cache acknowledges without a change. Which entries each invalidation removes is described in <<sec-invalidation>>.
+
+[[sec-cache-index]]
+==== Index Generation
+
+The lookup key is first masked: the address bits inside the page size or level of the group are set to 0. In the 4KB group of the ACD TLB and in level 0 of the S1PTC and the S2PTC, address bits [15:12] are also set to 0, so that all 4KB parts of a 64KB Svnapot page fall into the same set. Since every group has a power-of-two number of sets and banks, the set and the bank are then taken from a 16-bit hash of the masked key, in which each bit is the XOR of a fixed subset of key bits. The set is the lowest log2(sets per bank) bits of the hash, and the bank is the next log2(banks in the group) bits.
+
+For the 4KB group of the ACD TLB in the LITE configuration (16 sets, 4 banks), the set is hash[3:0] and the bank is hash[5:4]. The update cabins and the invalidation cabins compute the index of an address in the same way. The keys of the five caches are listed in <<tab-cache-keys>>.
+
+[[tab-cache-keys]]
+.Lookup Keys
+[cols="8,16,40,36",options="header"]
+|===
+|S.No. |Cache |Hashed key |Comment
+
+|1 |ACD TLB |IOVA |The device ID and the process ID are compared but not hashed, since invalidation commands do not always carry them.
+|2 |DDTC |Device ID |Bits [5:0] are masked at level 1, and bits [14:0] at level 2.
+|3 |PDTC |Process ID and device ID |Process-ID bits [7:0] are masked at level 1, and bits [16:0] at level 2.
+|4 |S1PTC |IOVA, PSCID, and GSCID when the second stage is active |
+|5 |S2PTC |GPA and GSCID |
+|===
+
+[[sec-main-tlb-pipeline]]
+=== Bank Pipeline
+
+Each bank is a 4-stage pipeline of Read (rd0), Match (match1), Write (wr2) and Response (ack3), shown in <<fig-bank-pipeline>>. Each stage ends in a register, and every request moves from one stage to the next in one cycle. Requests stall only behind a RAM access in the Write stage (see <<sec-cache-stalls>>).
+
+[page-layout=landscape]
+<<<
+
+[[fig-bank-pipeline]]
+.Bank Pipeline
+image::ch10/fig-10-02-bank-pipeline.svg[Bank Pipeline,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+The work that each stage does for each kind of request, and the RAMs that it uses, are listed in <<tab-bank-pipeline>>.
+
+[[tab-bank-pipeline]]
+.Work Done in Each Main TLB Bank Stage
+[cols="8,14,26,26,26",options="header"]
+|===
+|S.No. |Stage |Lookup |Invalidation |Update
+
+|1 |Read |Arbitrates; reads the tag, invalidation-tag (ACD TLB only) and data RAMs of all ways. |Arbitrates; reads the tag and invalidation-tag (ACD TLB only) RAMs of all ways. |Arbitrates; reads the tag RAMs of all ways and the PLRU RAM.
+|2 |Match 3+|Compares all ways in parallel and checks the ECC of the words read. A way with an ECC error is treated as a miss.
+|3 |Write |On a hit, reads the data RAM of the hit way. |On a hit, clears the hit ways. |On a miss, writes the new entry and the new PLRU state. On a hit, writes nothing, so that no duplicate entry is created.
+|4 |Response 3+|Builds the result or the acknowledgement for the cabin.
+|===
+
+[[sec-cache-arbiter]]
+==== Bank Arbiter
+
+Each bank selects one request per cycle in two steps. It first chooses among the cabins of each kind that have a request for it, by round robin, and then chooses between the three kinds with the fixed priority update, then invalidation, then lookup. The arbiter is combinational: the Read stage starts the RAM access of the winner in the same cycle. When the Write stage keeps the next request out, the arbiter grants nothing, and the cabins hold their requests.
+
+[[sec-cache-read]]
+==== Read Stage
+
+The Read stage receives the winner of the arbiter and, in the same cycle, drives the address and the chip select of each RAM that the kind of request needs (see <<tab-bank-pipeline>>). The address is the set index of the request, and all ways are read at once. The request is registered at the end of the cycle, and the words read appear at the RAM outputs in the next cycle, in the Match stage, together with the error flags of the SECDED decoders at the RAM ports.
+
+The RAMs are single-port. The address of each RAM comes from the Write stage when the Write stage accesses that RAM, and from the Read stage otherwise.
+
+[[sec-cache-match]]
+==== Match Stage
+
+The Match stage compares the key of the request with the tags of all ways in parallel. Its compare paths are shown in <<fig-cache-compare>> for one way; the same logic is present for each way.
+
+[[fig-cache-compare]]
+.Compare Paths of One Way
+image::ch10/fig-10-04-compare.svg[Compare Paths,pdfwidth=100%]
+
+The Match stage does the following for each way, in parallel:
+
+. *Tag compare*: For a lookup or an update, the tag of the way hits when it is valid and its key equals the key of the request in the fields that the entry covers. The address bits inside the page size or level of the entry are not compared, and nor are bits [15:12] of a 64KB Svnapot entry.
+. *Invalidation compare*: For an invalidation, the tag and the invalidation tag of the way are compared with the fields that the command names (see <<sec-invalidation>>).
+. *Error flags*: The error flags of the RAMs that the kind of request has read are merged: the tag, invalidation-tag and data RAMs for a lookup, the tag and invalidation-tag RAMs for an invalidation, and the tag RAM for an update.
+. *Masking*: A hit on a way with an error flag is cancelled.
+. *Register*: The hit of the kind of request, the error flags, the tags read and the PLRU state read are registered, together with the request.
+
+If the Match stage is stalled while the words of its request are at the RAM outputs, a read-data hold register keeps them, and the Match stage uses the held words when it moves on. In this way, a RAM read is never repeated.
+
+[[sec-cache-write]]
+==== Write Stage
+
+The Write stage decides whether a RAM is written or read, chooses the way that an update writes, updates the PLRU state and drives the RAMs. Its logic is shown in <<fig-cache-write>>.
+
+[page-layout=landscape]
+<<<
+
+[[fig-cache-write]]
+.Write Stage
+image::ch10/fig-10-05-write-stage.svg[Write Stage,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+The Write stage works as follows:
+
+. *Access decision*: A RAM is written for an invalidation that hits a valid way, for an update that hits no way, and for any request that has a way with an error flag. The data RAM is read for a lookup that hits. In the ATD caches, a lookup that hits an entry whose prefetched flag is set also writes the tag of that way, to clear the flag.
+. *Fill way*: An update writes the highest-numbered way whose tag is invalid, except the way written by the update just before it; if there is no such way, it writes the PLRU victim of the set.
+. *PLRU state*: An update that writes takes the PLRU state of its set, marks the written way as the most recently used and writes the new state into the PLRU RAM. If the update just before it wrote the same set, then it takes the state that that update has written, instead of the value read from the RAM, which was read before that write.
+. *Last update*: An update that writes keeps its set, its way and the new PLRU state, for the update that follows it. A request of another kind clears this record.
+. *RAM access*: The stage drives the selected ways: the new tag, invalidation tag and data for an update, zero for the hit ways of an invalidation and for every way with an error flag, and a read of the data RAM of the hit way for a lookup.
+. *Hold*: In the first cycle of a RAM access, the stage registers its request for the Response stage and keeps the next request out. In the second cycle it lets the next request in. A request that needs no RAM access moves on in 1 cycle and does not hold the next one.
+. *Hit way*: The tag of the hit way is selected and registered for the Response stage.
+
+[[sec-cache-response]]
+==== Response Stage
+
+The Response stage builds the answer for the cabin that sent the request. For a lookup, it takes the data of the hit way, which the data RAM returns in this cycle, and the tag of the hit way from the Write stage, and registers the hit flag and the result. For an update or an invalidation, it registers an acknowledgement. The answer is returned only to the cabin whose index the request carries, in the cycle after the Response stage.
+
+[[sec-cache-stalls]]
+==== Stalls and RAM Sharing
+
+The pipeline has one ready signal, from the Write stage back through the Match and Read registers to the arbiter. When the Write stage reads or writes a RAM, the ready signal is low for 1 cycle, and the requests in the Match and Read stages wait. Since the arbiter then grants nothing, the Read stage and the Write stage never use a RAM in the same cycle.
+
+As a result, a bank serves one lookup hit, one update that writes, or one invalidation that clears a way every 2 cycles, and one request of any other kind every cycle.
+
+[[sec-cache-operations]]
+=== Operations
+
+The caches support the following five operations:
+
+. *Lookup*: Finds the entry for a key, first in the Micro TLB and then in the Main TLB.
+. *Fill*: Copies a Main TLB hit into the Micro TLB (in the ATD caches, a hit on a level-0 entry only).
+. *Update*: Writes a new entry from a walker into the Main TLB.
+. *Refill*: Writes an entry evicted from the Micro TLB back into the Main TLB.
+. *Invalidation*: Removes the entries that match an invalidation command from both tiers.
+
+[[sec-cache-op-lookup]]
+==== Lookup and Fill
+
+The path of a lookup that misses in the Micro TLB and hits in the Main TLB is shown in <<fig-path-lookup>>, and the numbers on the path are the steps below.
+
+[[fig-path-lookup]]
+.Path of a Lookup
+image::ch10/fig-10-06-path-lookup.svg[Path of a Lookup,pdfwidth=100%]
+
+A lookup goes through the caches as follows:
+
+. *Micro TLB*: The requester sends the lookup to the Micro TLB, which compares all its entries. On a hit, the Micro TLB returns the result 1 cycle later, and the lookup ends here.
+. *Lookup cabin*: On a miss, the lookup takes a free lookup cabin.
+. *Read*: The cabin sends one request to each group, and in each group the selected bank reads the tag, invalidation-tag and data RAMs of all ways of the set.
+. *Match*: The bank compares the tags of all ways with the key.
+. *Write*: On a hit, the bank reads the data RAM of the hit way.
+. *Response*: The bank builds the hit or the miss and returns it to the cabin.
+. *Result*: Once it has the first hit in page-size or level order, or the answers of all groups, the cabin returns the result to the requester through the output multiplexer.
+. *Fill*: A hit is also copied into the Micro TLB (in the ATD caches, only when the entry is a level-0 entry). If the Micro TLB is full, its victim goes back to the Main TLB as a refill (see <<sec-cache-op-update>>).
+
+When all groups miss, the requester fetches the entry from memory and writes it into the Main TLB as an update.
+
+[[sec-cache-op-update]]
+==== Update and Refill
+
+The path of an update is shown in <<fig-path-update>>. A refill takes the same path, starting from the Micro TLB instead of a walker.
+
+[[fig-path-update]]
+.Path of an Update
+image::ch10/fig-10-07-path-update.svg[Path of an Update,pdfwidth=100%]
+
+An update goes through the Main TLB as follows:
+
+. *Update cabin*: The walker sends the entry to a free update cabin, which computes the bank and set of the group of the entry's page size or level.
+. *Read*: The cabin sends the request to that group only, and the selected bank reads the tag RAMs of all ways of the set and the PLRU RAM.
+. *Match*: The bank compares the tags of all ways with the key of the entry.
+. *Write*: If no way hits, the bank writes the entry into the fill way and writes the new PLRU state (see <<sec-cache-write>>). If a way hits, nothing is written.
+. *Response*: The bank acknowledges the update to the cabin.
+. *Acknowledgement*: The cabin acknowledges the update to the walker. Refills are not acknowledged outside the cache.
+
+In the S1PTC and the S2PTC, the update cabins take the updates of the Multi-Update block one after another (see <<sec-ptc>>). All 8 PTEs of a line fall into one set of level 0, so each update takes the PLRU state that the one before it has written (see <<sec-cache-write>>).
+
+[[sec-cache-op-invalidation]]
+==== Invalidation
+
+The path of an invalidation is shown in <<fig-path-invalidation>>.
+
+[[fig-path-invalidation]]
+.Path of an Invalidation
+image::ch10/fig-10-08-path-invalidation.svg[Path of an Invalidation,pdfwidth=100%]
+
+An invalidation goes through the caches as follows:
+
+. *Invalidation cabin*: The command takes a free invalidation cabin.
+. *Read*: An invalidation that names one address is sent to the hashed set of each group (state TAG). Every other invalidation is sent to every set of every bank, one set of each group per step, to all banks of the group at once (state ALL). Each bank reads the tag and invalidation-tag RAMs of all ways of the set.
+. *Match*: The bank compares them with the fields of the command.
+. *Write*: The bank clears every way that hits and holds a valid entry.
+. *Response*: The bank acknowledges each step to the cabin.
+. *Micro TLB*: When all steps have been accepted and every group has acknowledged, the cabin waits 2 cycles and then invalidates the matching entries of the Micro TLB (states WAIT and FTLB).
+. *Acknowledgement*: The cabin acknowledges the command to the requester (state ACK).
+
+[[sec-cache-examples]]
+==== Cycle-by-Cycle Examples
+
+The following four examples show the cycles of the operations above. In each table, cycle 0 is the first cycle shown.
+
+The cycles of a lookup that misses in the Micro TLB and hits in the Main TLB of the ACD TLB are listed in <<tab-cyc-hit>>. Cycle 0 is the cycle in which the Micro TLB takes the lookup.
+
+[[tab-cyc-hit]]
+.Main TLB Hit
+[cols="8,14,78",options="header"]
+|===
+|S.No. |Cycle |Work done
+
+|1 |0 |The Micro TLB takes the lookup and compares all its entries.
+|2 |1 |The Micro TLB misses, and a free lookup cabin takes the lookup, computes the index of each group and loads the group requests.
+|3 |2 |In the selected bank of each group, the arbiter grants the lookup, and the Read stage reads the tag, invalidation-tag and data RAMs of all ways.
+|4 |3 |The Match stage compares the ways, and one way of the 4KB group hits.
+|5 |4 |The Write stage reads the data RAM of the hit way and keeps the next request out.
+|6 |5 |The Response stage takes the data of the hit way and registers the result.
+|7 |6 |The bank returns the hit to the cabin, which records it.
+|8 |7 |The cabin decides on the first hit and loads its result register.
+|9 |8 |The result is returned to the requester and copied into the Micro TLB.
+|===
+
+The cycles of two lookups that hit in the same bank, one cycle apart, are listed in <<tab-cyc-b2b>>. They show the stall of the Write stage and the read-data hold.
+
+[[tab-cyc-b2b]]
+.Two Lookups to One Bank
+[cols="8,14,39,39",options="header"]
+|===
+|S.No. |Cycle |First lookup (A) |Second lookup (B)
+
+|1 |0 |Read: all ways are read. |
+|2 |1 |Match. |Read: all ways are read.
+|3 |2 |Write: the data RAM of the hit way is read, and B is kept out. |Waits in Match; its words are kept in the read-data hold register.
+|4 |3 |Response. |Match, with the held words.
+|5 |4 |Returned to the cabin. |Write: the data RAM of the hit way is read, and the next request is kept out.
+|6 |5 | |Response.
+|7 |6 | |Returned to the cabin.
+|===
+
+The cycles of updates followed by a lookup to the same set are listed in <<tab-cyc-upd-lkp>>, for a level-0 bank of the S1PTC while the Multi-Update block writes the PTEs of a line. Cycle 0 is the cycle in which the first update is in the Read stage.
+
+[[tab-cyc-upd-lkp]]
+.Updates Followed by a Lookup to the Same Set
+[cols="8,14,78",options="header"]
+|===
+|S.No. |Cycle |Work done
+
+|1 |0 |Update 1 is in Read: the tag RAMs and the PLRU RAM are read.
+|2 |1 |Update 1 is in Match, and update 2 is in Read.
+|3 |2 |Update 1 is in Write: no way hits, and it writes way 7, an invalid way, and the new PLRU state. Update 2 waits in Match, with its words held.
+|4 |3 |Update 1 is in Response, and update 2 moves on from Match with the held words.
+|5 |4 |Update 2 is in Write. Way 7 was written by update 1, so it is not taken as invalid, and update 2 writes the PLRU victim, way 3, and the new PLRU state, computed from the state that update 1 has written. A lookup waits at the arbiter.
+|6 |5 |The lookup is in Read, after update 2 has written the RAMs.
+|7 |6 |The lookup is in Match.
+|8 |7 |The lookup is in Write: it hits way 3, the entry of update 2, and reads its data.
+|9 |8 |The lookup is in Response.
+|===
+
+A lookup always finds an update that entered the bank before it, since its Read stage follows the write of that update.
+
+The cycles of an invalidation that visits every set of the 4KB group of the ACD TLB (LITE, 16 sets) are listed in <<tab-cyc-sweep>>, for a bank in which every set holds one valid entry that the command removes. Cycle 0 is the cycle in which the invalidation cabin takes the command.
+
+[[tab-cyc-sweep]]
+.Invalidation of Every Set
+[cols="8,14,78",options="header"]
+|===
+|S.No. |Cycle |Work done
+
+|1 |0 |The cabin takes the command and moves to ALL.
+|2 |1 |Set 0 is in Read in all banks of every group.
+|3 |2 |Set 0 is in Match, and set 1 is in Read.
+|4 |3 |Set 0 is in Write: its valid way hits and is cleared, and set 1 waits in Match.
+|5 |4 to 29 |Each further set follows 2 cycles after the one before it, since each set clears one way.
+|6 |30 |Set 15, the last set, is in Read.
+|7 |32 |The cabin has sent all its steps and is in WAIT.
+|8 |33 |Set 15 is cleared in Write.
+|9 |34 |The cabin is in FTLB and invalidates the Micro TLB.
+|10 |35 |The cabin acknowledges the command (ACK).
+|===
+
+A set in which no way hits takes 1 cycle instead of 2.
+
+[[sec-cache-replacement]]
+=== Replacement Policy
+
+Both tiers use tree-PLRU; the tree of an 8-way set is shown in <<fig-plru-tree>>. A set of N ways has N - 1 node bits, numbered from the root down and from left to right. A node bit of 0 points the victim search to the lower-numbered half, and 1 to the upper half. Marking a way as used sets each node on its path to point to the other half. The Micro TLB uses the same tree over all its entries.
+
+[[fig-plru-tree]]
+.Tree-PLRU of an 8-Way Set
+image::ch10/fig-10-09-plru-tree.svg[Tree-PLRU,pdfwidth=80%]
+
+The two tiers update the tree on different events, as listed in <<tab-cache-replacement>>.
+
+[[tab-cache-replacement]]
+.Replacement Policy
+[cols="8,22,35,35",options="header"]
+|===
+|S.No. |Event |Micro TLB |Main TLB
+
+|1 |Lookup hit |The PLRU state is updated. |The PLRU state is not changed.
+|2 |New entry, invalid entry or way present |The new entry goes into an invalid entry. |The new entry goes into the highest-numbered invalid way, except the way written by the update just before. The PLRU state is updated.
+|3 |New entry, all entries or ways valid |The PLRU victim is replaced and written back into the Main TLB. |The PLRU victim is replaced. The PLRU state is updated.
+|4 |New entry that matches an existing one |The fill is dropped. |Nothing is written.
+|5 |Invalidation hit |The entry is cleared. |The way is cleared. The PLRU state is not changed.
+|6 |ECC error |Not applicable. |The way is cleared.
+|===
+
+[[sec-cache-ecc]]
+=== ECC
+
+The tag and data RAMs of every Main TLB, and the invalidation-tag RAM of the ACD TLB, are protected by SECDED ECC: a Hamming code plus one overall parity bit. The encoders sit at the write ports and the decoders at the read ports of the RAMs. The PLRU RAM is not protected.
+
+No error is corrected: a single-bit error and a double-bit error both cancel a hit in the Match stage, and the way is cleared in the Write stage, so the entry is fetched again on the next miss. The widths of the check fields and the reporting of errors differ per cache, and are stated in the section of each cache.
+
+[[sec-cache-reset]]
+=== Initialisation
+
+After reset, each cache clears all its RAMs one set per cycle, for as many cycles as the largest set count of its groups, and refuses all requests until this is done. During the clearing, a counter drives the address of every RAM and all RAMs are written with zero, so every entry is invalid and every PLRU state is 0.
+
+[[sec-cache-performance]]
+=== Performance
+
+The lookup latency of the two tiers is as follows:
+
+. *Micro TLB hit*: The result is returned 1 cycle after the lookup.
+. *Main TLB hit*: The result is returned 7 cycles later than a Micro TLB hit (see <<tab-cyc-hit>>).
+. *Main TLB miss*: A miss is returned only when all groups have answered.
+
+An update is acknowledged 6 cycles after the update cabin has taken it. In the S1PTC and the S2PTC, a walk writes up to 8 entries from one 64-byte PTE line, and a lookup that follows such a walk can wait 7 more cycles.
+
+The throughput of the two tiers is as follows:
+
+. *Micro TLB*: One lookup per cycle.
+. *Main TLB*: Each bank starts one request per cycle, but a hit holds its Write stage for 2 cycles, and the number of lookups in progress is bounded by the number of lookup cabins. With 4 lookup cabins, a stream of Main TLB hits is served at about one hit every 2.4 cycles; with 2 lookup cabins, at about one hit every 3.3 cycles.

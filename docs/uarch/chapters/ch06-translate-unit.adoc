@@ -1,0 +1,279 @@
+[[sec-translate-unit]]
+== Translate Unit
+
+The Translate Unit (block B in <<fig-acd-blocks>>) turns the translation requests of the Bus Handler into translation results. It is a TLB Queue in front of the ACD TLB, a two-tier TLB: a Micro TLB, and behind it a Main TLB. A request that misses in both tiers becomes a walk request to the ATD. The internal structure is shown in <<fig-translate-unit>>.
+
+The Translate Unit is made up of the following blocks:
+
+. *TLB Queue*: Tracks up to 8 translation requests and 1 debug request, from the TLB lookup to the response, and performs the permission and context checks (see <<sec-tlb-queue>>).
+. *Lookup result multiplexer*: Returns to the TLB Queue either a Micro TLB hit or the result of the Main TLB. The Main TLB result, input 1, is selected whenever it is valid, and the Micro TLB result waits meanwhile.
+. *Invalidation arbiter*: Passes one invalidation at a time to the Main TLB, with a fixed priority: input 0, the internal invalidations of the TLB Queue, first, then input 1, the invalidations from the ATD.
+. *HPM event register*: Registers the events of the TLB Queue for the Performance Monitor. Each walk result for a normal entry is counted as a TLB miss (see <<sec-hpm>>).
+. *Micro TLB*: A 32-entry, fully associative TLB that answers a hit in 1 cycle (see <<sec-micro-tlb>>).
+. *Main TLB*: A set-associative TLB of four page-size groups built from SRAMs, 536 entries in the LITE configuration (see <<sec-main-tlb>>).
+
+In the figure, the numbers at an arbiter's inputs give its priority, the lowest first. The lookup and walk requests are arbitrated in two levels: the eight entries first, and then the debug entry (input 0) against the winner (input 1). Connector A joins the debug entry's lookup request to its arbiter. The lookup and walk results also return to the debug entry; these wires are not drawn.
+
+[page-layout=landscape]
+<<<
+
+[[fig-translate-unit]]
+.Translate Unit Internal Structure
+image::ch06/fig-06-01-translate-unit.svg[Translate Unit Internal Structure,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+The numbered connections of <<fig-translate-unit>> are named in its Key. The debug translations are described in <<sec-debug-translation>>, the walk path through the Configuration and Control block in <<sec-config-control>>, the invalidations in <<sec-main-tlb-invalidation>>, and the internal invalidation before a walk that sets a D bit in <<sec-tlb-queue-states>>.
+
+The unnumbered connections carry the following six groups of signals:
+
+. The MRIF credit grant from the Bus Handler.
+. The 8-bit credit grant from the credit arbiter to the entries, which also decrements the credit counter.
+. The events of the HPM event register, for the Performance Monitor.
+. The lists of entries and walk requests in progress, for the Invalidation Entries.
+. The IOMMU mode and the GXL control, from the Configuration and Control block to the TLB Queue and both TLBs, and the multi-hit-check control to the Micro TLB.
+. The ECC error indications of the Main TLB, to the Configuration and Control block (see <<sec-acd-interrupts>>).
+
+[[sec-tlb-queue]]
+=== TLB Queue
+
+The TLB Queue has 8 entries plus 1 debug entry, all in flops. It accepts a translation request whenever one of the 8 normal entries is free, and puts it into the lowest free entry. A debug request goes only to the debug entry, and is accepted only when that entry is free.
+
+The contents of an entry are listed in <<tab-tlbq-entry>>.
+
+[[tab-tlbq-entry]]
+.TLB Queue Entry Contents
+[cols="6,32,10,52",options="header"]
+|===
+|S.No. |Field |Bits |Comment
+
+|1 |State |4 |One of the states in <<tab-tlbq-states>>.
+|2 |Request |105 |The translation request (see <<sec-transaction-queue>>).
+|3 |Dependency bits |8 |One bit per normal entry.
+|4 |Hit flag |1 |The result of the last lookup.
+|5 |Walk result |187 |The stored walk result.
+|6 |Guest-physical page of the hit |52 |Reported as iotval2 in a fault report.
+|7 |Fault flag, fault cause and DTF |14 |The fault found by the checks.
+|8 |D-bit invalidation flag |1 |Set while the internal invalidation of the entry is in progress.
+|===
+
+A request that has been accepted carries the privilege bit only when its process ID is valid (PV = 1), and the execute bit only when it is a read that is untranslated or that has a valid process ID.
+
+The entries compete for the following shared resources:
+
+. *Lookup port and walk-request port*: Each port serves the debug entry first, then the normal entries with a fixed priority, the lowest entry first.
+. *Update port*: Fixed priority, the lowest entry first.
+. *Fault-report port*: Fixed priority, the lowest entry first.
+. *Response port*: Fixed priority, the lowest entry first. The Bus Handler always accepts a response, so an entry never waits for this port longer than the arbitration.
+. *Internal invalidation port*: Fixed priority, the lowest entry first.
+. *MRIF credit*: Round-robin priority among the entries in the MRIF state.
+
+[[sec-tlb-queue-states]]
+==== Entry States
+
+Each entry goes through the ten states shown in <<fig-tlb-queue-entry>> and listed in <<tab-tlbq-states>>.
+
+[[fig-tlb-queue-entry]]
+.TLB Queue Entry States
+image::ch06/fig-06-02-tlb-queue-entry.svg[TLB Queue Entry States,pdfwidth=100%]
+
+[[tab-tlbq-states]]
+.TLB Queue Entry States
+[cols="6,16,40,38",options="header"]
+|===
+|S.No. |State |The entry |Leaves when
+
+|1 |IDLE |is free. |A request is accepted.
+|2 |LOOKUP |looks up the TLB. |The lookup result comes back.
+|3 |WAIT_DEPEND |waits for an older identical request. |The older entries it depends on are done.
+|4 |RELOOK |sends the lookup again. |In the next cycle, to LOOKUP. The lookup is only sent from RELOOK, so its result cannot come back in RELOOK.
+|5 |TRANSLATE |sends a walk request and waits for the walk result. |The walk result comes back.
+|6 |MRIF |waits for the MRIF credit. |The credit is granted.
+|7 |UPDATE |offers the walk result to the Main TLB. |The update is accepted.
+|8 |UPACK |waits for the update acknowledgement. |The acknowledgement comes back.
+|9 |OUTPUT |checks the result and offers the response. |The response is accepted.
+|10 |FAULT_RPT |offers the fault report. |The report is accepted, or at once if DTF is set.
+|===
+
+The path of a request through a TLB Queue entry is shown in <<fig-tlbq-flow>>. A box that is one state of the entry carries the state name of <<fig-tlb-queue-entry>>, and the red numbers are the numbers of the steps below.
+
+[[fig-tlbq-flow]]
+.TLB Queue Entry Request Flow
+image::ch06/fig-06-04-tlbq-flow.svg[TLB Queue Entry Request Flow,pdfwidth=100%]
+
+A request goes through the TLB Queue entry as follows; each step names the state in which it happens:
+
+. *Accept*: In IDLE, if the IOMMU mode in ddtp is Off or Bare, or if the device ID is wider than the 1-level or 2-level directory mode allows, then the entry skips the TLB and moves straight to OUTPUT. Otherwise it moves to LOOKUP.
+
+. *Lookup*: In LOOKUP, the entry looks up the Micro TLB, and on a miss the Main TLB.
+
+. *Hit*: In LOOKUP, on a hit, the entry moves to OUTPUT. The exception is a write that hits a page whose cached D bit is clear while hardware A/D update is enabled (SADE or GADE). The entry then invalidates that page in its own TLB through the internal invalidation port, and moves to TRANSLATE to walk again so that the ATD can set the D bit. The debug entry never does this.
+
+. *Dependency*: In LOOKUP, on a miss, if an older entry already holds an identical request (same translated flag, PV, process ID, device ID and page), then the entry moves to WAIT_DEPEND. It waits there until the older entry is done, and then moves to RELOOK, which sends the lookup again and moves to LOOKUP in the next cycle. In this way, a second walk for the same page is not started.
+
+. *Walk*: In LOOKUP, on a miss with no such older entry, the entry moves to TRANSLATE and sends a walk request to the ATD.
+
+. *Result*: In TRANSLATE, the entry waits for the walk result, and also for the end of its internal invalidation if it started one. Then:
+
+.. A translation failure, or a result marked as "do not cache", is used for this request only and is not written to the TLB: the entry moves to OUTPUT.
+.. An MRIF result for a read moves the entry to OUTPUT. An MRIF result for a write moves it to MRIF, where it waits for the single MRIF credit. The credit counter is reset to 1, so at most one MRIF write is released at a time. MRIF results are never cached.
+.. Any other result, which includes a result that is only a permission failure, is written into the Main TLB in UPDATE. The entry waits for the update acknowledgement in UPACK, and then moves to OUTPUT.
+
+. *Output*: In OUTPUT, the entry checks the result (see <<sec-translate-checks>>) and returns the response to the Bus Handler.
+
+. *Fault report*: In OUTPUT, once the response has been accepted, if the entry found a fault, then it moves to FAULT_RPT and sends a fault report to the ATD. The entry returns to IDLE when the report has been accepted, or straight away if the device context has DTF set.
+
+The TLB Queue reports the entries in TRANSLATE or UPDATE to the Invalidation Entries (see <<sec-acd-filter>>).
+
+The debug entry differs from a normal entry as follows:
+
+. It has no dependency on the other entries.
+. Its update and its fault report are accepted at once without being sent, so a debug result is never cached and a debug fault is never reported.
+. It never walks again to set a D bit.
+. Its MRIF credit is always granted.
+. It always requires read permission, and its response goes to the Debug Translation block.
+
+[[sec-translate-checks]]
+==== Checks and Faults
+
+The entry checks every TLB hit or walk result against the request before it builds the response. The fault causes that the TLB Queue can raise are listed in <<tab-tu-causes>>.
+
+[[tab-tu-causes]]
+.Fault Causes Raised by the Translate Unit
+[cols="7,10,28,55",options="header"]
+|===
+|S.No. |Cause |Name |Raised when
+
+|1 |256 |All inbound transactions disallowed |The IOMMU mode is Off.
+|2 |260 |Transaction type disallowed a|One of the following:
+
+. A translated (ATS) request arrives in Bare mode.
+. The device ID is too wide for the directory mode.
+. A translated request arrives while ATS is not enabled for the device.
+. A request with PV = 1 arrives for a device with no process directory.
+. A privileged request arrives while privileged mode is not enabled for the device.
+|3 |12, 13, 15 |Instruction, load and store page faults |A first-stage permission check fails.
+|4 |20, 21, 23 |Instruction, load and store guest-page faults |A second-stage permission check fails.
+|===
+
+The first-stage checks also apply the U-bit and SUM rules. If hardware D update is off, then a write to a page whose D bit is clear is a store or guest-page fault.
+
+A fault that the walker found is not reported again by the ACD, since the ATD has already reported it. A fault that the TLB Queue found is reported unless the device context has DTF set. The report carries the cause, the transaction type, the device ID, PV, the process ID, the privilege bit, the faulting IOVA as iotval and the guest-physical page as iotval2.
+
+[[sec-translation-response]]
+==== Translation Response
+
+The response returns status 00 when the translation succeeded, and status 11 for every fault, walk failure or denial. It carries the physical page number, a page-size code, the page-based memory type (PBMT), merged from the two stages as described in <<sec-link-walk>>, and an MRIF flag; for an MRIF result it also carries the 11-bit notice identity and the notice page. The page-size codes are listed in <<tab-size-codes>>.
+
+[[tab-size-codes]]
+.Page-Size Codes of the Translation Response
+[cols="8,14,38,40",options="header"]
+|===
+|S.No. |Code |Meaning |Comment
+
+|1 |3'b000 |4KB page |
+|2 |3'b100 |64KB page |Svnapot.
+|3 |3'b001 |2MB or 4MB page |
+|4 |3'b010 |1GB page |
+|5 |3'b011 |512GB page |
+|6 |3'b101 |MRIF |
+|7 |3'b111 |Physical address equals the IOVA |Bare mode, both stages Bare, or a translated request while T2GPA is off.
+|===
+
+For a superpage or a Svnapot page, the low bits of the physical page number come from the IOVA.
+
+[[sec-micro-tlb]]
+=== Micro TLB
+
+The Micro TLB of the ACD TLB has 32 entries and follows the common Micro TLB (see <<sec-cache-micro>>). An entry is tagged by the translated flag, PV, the process ID, the device ID and the page number, and has an invalidation tag of guest-physical page number, PSCID and GSCID. The tag match masks the page-number bits that a superpage or a Svnapot page covers, taking the first-stage and second-stage modes into account. An entry for which both stages are Bare matches any address of the same device and process.
+
+Unlike the ATD caches, the ACD TLB fills the Micro TLB from every Main TLB hit, whatever its page size.
+
+Multi-hit checking in the Micro TLB can be switched on by bit 2 of the ACD fault-control register (see <<sec-acd-registers>>). A lookup that then hits more than one entry is reported through bit 3 of the ACD interrupt-status register (see <<sec-acd-interrupts>>).footnote:[The present design differs: the multi-hit fault output of the TLB is tied to 0, so the lookup completes with one of the hitting entries and no status bit is set (see <<sec-known-issues,known issue 17>>).]
+
+[[sec-main-tlb]]
+=== Main TLB
+
+The Main TLB of the ACD TLB is shown in <<fig-main-tlb>>. It follows the common Main TLB (see <<sec-main-tlb-common>>).
+
+The bank groups are drawn once and stand for the four page-size groups. The Micro TLB victim write-backs and the walk-result updates share the update cabins through an input arbiter. The ECC error indications go to the Configuration and Control block, and only the Micro TLB checks for multiple hits (see <<sec-micro-tlb>>).
+
+[page-layout=landscape]
+<<<
+
+[[fig-main-tlb]]
+.Main TLB Structure
+image::ch06/fig-06-03-main-tlb.svg[Main TLB Structure,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+[[sec-main-tlb-organisation]]
+==== Organisation
+
+The Main TLB has four page-size groups: 4KB, 2MB, 1GB and 512GB, and the 4KB group also holds 64KB Svnapot pages. The numbers of banks, sets and ways of each group are listed in rows 6 to 9 of <<tab-config>>, and the number of cabins of each kind in row 10. The set and the bank are selected from the IOVA alone (see <<tab-cache-keys>>).
+
+In the 4KB group of the LITE configuration, the tag RAM is 16 × 121 bits, the invalidation-tag RAM is 16 × 95 bits and the data RAM is 16 × 87 bits, and the PLRU RAM of each bank is 16 × 7 bits. The contents of the three RAMs are listed in <<tab-main-tlb-entry>>.
+
+[[tab-main-tlb-entry]]
+.Main TLB Entry Contents
+[cols="8,18,74",options="header"]
+|===
+|S.No. |RAM |Contents
+
+|1 |Tag |Valid bit, N (Svnapot), SXL, first-stage and second-stage modes and page size, translated flag, PV, process ID, device ID and page number.
+|2 |Invalidation tag |Guest-physical page number, PSCID, GSCID and the G bit.
+|3 |Data |PBMT; the device-context flags EN_ATS, T2GPA, DTF, PDTV, DPE, ENS and SUM; the D bits; SADE and GADE; both sets of permissions; the process-directory mode; and the physical page number.
+|===
+
+The ECC of each RAM has 7 check bits and 1 parity bit. ECC errors are reported as two indications, each ORed over all ways and banks: the first for a single-bit error and the second for a double-bit error (see <<sec-acd-interrupts>>).
+
+After reset, the RAMs are cleared in 16 cycles (see <<sec-cache-reset>>).
+
+[[sec-main-tlb-invalidation]]
+==== Invalidation
+
+An invalidation cabin handles an address-specific VMA invalidation by sending one request to each group, to the hashed set only. Every other invalidation (a VMA invalidation without an address, a GVMA invalidation, and a DDT or PDT invalidation) visits every set of every bank in all four groups. In the LITE configuration, this takes 16 steps in the 4KB group and 2 steps in each of the other groups. Which entries each invalidation removes is described in <<sec-acd-invalidation>>.
+
+Once all its requests have been accepted and every group has acknowledged at least once, the cabin leaves the state WAIT 2 cycles later and then invalidates the Micro TLB (see <<sec-cache-op-invalidation>>). In this way, a Main TLB hit that is already on its way cannot fill a stale entry into the Micro TLB after the invalidation.
+
+[[sec-acd-tlb-performance]]
+=== Performance
+
+The latency of a translation, from the address handshake on the device port to the address handshake on the memory port, is listed in <<tab-acd-latency>>.
+
+[[tab-acd-latency]]
+.Translation Latency of the ACD
+[cols="8,40,22,30",options="header"]
+|===
+|S.No. |Case |Cycles |Comment
+
+|1 |Micro TLB hit, read |7 |
+|2 |Micro TLB hit, write |8 |
+|3 |Micro TLB miss, Main TLB hit |14 |The hit is also filled into the Micro TLB.
+|4 |Main TLB miss, walk served from the ATD caches |50 to 64 |See <<sec-ptc-performance>>.
+|5 |Main TLB miss, walk that reads memory |See <<tab-walk-latency>> |The walk latencies are listed there by case; the walk of a read that reads one PTE line is shown in <<wave-tlb-miss-walk>>.
+|===
+
+The response of a read reaches the device port 2 cycles after the memory port has returned it.
+
+The timing of a read that hits in the Micro TLB is shown in <<wave-utlb-hit-read>>. Cycle 0 is the address handshake on the device port, the memory port returns the data 20 cycles after its address handshake, and the addresses are in hexadecimal. The ready signals are left out, since they are high in every cycle shown.
+
+[[wave-utlb-hit-read]]
+.Read Hitting in the Micro TLB
+image::ch06/wave-utlb-hit-read.svg[Read Hitting in the Micro TLB,pdfwidth=100%]
+
+The cycles in <<wave-utlb-hit-read>> are as follows:
+
+. *Cycle 0*: The device port accepts the read address.
+. *Cycle 1*: The Request Arbiter admits the read into the Transaction Queue.
+. *Cycle 2*: The Transaction Queue entry sends the translation request to the Translate Unit.
+. *Cycles 3 and 4*: The Translate Unit looks up the ACD TLB, and the Micro TLB hits.
+. *Cycle 5*: The translation result returns to the Transaction Queue.
+. *Cycles 6 and 7*: The translated read goes to the MRIF Agent, and at cycle 7 the memory port sends it with the translated address, 7 cycles after cycle 0 (row 1 of <<tab-acd-latency>>).
+. *Cycles 27 and 29*: The memory port returns the data at cycle 27, and the device port returns it at cycle 29.
+
+The ACD TLB accepts one Micro TLB hit per cycle; for the throughput of Main TLB hits, see <<sec-cache-performance>>.
+
+The Main TLB holds up to 512 4KB pages in the LITE configuration and 2048 in the default configuration. Since the 16 pages of an aligned 64KB region share one set, the LITE configuration, with 8 ways, holds at most 8 of them at a time; the default configuration, with 16 ways, holds all 16.

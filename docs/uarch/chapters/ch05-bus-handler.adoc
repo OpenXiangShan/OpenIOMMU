@@ -1,0 +1,238 @@
+[[sec-bus-handler]]
+== Bus Handler
+
+The Bus Handler (block A in <<fig-acd-blocks>>) is the part of the ACD that faces the devices and the memory. It accepts each device transaction, holds it while the Translate Unit translates its address, and then sends it to memory, or answers it itself when the translation has failed. Its internal structure is shown in <<fig-bus-handler>>.
+
+The Bus Handler is made up of the following blocks:
+
+. *Slave register slices*: Each of the five channels of the device port goes through a 2-entry register slice that can pass one transfer per cycle.
+. *Request Arbiter*: Admits one read or write request per cycle and gives it a bus token from the Token Pool (see <<sec-request-admission>>).
+. *Transaction Queue*: Holds up to 8 admitted requests while they are translated and until they are issued towards memory (see <<sec-transaction-queue>>).
+. *W Data Buffer*: Holds the write data of admitted writes, and holds the translated writes in its Issue FIFO until their data can follow them (see <<sec-w-data-buffer>>).
+. *MRIF Agent*: Passes the requests to the Master Interface, and turns an MSI write to a memory-resident interrupt file into an atomic update of the file and a notice MSI (see <<sec-mrif-agent>>).
+. *Master Interface*: Sends the translated requests to memory and returns the responses to the device in order, with the help of two order queues. It contains the Error Responder, which answers the requests that are not sent to memory (see <<sec-master-interface>>).
+. *Master register slices*: Each of the five channels of the memory port also goes through a 2-entry register slice inside the Master Interface.
+. *HPM event register*: Registers the translation requests that the Translate Unit accepts, as events for the Performance Monitor.
+
+[page-layout=landscape]
+<<<
+
+[[fig-bus-handler]]
+.Bus Handler Internal Structure
+image::ch05/fig-05-01-bus-handler.svg[Bus Handler Internal Structure,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+The numbered connections of <<fig-bus-handler>> are named in its Key. In addition, the following hold for them:
+
+. The Request Arbiter takes the AR and AW requests from the slave register slices (see <<sec-request-admission>>).
+. The translation arbiter of the Transaction Queue sends one translation request at a time, and the result returns to the entry that sent it (see <<sec-translate-unit>>).
+. The issue arbiter sends a translated write to the Issue FIFO of the W Data Buffer and a translated read to the MRIF Agent.
+. Each request is recorded in the AW or AR order queue of the Master Interface (see <<sec-master-interface>>).
+. The R responses go from the Master Interface to the device port, and the B responses go through the MRIF Agent to the device port.
+. The Error Responder drives input 1 of the R and B response multiplexers (see <<sec-error-responder>>).
+
+The unnumbered connections in the figure carry status between the blocks, as follows:
+
+. The W Data Buffer tells the Transaction Queue which writes have data and whether the Issue FIFO is empty.
+. The Transaction Queue tells the Request Arbiter when only a write can be admitted.
+. The Transaction Queue and the MRIF Agent exchange the parameters and the completion of an MRIF write.
+. The Token Pool gives its lists of tokens in use to the Configuration and Control block.
+. The R and B responses to the device port release their bus tokens in the Token Pool: an R response when its last beat is accepted, a B response when it is accepted.
+. The Transaction Queue passes the MRIF credit grant to the Translate Unit.
+. The HPM event register samples each accepted translation request and passes the event to the Performance Monitor.
+. Each order queue selects the input of its response multiplexer: the Error Responder when the entry of the response's AXI ID was not sent to memory, otherwise the memory port. The entry also gives the bus token of the response.
+
+[[sec-bh-buffers]]
+=== Buffers
+
+The following 9 buffers are present in the Bus Handler and are shown in <<fig-bus-handler>>. Their sizes are listed in <<tab-bh-buffers>> for the LITE configuration; where the default configuration differs, its value follows in parentheses.
+
+[[tab-bh-buffers]]
+.Bus Handler Buffers
+[cols="6,20,22,14,38",options="header"]
+|===
+|S.No. |Buffer |Depth × width |Storage |Comment
+
+|1 |Slave register slices |2 × one transfer, per channel |Flops |One slice per channel of the device port (AR, AW, W, R, B).
+|2 |Token Pool |256 + 256 bits (64 + 64) |Flops |One in-use bit and one read/write bit per bus token.
+|3 |Transaction Queue |8 entries |Flops |The entry contents are listed in <<tab-tq-entry>>.
+|4 |Enqueue token FIFO |256 × 8 bits (64 × 6) |Flops |In the W Data Buffer. Holds the bus tokens of the admitted writes whose W beats have not all arrived.
+|5 |W Data RAM |32 × 297 bits |Two-port SRAM |In the W Data Buffer. Each entry is one W beat: 256 bits of data, 32 bits of byte strobes, 1 last bit and 8 bits of user field. The per-entry control (next pointer, start bit, bus token and valid bit) is held in flops.
+|6 |Issue FIFO |16 × 137 bits (16 × 135) |Flops |In the W Data Buffer. Holds translated writes only: the AW request (127 bits), the bus token, the MRIF flag and the fault flag.
+|7 |AW order queue |256 entries (64) |Flops |In the Master Interface. Each entry holds a valid bit, the AXI ID, the MRIF, loop, unique-ID and fault flags and the bus token.
+|8 |AR order queue |256 entries (64) |Flops |In the Master Interface. Each entry holds the same fields as an AW order-queue entry, plus the burst length.
+|9 |Master register slices |2 × one transfer, per channel |Flops |One slice per channel of the memory port.
+|===
+
+[[sec-request-admission]]
+=== Request Admission
+
+The Request Arbiter has the following two inputs:
+
+. The AR channel, from its slave register slice.
+. The AW channel, from its slave register slice.
+
+The arbiter always gives priority to input 1, except when every shared and read-only entry of the Transaction Queue is full and a write-only entry is free; then input 2 has priority. A request is granted only when the Transaction Queue has a free entry that the request can use (see <<sec-transaction-queue>>) and at least one bus token is free. Once the arbiter has offered a request to the Transaction Queue, it keeps offering the same request until the Transaction Queue takes it.
+
+Every admitted request takes the highest-numbered free bus token out of 256.footnote:[When no token is free, the request offered to the Transaction Queue is not held back, and it is taken again with a token that is in use (see <<sec-known-issues,known issue 26>>).] The token is released when the response has been handed to the device: for a read, at its last R beat; for a write, at its B response. The Token Pool records for each token whether it is in use and whether it is a read or a write. It gives both lists to the Invalidation Entries of the Configuration and Control block for IOFENCE.C (see <<sec-acd-fence>>).
+
+When a write is admitted, its bus token is also pushed into the enqueue token FIFO of the W Data Buffer (see <<sec-w-data-buffer>>).
+
+[[sec-transaction-queue]]
+=== Transaction Queue
+
+The Transaction Queue has 8 entries, divided into three parts: entries 0 and 1 are for writes only, entries 2 to 5 are shared, and entries 6 and 7 are for reads only. A new request goes into the lowest free entry of the part that is reserved for its direction, and uses a shared entry only when that part is full.
+
+The contents of an entry are listed in <<tab-tq-entry>>.
+
+[[tab-tq-entry]]
+.Transaction Queue Entry Contents
+[cols="6,30,12,52",options="header"]
+|===
+|S.No. |Field |Bits |Comment
+
+|1 |State |3 |One of the states in <<tab-tq-states>>.
+|2 |Request |127 |The AR or AW request, updated with the translation result.
+|3 |Bus token |8 (6) |
+|4 |Direction, MRIF and fault flags |3 |
+|5 |Device ID |24 |
+|6 |Process ID and process-ID-valid bit |21 |
+|7 |Translated flag |1 |
+|8 |Dependency bits |8 |One bit per entry of the queue.
+|9 |Translation request |105 |Registered copy of the request sent to the Translate Unit.
+|===
+
+The states of an entry are shown in <<fig-tq-entry>> and listed in <<tab-tq-states>>. The entry has a further path, from IDLE straight to the later states for a request that crosses a 4KB boundary; it is not drawn, since the 4KB boundary check is disabled (see <<sec-bus-handler-limits>>).
+
+[[fig-tq-entry]]
+.Transaction Queue Entry States
+image::ch05/fig-05-02-tq-entry.svg[Transaction Queue Entry States,pdfwidth=100%]
+
+[[tab-tq-states]]
+.Transaction Queue Entry States
+[cols="6,16,38,40",options="header"]
+|===
+|S.No. |State |The entry |Leaves when
+
+|1 |IDLE |is free. |A request is written into it.
+|2 |TRANSLATE |sends its translation request and waits for the result. |The result comes back.
+|3 |WAIT_DEPEND |waits for the older entries it depends on. |Every entry it depends on has left the queue.
+|4 |WAIT_DATA |holds a write whose first data beat has not arrived. |The first data beat is in the W Data Buffer.
+|5 |MEM_ACC |offers the request for issue. |The request has been issued.
+|===
+
+The life of a request in the Transaction Queue is as follows; each step names the state of <<fig-tq-entry>> in which it happens:
+
+. *Write*: In IDLE, when the request is written into an entry, the entry is made dependent on every older valid entry that has the same direction and the same AXI ID. The entry then moves to TRANSLATE.
+
+. *Translate*: In TRANSLATE, the entry sends a translation request to the Translate Unit. A translation request carries the queue index, the privilege bit, the execute bit (see <<sec-request-identity>>), the direction, the translated flag, the process-ID-valid bit, the process ID, the device ID and address bits [63:12].
+
+. *Result*: In TRANSLATE, when the translation result comes back, the entry updates the request, as described below. If the entry still depends on an older entry, then it moves to WAIT_DEPEND. Otherwise, a write whose first data beat is not yet in the W Data Buffer moves to WAIT_DATA, and every other request moves to MEM_ACC.
+
+. *Wait for order*: In WAIT_DEPEND, the entry waits until every entry that it depends on has left the queue. This keeps the order of reads, and the order of writes, that have the same AXI ID. The entry then moves to WAIT_DATA or MEM_ACC by the same rule as in step 3.
+
+. *Wait for data*: In WAIT_DATA, a write waits until its first data beat is in the W Data Buffer (see <<sec-w-data-buffer>>).
+
+. *Issue*: In MEM_ACC, the entry is issued. A write goes into the Issue FIFO of the W Data Buffer, and a read goes to the MRIF Agent. The entry then returns to IDLE.
+
+On a successful translation, the entry replaces address bits [63:12] of the request with the physical page number that was returned. For an MRIF result it replaces address bits [63:9] instead, with the 512-byte-aligned address of the interrupt file. If the page-based memory type of the result is NC, then the request becomes a non-cacheable, system-shareable access (AxCACHE = 4'b0011); if it is IO, then the request becomes a device access (AxCACHE = 4'b0000). For a write, the snoop type is adjusted to match.
+
+If the translation result has a non-zero status, then the entry is marked as faulted. A faulted request still goes through the queue in order, but it is not sent to memory (see <<sec-master-interface>>).
+
+The Transaction Queue has the following two arbiters, each with a fixed priority, the lowest entry first:
+
+. *Translation arbiter*: Selects one translation request among the entries in TRANSLATE.
+. *Issue arbiter*: Selects one request for issue among the entries in MEM_ACC.
+
+Once an MRIF write has been issued, the later writes that have the same AXI ID are held in MEM_ACC until the MRIF Agent reports that the MRIF write is done. When it is done, the queue also gives the single MRIF credit back to the Translate Unit (see <<sec-tlb-queue>>).
+
+[[sec-w-data-buffer]]
+=== W Data Buffer
+
+The W Data Buffer holds the write data of admitted writes and the translated writes that wait for it. It has three buffers: the enqueue token FIFO, the W Data RAM and the Issue FIFO (see <<tab-bh-buffers>>). They are managed as follows:
+
+. *Enqueue token FIFO*: The Request Arbiter pushes the bus token of each admitted write. The token at the head of the FIFO tags every W beat that arrives, and the FIFO is popped when the last W beat of the write has been accepted. The device port accepts a W beat only when this FIFO is not empty and the W Data RAM is not full.
+. *W Data RAM*: Each accepted W beat is written into a free entry and linked behind the earlier beats of the same token. The RAM is full when 31 entries are used, so 31 beats can be held. The beats of the write at the head of the Issue FIFO are read out in order towards the MRIF Agent, and each entry is freed when its beat has been read out.
+. *Issue FIFO*: The Transaction Queue pushes each translated write. The write at the head is sent to the MRIF Agent once at least its first data beat is in the W Data RAM, and is popped when its last W beat has been sent. No new AW request is therefore sent before the last W beat of the current write.
+
+Since the W beats are tagged in AW order, the device must send the W beats in the same order as the AW requests, and cannot interleave the W beats of different writes.
+
+The buffer records, for each bus token, whether the first data beat of that write has arrived. The flag of a token is set when the first beat of the write is accepted and cleared when its last beat has been read out. The Transaction Queue uses these flags for the WAIT_DATA state.
+
+[[sec-mrif-agent]]
+=== MRIF Agent
+
+The MRIF Agent sits between the Transaction Queue and the W Data Buffer on one side and the Master Interface on the other. It passes the AR requests and the AW, W and B channels, and handles an MSI write whose translation pointed to a memory-resident interrupt file (MRIF). Only one such write is in progress at a time.
+
+An MRIF read is turned into a fault unless its address is 4-byte aligned and it accesses exactly 4 bytes.
+
+The steps of an MRIF write are shown in <<fig-mrif-flow>>. The red numbers on the figure are the numbers of the steps below.
+
+[[fig-mrif-flow]]
+.MRIF Agent Write Flow
+image::ch05/fig-05-03-mrif-flow.svg[MRIF Agent Write Flow,pdfwidth=100%]
+
+An MRIF write is handled in the following steps:
+
+. *Check*: The agent checks that the write is a single beat of 4 bytes and that the interrupt identity in its data is less than 2048. If either check fails, then the write is passed on as faulted, the Error Responder answers it with DECERR (see <<sec-error-responder>>), and step 6 follows.
+
+. *Locate*: The agent takes the 32-bit interrupt identity from the 256-bit data beat, from the 32-bit word selected by address bits [4:2]. It then splits the identity into the index of a 64-bit pending word (identity bits [10:6]) and a bit position in that word (identity bits [5:0]).
+
+. *Set pending*: The agent sets the pending bit with one 4-byte atomic SET store to the interrupt file. The data of the original MSI write is not written to memory.
+
+. *Store response*: If the atomic store returns an error response, then that error response is passed to the device as the B response of the MSI write, and step 6 follows. If it returns OKAY, then the B response is consumed inside the agent.
+
+. *Notice*: After a successful store, the agent sends the notice MSI: a 4-byte write of the 11-bit notice identity to the notice page, with the AXI ID and bus token of the device's write. The B response of this write is returned to the device as the B response of the MSI write.
+
+. *Done*: The agent reports the MRIF write as done to the Transaction Queue. It does this on a fault (step 1), on an error response of the atomic store (step 4), or when the data of the notice MSI has been accepted (step 5).
+
+The agent gives the AW and W channels towards the Master Interface to the following three sources:
+
+. The notice MSI.
+. The atomic store.
+. The normal writes from the Issue FIFO.
+
+The agent always gives priority to the lower-numbered source, and a source that has been selected keeps the channels until its last W beat.
+
+[[sec-master-interface]]
+=== Master Interface
+
+The Master Interface sends the translated requests and their data to memory. A faulted request is never sent to memory: neither its AR or AW request nor its W beats. An MRIF read is not sent to memory either.
+
+The requests and their W beats go from the MRIF Agent straight into the master register slices. Every request that the Master Interface has sent to memory, or has kept back as faulted, is also recorded in the AW or AR order queue (see <<tab-bh-buffers>>). A read is recorded when its request is accepted, and a write when its last W beat is accepted. A faulted request is accepted at once, without waiting for the memory port.
+
+Responses from memory are matched to the order queues by AXI ID. The responses of one AXI ID return to the device in issue order, and the responses of different AXI IDs can return out of order. When the oldest entry of an AXI ID was not sent to memory, the Error Responder answers it first, and the memory responses of that AXI ID wait.
+
+The fault marker of that order-queue entry selects input 1 (Error Responder) or input 2 (memory port) of the 2-to-1 R and B response multiplexers, and the entry gives the bus token of the response.
+
+[[sec-error-responder]]
+==== Error Responder
+
+The Error Responder answers the requests that were not sent to memory, one read and one write at a time, as follows:
+
+. A faulted write receives a B response with DECERR (2'b11).
+. A faulted read receives ARLEN + 1 R beats of zero data, each with DECERR.
+
+An MRIF read that is not faulted would get R beats of zero data with OKAY from the Error Responder, but the R multiplexer selects the Error Responder only for a faulted read. This case does not arise, since every read of an MSI address is faulted by the Page-Table Walker (see <<sec-ptw-msi>>).
+
+Its R and B outputs are registered.
+
+[[sec-bus-handler-performance]]
+=== Performance
+
+The Bus Handler has the following throughput and capacity:
+
+. *Admission*: One request per cycle. A stream of reads that hit in the Micro TLB and carry different AXI IDs leaves on the memory port at one per cycle.
+. *Same AXI ID*: In the LITE configuration, a stream of 64 reads that all carry one AXI ID is admitted in about 180 cycles, and a stream of 64 writes in about 173 cycles. With 16 AXI IDs, the same streams take about 77 and 89 cycles.
+. *Requests in the ACD*: If the memory port does not accept requests, then the device port accepts 10 requests: 8 in the Transaction Queue and 2 in the slave register slice.
+. *Outstanding transactions*: If the memory port accepts requests but returns no responses, then the device port accepts as many requests as there are bus tokens (256 in the LITE configuration, 64 in the default configuration) plus the 2 in the slave register slice.
+. *Write data*: W beats of a write are accepted while its translation is in progress, so the data is already buffered when the translation completes.
+
+The latency from the device port to the memory port is listed in <<tab-acd-latency>>.
+
+[[sec-bus-handler-limits]]
+=== Unsupported Features
+
+The check that a burst does not cross a 4KB boundary is disabled, and is left to the interconnect downstream. The barrier feature is not supported: the device port has no barrier field. AR requests leave the ACD with the barrier field and the atomic-operation field at 0.

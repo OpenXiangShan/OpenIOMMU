@@ -1,0 +1,599 @@
+[[sec-link]]
+== ACD to ATD Link
+
+The ACD and the ATD exchange all their information over two 64-bit AXI4-Stream channels: C2T carries messages from the ACD to the ATD, and T2C carries messages from the ATD to the ACD. At the ACD end, most of these messages start and end in the Configuration and Control block (block C in <<fig-acd-blocks>>), which sits between the Translate Unit and the Link Interface (block D). At the ATD end, they start and end in the ACD Link (block G in <<fig-atd-blocks>>).
+
+[[sec-config-control]]
+=== Configuration and Control
+
+The internal structure of the Configuration and Control block is drawn in two figures: the walk and invalidation parts in <<fig-config-walk>>, and the registers, the interrupts and the fault reports in <<fig-config-regs>>.
+
+
+[[fig-config-walk]]
+.Configuration and Control: Walk Interface, Walk-Result Filter and Invalidation Entries
+image::ch07/fig-07-02a-config-walk.svg[Configuration and Control: Walk Interface, Walk-Result Filter and Invalidation Entries,pdfwidth=100%]
+
+
+[[fig-config-regs]]
+.Configuration and Control: ACD Registers, Interrupt Sender and Fault FIFO
+image::ch07/fig-07-02b-config-regs.svg[Configuration and Control: ACD Registers, Interrupt Sender and Fault FIFO,pdfwidth=100%]
+
+The Configuration and Control block is made up of the following six blocks:
+
+. *ACD Registers*: The copies of fctl and ddtp, the fault-control, interrupt-enable and interrupt-status registers and the HPM registers of the ACD (see <<sec-acd-registers>>). They answer each CFG_ACCESS with a CFG_ACK (see <<sec-link-cfg>>).
+. *Invalidation Entries*: Hold the invalidation and fence commands from the ATD and apply them to the ACD TLB (see <<sec-acd-invalidation>>).
+. *Walk Interface*: Holds the next walk request in the Walk Request FIFO, counts the walk credits, and collects the beats of each walk result. It also keeps the walk request of each TLB Queue entry, from which it rebuilds the request of each returning walk result (see <<sec-link-walk>> and <<sec-link-credits>>).
+. *Fault FIFO*: Holds the fault reports of the Translate Unit until a fault credit allows them to be sent (see <<sec-link-fault>>).
+. *Walk-Result Filter*: Marks a walk result "do not cache" when it matches an invalidation in progress (see <<sec-acd-filter>>).
+. *Interrupt Sender*: Keeps the ECC and counter-overflow pending bits, and sends them in INTERRUPT messages (see <<sec-acd-interrupts>> and <<sec-link-interrupt>>).
+
+The numbered connections of <<fig-config-walk>> are named in its Key. In addition, the following hold for them:
+
+. A PTW_REQ is sent only while a walk credit is left (see <<sec-link-credits>>).
+. The walk result passes through the Walk-Result Filter on its way to the TLB Queue (see <<sec-acd-filter>>).
+. An INV_REQ or FENCE_REQ takes an Invalidation Entry, which answers with an INV_ACK or a FENCE_ACK (see <<sec-acd-invalidation>>).
+. A fence waits on the lists of bus tokens in flight that the Bus Handler gives the Invalidation Entries.
+. The ACD Registers give the Walk-Result Filter the GXL bit, and the Invalidation Entries report an invalidation overflow into the interrupt-status register.
+
+The numbered connections of <<fig-config-regs>> are named in its Key. In addition, the following hold for them:
+
+. A FAULT_RPT is sent only while a fault credit is left (see <<sec-link-fault>>).
+. Each CFG_ACCESS is answered with a CFG_ACK, and the ACD Registers give the other blocks of the ACD their control bits and take their status.
+. The Interrupt Sender sends the overflow and ECC pending bits in INTERRUPT messages.
+. The ACD Registers exchange the event selections, the counter values and the overflow bits with the Performance Monitor.
+
+[[sec-link-ends]]
+=== Link Ends
+
+The blocks at the two ends of the link are shown in <<fig-link>>. Each end has a sender for its outgoing channel and a receiver for its incoming channel: the C2T sender and the T2C receiver of the Link Interface in the ACD, and the C2T receiver and the T2C sender of the ACD Link in the ATD. The messages are listed in <<tab-link-messages>>, and the credits that limit the request messages in <<sec-link-credits>>.
+
+The numbered connections of <<fig-link>> are named in its Key. The C2T sender chooses among six sources (see <<sec-link-acd-sender>>) and the T2C sender among five (see <<sec-link-atd-sender>>), and each message passes the 2-entry register slice of its direction at the ACD end.
+
+The C2T receiver writes each walk request into the CDW Request FIFO and puts the beats of each fault report together into one record for the Fault Queue. The T2C receiver passes each message to its consumer by its code, and inside each end the receiver and the sender exchange the connection state and the acknowledgements (see <<sec-link-arbitration>>).
+
+[page-layout=landscape]
+<<<
+
+[[fig-link]]
+.ACD to ATD Link
+image::ch07/fig-07-01-link.svg[ACD to ATD Link,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+The ACD-link slice takes the register accesses from the APB front end and returns their read data (connection 9). It also passes the Table Walk counter values to software and tells the Software Interface when an overflow bit of the ACD or the ATD is set (see <<sec-hpm>>). The walk slice of the Table Walk clears the overflow bits of the ACD when software clears the performance-monitor interrupt.
+
+[[sec-link-buffers]]
+=== Buffers
+
+The following 6 buffers hold link messages, are shown in <<fig-link>> and are listed in <<tab-link-buffers>>. All of them are built from flops.
+
+[[tab-link-buffers]]
+.Link Buffers
+[cols="6,26,12,20,36",options="header"]
+|===
+|S.No. |Buffer |Side |Depth × width |Comment
+
+|1 |C2T register slice |ACD |2 × 90 bits |One stream transfer per entry.
+|2 |T2C register slice |ACD |2 × 90 bits |One stream transfer per entry.
+|3 |Walk Request FIFO |ACD |1 × 105 bits |Holds the next walk request (see <<sec-link-walk>>).
+|4 |Fault FIFO |ACD |32 × 192 bits |Holds fault records (see <<sec-link-fault>>).
+|5 |ACD Command FIFO |ATD |16 × 128 bits |Written by the Command Queue; read by the T2C sender (see <<sec-link-inval>>).
+|6 |Walk Result FIFO |ATD |16 × 320 bits |Written by the walker; read by the T2C sender (see <<sec-link-walk>>).
+|===
+
+The CDW Request FIFO, which takes the walk requests, belongs to the Table Walk block (see <<sec-cdw>>).
+
+[[sec-link-messages]]
+=== Messages
+
+A message is a burst of one or more 64-bit beats, and its last beat is marked by TLAST. Bits [3:0] of the first beat are the message code, and the same codes are used in both directions. The messages are listed in <<tab-link-messages>>.
+
+[[tab-link-messages]]
+.Link Messages
+[cols="7,9,20,13,8,43",options="header"]
+|===
+|S.No. |Code |Message |Direction |Beats |Comment
+
+|1 .2+|4'h0 |CONNECT_REQ |C2T |1 |Offers the connection and the invalidation capacity of the ACD (see <<sec-link-connect>>).
+|2 |CONNECT_ACK |T2C |1 |Completes the connection.
+|3 .2+|4'h2 |PTW_REQ |C2T |2 |Walk request (see <<sec-link-walk>>).
+|4 |PTW_ACK |T2C |5 |Walk result.
+|5 .2+|4'h4 |INV_REQ |T2C |3 |Invalidation command (see <<sec-link-inval>>).
+|6 |INV_ACK |C2T |1 |
+|7 .2+|4'h5 |FENCE_REQ |T2C |3 |IOFENCE.C command.
+|8 |FENCE_ACK |C2T |1 |
+|9 .2+|4'h6 |CFG_ACCESS |T2C |1 |Register read or write (see <<sec-link-cfg>>).
+|10 |CFG_ACK |C2T |1 |
+|11 .2+|4'h8 |FAULT_RPT |C2T |5 |Fault record (see <<sec-link-fault>>).
+|12 |FAULT_ACK |T2C |1 |
+|13 |4'hE |INTERRUPT |C2T |1 |Interrupt bits (see <<sec-link-interrupt>>).
+|14 .2+|4'hF |DBG request |T2C |3 |Debug translation (see <<sec-link-dbg>>).
+|15 |DBG response |C2T |2 |
+|===
+
+The layouts of the multi-beat messages are given in the section of each message. The one-beat acknowledgements that carry no data are laid out as listed in <<tab-link-acks>>; CFG_ACK is given in <<tab-cfg-msgs>>.
+
+[[tab-link-acks]]
+.One-Beat Acknowledgement Layouts
+[cols="7,17,12,24,40",options="header"]
+|===
+|S.No. |Message |Bits |Field |Comment
+
+|1 .4+|CONNECT_ACK |[3:0] |Code |4'h0.
+|2 |[7:4] |Connect |1.
+|3 |[39:8] |Reserved |0.
+|4 |[51:40], [63:52] |Fixed values |31 and 15. The ACD does not use them.
+|5 .3+|INV_ACK, FENCE_ACK |[3:0] |Code |4'h4 (INV_ACK) or 4'h5 (FENCE_ACK).
+|6 |[7:4] |Index |The index of the request.
+|7 |[11:10] |Function |FENCE_ACK only: the function field of the FENCE_REQ (see <<sec-link-inval>>). 0 in INV_ACK.
+|8 .2+|FAULT_ACK |[3:0] |Code |4'h8.
+|9 |[63:4] |Reserved |0.
+|===
+
+All bits of INV_ACK and FENCE_ACK that the table does not list are 0.
+
+Each end drives the AXI4-Stream byte-strobe and byte-keep fields to all ones. The ATD drives the ID, destination and user fields to 0, and the ACD drives the ID to 4'hA, the destination to 4'hB and the user field to 0. Neither receiver uses these fields.
+
+The ACD passes every T2C message to its consumer by its code, and discards a message with an unknown code up to its last beat. If the consumer of a message is not ready, then the ACD holds T2C, so a slow consumer also holds all later T2C messages. The ATD accepts the one-beat messages on C2T as soon as they arrive, and then pauses for one cycle; it holds a PTW_REQ or FAULT_RPT at its first beat until the CDW Request FIFO or the Fault Queue can take it.
+
+[[sec-link-credits]]
+=== Credits
+
+The three kinds of request message are limited by the credits listed in <<tab-link-credits>>.
+
+[[tab-link-credits]]
+.Link Credits
+[cols="8,20,16,14,42",options="header,unbreakable"]
+|===
+|S.No. |Credit |Held by |Count |Returned by
+
+|1 |Walk |ACD |16 |Each complete PTW_ACK.
+|2 |Fault |ACD |32 |Each FAULT_ACK.
+|3 |Invalidation token |ATD |From CONNECT_REQ |Each INV_ACK or FENCE_ACK.
+|===
+
+A walk credit goes round as follows:
+
+. *Send*: The ACD sends a PTW_REQ only while its walk credit count is not 0, and takes one credit in the cycle in which the C2T sender accepts the last beat of the PTW_REQ from the Walk Request FIFO. That beat passes through the C2T register slice and is on the link in the next cycle.
+
+. *Hold*: The ATD writes the request into the CDW Request FIFO, which has as many entries as there are walk credits, so it is never full when a PTW_REQ arrives.
+
+. *Return*: The ATD writes the walk result into the Walk Result FIFO and sends it as a PTW_ACK. The ACD gives the credit back in the cycle in which its Walk Interface receives the fifth beat of the PTW_ACK from the T2C register slice, one cycle after that beat was on the link.
+
+The ACD has at most one walk outstanding for each of its 8 TLB Queue entries and for its debug entry, so at most nine of the 16 walk credits are in use at any time (see <<sec-open-questions-list,open question 11>>).
+
+The walk credit of one walk is shown in the credit lane of <<wave-tlb-miss-walk>>.
+
+A fault credit goes round as follows:
+
+. *Send*: The ACD sends a FAULT_RPT only while its fault credit count is not 0, and takes one credit for each report.
+
+. *Record*: The ATD accepts the report only when the Fault Queue can take a record, and passes the record to the Fault Queue.
+
+. *Return*: The ATD then sends a FAULT_ACK, and the ACD gives the credit back when it arrives.
+
+The invalidation token goes round as follows:
+
+. *Count*: The ATD counts its outstanding INV_REQ and FENCE_REQ messages, adding one when it reads a command from the ACD Command FIFO.
+
+. *Send*: The ATD sends a new command only while that count is not more than the token count from CONNECT_REQ.footnote:[The token count is received as 4 bits but passed on as 1 bit, so only bit 28 of CONNECT_REQ is used. This allows two outstanding messages when bit 28 is 1 and one when it is 0, whatever the capacity of the ACD (see <<sec-known-issues,known issue 11>>).]
+
+. *Return*: The count goes down by one for each INV_ACK or FENCE_ACK that arrives on C2T.
+
+The invalidation token is shown at work in <<wave-link-inv>>. Software has written three IOTINVAL.VMA commands (AV = 1, PSCV = 1) and one IOFENCE.C. With a table-walk read latency M of 2 cycles, the commands reach the ACD Command FIFO faster than the ACD acknowledges them. Cycle 0 is the first write into the ACD Command FIFO, and the ready signals, high whenever a beat is offered, are left out. IACK and FACK stand for INV_ACK and FENCE_ACK; the number after IACK, FACK and "index" is the index field [7:4]; "cmd lo" and "cmd hi" are the low and high halves of the command.
+
+[page-layout=landscape]
+<<<
+
+[[wave-link-inv]]
+.Invalidation Token Limiting the Commands Sent to the ACD
+image::ch07/wave-link-inv.svg[Invalidation Token Limiting the Commands Sent to the ACD,pdfwidth=97%]
+
+[page-layout=portrait]
+<<<
+
+The cycles in <<wave-link-inv>> are as follows:
+
+. *Cycles 0 to 4*: The first command enters the ACD Command FIFO at cycle 0, and the ATD sends it as an INV_REQ with index 0 at cycles 2 to 4. The count of requests in flight goes to 1 at cycle 3.
+. *Cycles 7 to 11*: The second command follows as an INV_REQ with index 1, and the count goes to 2 at cycle 10.
+. *Cycles 14 to 21*: The third command enters the ACD Command FIFO at cycle 14, but the count, 2, is more than the token count, 1, so the ATD holds it. The ACD acknowledges the first INV_REQ with an INV_ACK with index 0 at cycle 19, the C2T receiver of the ATD passes the acknowledgement to the sender at cycle 20, and the count goes down to 1 at cycle 21.
+. *Cycles 22 to 24*: The ATD sends the third command as an INV_REQ with index 1, and the count is 2 again.
+. *Cycles 21 to 31*: The IOFENCE.C enters the ACD Command FIFO at cycle 21 and waits in the same way. The INV_ACK with index 1 at cycle 26 brings the count down to 1 at cycle 28, and the ATD sends the FENCE_REQ with index 1 at cycles 29 to 31.
+. *Cycles 39 to 44*: The ACD acknowledges the third INV_REQ at cycle 39 and the FENCE_REQ at cycle 42, and the count is back at 0 at cycle 44.
+
+[[sec-link-connect]]
+=== Connect Handshake
+
+After reset, the link is connected as follows:
+
+. Once its C2T sender has left INIT (see <<tab-acd-c2t-states>>), the ACD offers a one-beat CONNECT_REQ, and keeps offering it until it is accepted.
+. Before the link is connected, the ATD accepts only code-0 messages on C2T. When it receives a CONNECT_REQ with bits [7:4] = 1, it becomes connected and records bits [31:28] as its invalidation token count (see <<sec-link-inval>>). A code-0 message with bits [7:4] = 0 would clear the connection.
+. When it becomes connected, the ATD sends a one-beat CONNECT_ACK (see <<tab-link-acks>>). Before this, it sends nothing on T2C.
+. The ACD accepts a CONNECT_ACK that has bits [3:0] = 0 and bits [7:4] = 1, without checking its other fields. Only then does it send other messages.
+
+Neither side sends a disconnect after this; the connection of the ACD is cleared only by reset. The layout of CONNECT_REQ is given in <<tab-connect-req>>.
+
+[[tab-connect-req]]
+.CONNECT_REQ Layout
+[cols="8,14,30,48",options="header"]
+|===
+|S.No. |Bits |Field |Comment
+
+|1 |[3:0] |Code |4'h0.
+|2 |[7:4] |Connect |1.
+|3 |[27:8] |Reserved |0.
+|4 |[31:28] |Invalidations in flight minus 1 |3 in the default configuration and 1 in LITE.
+|5 |[39:32] |Reserved |0.
+|6 |[51:40] |Fault reports in flight minus 1 |31.
+|7 |[63:52] |Walk requests in flight minus 1 |15.
+|===
+
+The ATD does not use the walk and fault fields of CONNECT_REQ, and the ACD does not use the fields of CONNECT_ACK.
+
+The connection of the link after reset is shown in <<wave-link-connect>>. Cycle 0 is the first cycle after reset is released, and the data values are in hexadecimal.
+
+[[wave-link-connect]]
+.Link Connection after Reset
+image::ch07/wave-link-connect.svg[Link Connection after Reset,pdfwidth=100%]
+
+The cycles in <<wave-link-connect>> are as follows:
+
+. *Cycles 0 to 16*: The C2T sender of the ACD counts 16 cycles in INIT, and at cycle 16 moves to IDLE and offers CONNECT_REQ to the C2T register slice.
+. *Cycle 17*: CONNECT_REQ is on C2T, with bits [7:0] = 10 (code 0, connect 1) and bits [31:28] = 1, which allows two invalidations in flight. The ATD takes it at once, and the C2T sender moves to CONNECT.
+. *Cycle 18*: The ATD is connected and holds 1 as its invalidation token count. In the same cycle it sends CONNECT_ACK on T2C, with bits [7:0] = 10. The ATD drives TVALID of CONNECT_ACK in this cycle only and does not wait for TREADY; the ACD takes the beat, since the T2C register slice is empty after reset and TREADY is high.
+. *Cycles 19 to 21*: CONNECT_ACK leaves the T2C register slice at cycle 19, the T2C receiver of the ACD flags it at cycle 20, and the ACD is connected at cycle 21, 4 cycles after its CONNECT_REQ. The C2T sender returns to IDLE at cycle 21 and from then on chooses between its message sources.
+
+[[sec-link-walk]]
+=== Walk Request and Walk Result
+
+The ACD holds the next walk request in the Walk Request FIFO, and sends it as a 2-beat PTW_REQ only while it holds a walk credit (see <<sec-link-credits>>). The ATD writes both beats of a PTW_REQ into the CDW Request FIFO as one 128-bit entry, with beat 1 in the upper half. The layout of PTW_REQ is given in <<tab-ptw-req>>.
+
+[[tab-ptw-req]]
+.PTW_REQ Layout
+[cols="8,8,12,24,48",options="header"]
+|===
+|S.No. |Beat |Bits |Field |Comment
+
+|1 .7+|0 |[3:0] |Code |4'h2.
+|2 |[11:4] |Index |TLB Queue index, extended to 8 bits. The top bit marks the debug entry.
+|3 |[12] |Protocol |0.
+|4 |[18:13] |Reserved |
+|5 |[19] |PV |
+|6 |[39:20] |Process ID |
+|7 |[63:40] |Device ID |
+|8 .3+|1 |[5:0] |Transaction type a|The RISC-V transaction type:
+
+. 1, 2 and 3 for an untranslated read for execute, read, and write or AMO.
+. 5, 6 and 7 for the same three as translated requests.
+|9 |[6] |Privilege |
+|10 |[63:12] |IOVA[63:12] |Bits [11:7] are 0.
+|===
+
+The ATD returns each walk result as a 5-beat PTW_ACK from the Walk Result FIFO. The ACD always accepts PTW_ACK beats, since its walk credits limit how many can arrive. The layout of PTW_ACK is given in <<tab-ptw-ack>>.
+
+[[tab-ptw-ack]]
+.PTW_ACK Layout
+[cols="7,7,11,27,48",options="header,unbreakable"]
+|===
+|S.No. |Beat |Bits |Field |Comment
+
+|1 .6+|0 |[3:0] |Code |4'h2.
+|2 |[11:4] |Index |Copied from the PTW_REQ.
+|3 |[13:12] |Status |2'b00: translation and permissions are good. 2'b01: the translation is good but a permission check failed. 2'b10: translation fault.
+|4 |[15:14] |First-stage size |
+|5 |[17:16] |Second-stage size |
+|6 |[55:18] |Guest-physical page number |Bits [63:56] are 0.
+|7 .10+|1 |[7:0] |Context flags |From bit 0 up: EN_ATS, T2GPA, DTF, PDTV, DPE, SXL, ENS and SUM.
+|8 |[11:8] |First-stage mode |
+|9 |[15:12] |Second-stage mode |
+|10 |[19:16] |Process-directory mode |
+|11 |[39:20] |PSCID |
+|12 |[55:40] |GSCID |
+|13 |[56], [57] |GADE, SADE |
+|14 |[58] |Second-stage D bit |
+|15 |[59] |First-stage D bit |
+|16 |[61:60], [63:62] |Second-stage PBMT, first-stage PBMT |
+|17 .5+|2 |[4:0] |First-stage permissions |G, U, X, W and R, from bit 4 down.
+|18 |[5] |Reserved |0.
+|19 |[10:6] |Second-stage permissions |Same order as the first stage.
+|20 |[11] |N |Svnapot.
+|21 |[63:12] |Physical page number |
+|22 .4+|3 |[10:0] |Notice identity |MRIF only.
+|23 |[11] |MRIF |
+|24 |[19:12] |Reserved |0.
+|25 |[63:20] |Notice page number |MRIF only.
+|26 |4 |[63:0] |Padding |0.
+|===
+
+Inside the ACD, the walk result goes through the Walk-Result Filter, which can add a third status bit that means "do not cache" (see <<sec-acd-filter>>). The ACD also merges the two PBMT fields into one: it takes the first-stage value if it is neither 0 nor 3, otherwise the second-stage value if it is neither 0 nor 3, and otherwise 0.
+
+One walk, end to end, is shown in <<wave-tlb-miss-walk>>: the walk request, the walk credit and the walk result of a read that misses in both tiers of the ACD TLB. In this read, the device context is in the DDTC, the non-leaf PTEs hit in the S1PTC Micro TLB, and the leaf PTE line is read from memory with a read latency M of 20 cycles. Cycle 0 is the address handshake on the device port. The ready signals are left out, since they are high in every cycle shown, and each link message is drawn as one box over all its beats.
+
+[page-layout=landscape]
+<<<
+
+[[wave-tlb-miss-walk]]
+.Read Missing in the ACD TLB, with One PTE Line Read from Memory
+image::ch07/wave-tlb-miss-walk.svg[Read Missing in the ACD TLB with One PTE Line Read from Memory,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+The cycles in <<wave-tlb-miss-walk>> are as follows:
+
+. *Cycles 0 to 11*: The device port accepts the read at cycle 0. The lookup goes to the ACD TLB at cycle 3, and the miss of both tiers returns at cycle 11.
+. *Cycles 12 to 15*: The Translate Unit sends the walk request at cycle 12, and the ACD sends it on C2T as the 2-beat PTW_REQ at cycles 14 and 15. The walk credit count goes from 16 to 15 at cycle 15.
+. *Cycles 39 to 60*: The ATD reads the leaf PTE line on the table-walk port: the address at cycle 39, and the 2 data beats M = 20 cycles later, at cycles 59 and 60.
+. *Cycles 66 to 72*: The ATD returns the walk result on T2C as the 5-beat PTW_ACK at cycles 66 to 70. The walk credit count is back at 16 at cycle 72.
+. *Cycles 73 to 83*: The walk result reaches the Translate Unit at cycle 73, and its update of the ACD TLB at cycle 74 is acknowledged at cycle 80. The translation result returns to the Transaction Queue at cycle 81, and the memory port sends the translated read at cycle 83, which is 63 + M cycles after cycle 0 (row 4 of <<tab-walk-latency>>).
+
+The credit count in <<wave-tlb-miss-walk>> is the value of the counter register, so it changes one cycle after the credit is taken or returned.
+
+Two walks back to back are shown beat by beat in <<wave-link-walk>>. Two reads, with IDs 1 and 2, of two pages that miss in the ACD TLB arrive on the device port at cycles 0 and 1, and cycle 0 is the address handshake of the first read. The device context is in the DDTC, the non-leaf PTEs hit in the S1PTC Micro TLB, and each leaf PTE line is read from memory with M = 20. Each box on c2t_tdata and t2c_tdata is one beat, labelled with its field from <<tab-ptw-req>> or <<tab-ptw-ack>>; the values in the list below are hexadecimal.
+
+[[wave-link-walk]]
+.Two Walk Requests and Their Walk Results, Beat by Beat
+image::ch07/wave-link-walk.svg[Two Walk Requests and Their Walk Results Beat by Beat,pdfwidth=84%]
+
+The cycles in <<wave-link-walk>> are as follows:
+
+. *Cycles 12 to 15*: The Translate Unit offers the first walk request at cycle 12, and the Walk Request FIFO takes it. The single entry of the FIFO is then full, so the second request waits, with ready low, until cycle 15.
+. *Cycles 14 and 15*: The first PTW_REQ is on C2T. Beat 0 carries code 2, index 0 and device ID 1; beat 1 carries transaction type 2 (read) and IOVA[63:12] = 10010, and has TLAST. The walk credit count goes from 16 to 15 at cycle 15. On C2T, the ATD drives TREADY high only in a cycle in which it takes an offered beat.
+. *Cycles 16 to 18*: C2T is idle for one cycle, since the Walk Request FIFO takes the second request only when the first one has left it. The second PTW_REQ, with index 1 and IOVA[63:12] = 10021, is on C2T at cycles 17 and 18, and the credit count goes to 14. Successive PTW_REQ messages therefore start at least 3 cycles apart.
+. *Cycles 16 and 19*: The ATD writes each PTW_REQ into the CDW Request FIFO one cycle after its last beat.
+. *Cycles 71 to 80*: The walker writes the first walk result into the Walk Result FIFO at cycle 71, and the ATD sends it as a PTW_ACK at cycles 73 to 77. Beat 0 carries index 0 and status 0, beat 1 the context fields, beat 2 the first-stage permissions U, W and R with physical page number 90010, and beats 3 and 4 zeros. TREADY of T2C is high in every cycle. The credit count goes back to 15 at cycle 79, and the walk result reaches the Translate Unit at cycle 80.
+. *Cycles 110 to 119*: The second walk result follows 39 cycles later: its PTW_ACK, with index 1 and physical page number 90021, is on T2C at cycles 112 to 116. The credit count is back at 16 at cycle 118, and the walk result reaches the Translate Unit at cycle 119.
+
+[[sec-link-inval]]
+=== Invalidation and Fence
+
+The ATD sends each command that the ACD has to carry out as a 3-beat INV_REQ or FENCE_REQ, laid out as listed in <<tab-inv-req>>.
+
+[[tab-inv-req]]
+.INV_REQ and FENCE_REQ Layout
+[cols="8,8,12,24,48",options="header"]
+|===
+|S.No. |Beat |Bits |Field |Comment
+
+|1 .4+|0 |[3:0] |Code |4'h5 (FENCE_REQ) if the command opcode is IOFENCE, and 4'h4 (INV_REQ) for every other command.
+|2 |[7:4] |Index |The number of outstanding INV_REQ and FENCE_REQ messages at the time the message is sent.
+|3 |[9:8] |Function |1 if the func3 field of the command is 2, and 0 otherwise.
+|4 |[63:10] |Reserved |0.
+|5 |1 |[63:0] |Command [63:0] |The low half of the 128-bit command.
+|6 |2 |[63:0] |Command [127:64] |The high half of the 128-bit command.
+|===
+
+The ATD buffers the commands for the ACD in the ACD Command FIFO, and sends them only while its invalidation token allows it (see <<sec-link-credits>>). The index is a count, not a unique tag, so an acknowledgement is matched to its request only by the order of completion.
+
+The ACD always accepts these messages and holds them in its Invalidation Entries (see <<sec-acd-invalidation>>). It answers every INV_REQ with a one-beat INV_ACK and every FENCE_REQ with a one-beat FENCE_ACK, both of which return the index of the request (see <<tab-link-acks>>).
+
+The ACD returns the function field of the FENCE_REQ in bits [11:10] of the FENCE_ACK, so that a fence made from a DVM Sync is acknowledged as such. The ATD turns a FENCE_ACK with bits [11:10] = 0 into "fence done" for the Command Queue, and one with bits [11:10] = 1 into "DVM done".footnote:[The present design differs: the ACD always sends bits [11:8] of FENCE_ACK as 0, so "DVM done" is never signalled and a DVM Sync never completes (see <<sec-known-issues,known issue 10>>).]
+
+[[sec-link-cfg]]
+=== Configuration Access
+
+The registers that the ACD implements are reached by software through the ATD (see <<sec-acd-registers>>). The ATD forwards an APB access to one of these registers as a one-beat CFG_ACCESS, and the ACD answers with a one-beat CFG_ACK. The two layouts are given in <<tab-cfg-msgs>>.
+
+[[tab-cfg-msgs]]
+.CFG_ACCESS and CFG_ACK Layouts
+[cols="8,18,12,24,38",options="header"]
+|===
+|S.No. |Message |Bits |Field |Comment
+
+|1 .5+|CFG_ACCESS |[3:0] |Code |4'h6.
+|2 |[4] |Write |1 for a write, 0 for a read.
+|3 |[12:5] |Register word address |Byte offset bits [9:2], so only offsets 0x000 to 0x3FC can be reached.
+|4 |[31:13] |Reserved |0.
+|5 |[63:32] |Write data |
+|6 .3+|CFG_ACK |[3:0] |Code |4'h6.
+|7 |[31:4] |Reserved |0.
+|8 |[63:32] |Read data |
+|===
+
+The offsets that the ATD forwards are listed in <<tab-cfg-forward>>.
+
+[[tab-cfg-forward]]
+.Register Offsets Forwarded to the ACD
+[cols="8,46,46",options="header"]
+|===
+|S.No. |Writes |Reads
+
+|1 |0x008, 0x010 |0x008, 0x010
+|2 |0x054 |0x058
+|3 |0x05C |0x05C
+|4 |0x068 to 0x254 |0x068 to 0x254
+|5 |0x258 to 0x264 |0x258 to 0x26C
+|6 |0x280, 0x290, 0x298 |0x280, 0x290, 0x298
+|===
+
+The ATD forwards one access at a time, and holds the APB access until the CFG_ACK has returned. The Register Forwarder, the state machine of the ACD-link slice that does this, is shown in <<fig-register-forwarder>>. Each of WRDATA or RDATA and DELAY lasts one cycle.
+
+[[fig-register-forwarder]]
+.Register Forwarder States
+image::ch07/fig-07-04-register-forwarder.svg[Register Forwarder States,pdfwidth=100%]
+
+A write to a register that the ATD also holds updates both halves (see <<sec-register-classes>>), and the value that a read returns is given in <<tab-registers>>.
+
+The timing of a forwarded read, of ddtp at offset 0x010, is shown in <<wave-apb-forwarded-read>>. Cycle 0 is the first cycle with PSEL high, and the address and the data are in hexadecimal.
+
+[[wave-apb-forwarded-read]]
+.Register Read Forwarded to the ACD
+image::ch07/wave-apb-forwarded-read.svg[Register Read Forwarded to the ACD,pdfwidth=92%]
+
+The cycles in <<wave-apb-forwarded-read>> are as follows:
+
+. *Cycles 0 and 1*: The APB access starts with PSEL at cycle 0 and PENABLE at cycle 1, and the ATD takes it as a register read from cycle 1.
+. *Cycle 3*: The ATD sends the one-beat CFG_ACCESS on T2C.
+. *Cycle 6*: The ACD answers with the one-beat CFG_ACK on C2T, which carries the read data.
+. *Cycles 8 and 9*: The ACD-link slice signals that the access is done at cycle 8, and the APB port answers with PREADY and the read data 0x20000002 at cycle 9. The access lasts 10 cycles, as listed in row 3 of <<tab-apb-latency>>, and a forwarded write lasts the same.
+
+[[sec-link-fault]]
+=== Fault Report
+
+The ACD keeps fault records in the Fault FIFO and sends each one as a 5-beat FAULT_RPT, only while it holds a fault credit (see <<sec-link-credits>>). If a record is waiting with no credit, then the ACD raises the fault-buffer-overflow error (see <<sec-acd-interrupts>>). The layout of FAULT_RPT is given in <<tab-fault-rpt>>.
+
+[[tab-fault-rpt]]
+.FAULT_RPT Layout
+[cols="8,8,12,24,48",options="header"]
+|===
+|S.No. |Beat |Bits |Field |Comment
+
+|1 |0 |[3:0] |Code |4'h8. Bits [63:4] are 0.
+|2 .6+|1 |[11:0] |Cause |
+|3 |[31:12] |Process ID |
+|4 |[32] |PV |
+|5 |[33] |Privilege |
+|6 |[39:34] |Transaction type |
+|7 |[63:40] |Device ID |
+|8 |2 |[63:0] |Reserved |0.
+|9 |3 |[63:0] |iotval |Becomes iotval of the fault record.
+|10 |4 |[63:0] |iotval2 |Becomes iotval2 of the fault record.
+|===
+
+The ATD accepts the first beat of a FAULT_RPT only when the Fault Queue can take a record. It puts beats 1 to 4 together into one 256-bit record for the Fault Queue, and answers each complete report with a one-beat FAULT_ACK (code 4'h8), so that every fault credit of the ACD is returned.footnote:[The present design differs: the ATD keeps one pending FAULT_ACK flag, and FAULT_ACK has the lowest priority on T2C. If two reports complete before the first FAULT_ACK is sent, then one acknowledgement is lost and the ACD keeps one fault credit fewer. The credits leak down to one, after which fault reports are sent one at a time (see <<sec-known-issues,known issue 12>>).] The ACD always accepts FAULT_ACK.
+
+[[sec-link-interrupt]]
+=== Interrupt
+
+The ACD sends its interrupt bits to the ATD in a one-beat INTERRUPT message, laid out as listed in <<tab-interrupt-msg>>.
+
+[[tab-interrupt-msg]]
+.INTERRUPT Layout
+[cols="8,8,12,24,48",options="header"]
+|===
+|S.No. |Beat |Bits |Field |Comment
+
+|1 .5+|0 |[3:0] |Code |4'hE.
+|2 |[4] |Reserved |0.
+|3 |[35:5] |Counter overflow |The overflow flags of HPM counters 1 to 31 of the ACD.
+|4 |[37:36] |ECC error |The two ECC-error flags.
+|5 |[63:38] |Reserved |0.
+|===
+
+The ACD sends a new message whenever any bit is pending, and clears each pending bit when the message that carries it is accepted. The ATD uses only the counter-overflow bits: it ORs them into iocountovf and sets ipsr.pmip (see <<sec-interrupts>>).
+
+[[sec-link-dbg]]
+=== Debug Translation
+
+The ATD sends a debug translation request as a 3-beat DBG request, and the ACD answers with a 2-beat DBG response (see <<sec-debug-translation>>). Both are laid out as listed in <<tab-dbg-msgs>>.
+
+[[tab-dbg-msgs]]
+.DBG Request and DBG Response Layouts
+[cols="7,17,8,12,22,34",options="header"]
+|===
+|S.No. |Message |Beat |Bits |Field |Comment
+
+|1 .4+|DBG request .2+|0 |[3:0] |Code |4'hF.
+|2 |[63:4] |Reserved |0.
+|3 |1 |[63:12] |IOVA[63:12] |From tr_req_iova. Bits [11:0] are 0.
+|4 |2 |[63:0] |tr_req_ctl |The 64-bit value of tr_req_ctl.
+|5 .3+|DBG response .2+|0 |[3:0] |Code |4'hF.
+|6 |[63:4] |Reserved |0.
+|7 |1 |[63:0] |Translation response |In the tr_response format.
+|===
+
+[[sec-link-arbitration]]
+=== Senders and Receivers
+
+Each sender sends one message at a time and never interleaves the beats of two messages. Inside each end, the receiver tells the sender that the link is connected. In the ATD, the C2T receiver also passes the invalidation token count and each invalidation, fence, fault, configuration and debug acknowledgement to the T2C sender. It holds each acknowledgement, read data, debug response and interrupt bit in a register until it is cleared or replaced.
+
+The sender tells the receiver when a configuration or debug access has ended, so that the receiver clears its acknowledgement. When software starts a debug request, the ACD-link slice tells the C2T receiver, which then holds the busy flag until the debug response arrives.
+
+[[sec-link-acd-sender]]
+==== ACD C2T Sender
+
+The C2T sender of the ACD has the following six inputs:
+
+. INTERRUPT, from the Interrupt Sender.
+. FAULT_RPT, from the Fault FIFO.
+. INV_ACK or FENCE_ACK, from the Invalidation Entries.
+. PTW_REQ, from the Walk Request FIFO.
+. CFG_ACK, from the ACD Registers.
+. DBG response, from the Debug Translation block.
+
+The sender always gives priority to the lower-numbered input. It chooses only between messages, and passes the ready of the link only to the input that it has chosen. Its states are listed in <<tab-acd-c2t-states>> and shown in <<fig-acd-c2t-states>>.
+
+[[tab-acd-c2t-states]]
+.ACD C2T Sender States
+[cols="6,22,72",options="header"]
+|===
+|S.No. |State |Behaviour
+
+|1 |INIT |Waits 16 cycles after reset, then moves to IDLE.
+|2 |IDLE |If the link is not connected, then offers CONNECT_REQ and moves to CONNECT once it has been accepted. If the link is connected, then chooses the next message and offers its first beat. A one-beat message that is accepted at once leaves the sender in IDLE. Every other chosen message moves the sender to the wait state of its input, except a DBG response whose first beat is not accepted, which is chosen again in the next cycle.
+|3 |CONNECT |Waits for the CONNECT_ACK, then moves to IDLE.
+|4 |WAIT_*LAST (one per input) |Sends the remaining beats of the chosen message, and returns to IDLE after the last beat.
+|===
+
+[[fig-acd-c2t-states]]
+.ACD C2T Sender States
+image::ch07/fig-07-03a-acd-c2t-states.svg[ACD C2T Sender States,pdfwidth=100%]
+
+[[sec-link-acd-receiver]]
+==== ACD T2C Receiver
+
+The T2C receiver of the ACD decodes the code of the first beat of each message and passes the message, beat by beat, to the following consumers:
+
+. PTW_ACK to the Walk Interface.
+. INV_REQ and FENCE_REQ to the Invalidation Entries.
+. FAULT_ACK to the fault credits.
+. CFG_ACCESS to the ACD Registers.
+. DBG request to the Debug Translation block.
+
+The ready of the link is the ready of the consumer of the current message. The receiver stays in a wait state for that consumer until the last beat, and then returns to IDLE. A message with an unknown code goes to a wait state that discards it up to its last beat. Before the link is connected, a code-0 message with bits [7:4] = 1 is taken as the CONNECT_ACK.
+
+[[sec-link-atd-receiver]]
+==== ATD C2T Receiver
+
+The states of the C2T receiver of the ATD are listed in <<tab-atd-c2t-states>> and shown in <<fig-atd-c2t-states>>.
+
+[[tab-atd-c2t-states]]
+.ATD C2T Receiver States
+[cols="6,18,76",options="header,unbreakable"]
+|===
+|S.No. |State |Behaviour
+
+|1 |IDLE |Accepts a code-0 message at any time. Once connected, accepts a one-beat message (INV_ACK, FENCE_ACK, CFG_ACK or INTERRUPT) and moves to END; accepts the first beat of a PTW_REQ only if the CDW Request FIFO is not full, the first beat of a FAULT_RPT only if the Fault Queue can take a record, and the first beat of a DBG response at once, and moves to the wait state of that message.
+|2 |WAIT_PLAST |Accepts beat 1 of the PTW_REQ, writes both beats into the CDW Request FIFO and returns to IDLE.
+|3 |WAIT_FLAST |Accepts beats 1 to 4 of the FAULT_RPT, passes the record to the Fault Queue and returns to IDLE.
+|4 |WAIT_DLAST |Accepts the last beat of the DBG response and returns to IDLE.
+|5 |END |Pauses for one cycle, then returns to IDLE.
+|===
+
+[[fig-atd-c2t-states]]
+.ATD C2T Receiver States
+image::ch07/fig-07-03b-atd-c2t-states.svg[ATD C2T Receiver States,pdfwidth=100%]
+
+[[sec-link-atd-sender]]
+==== ATD T2C Sender
+
+The T2C sender of the ATD has the following five inputs:
+
+. INV_REQ or FENCE_REQ, from the ACD Command FIFO, but only while the invalidation token allows it (see <<sec-link-inval>>).
+. PTW_ACK, from the Walk Result FIFO.
+. CFG_ACCESS, from the Register Forwarder of the ACD-link slice.
+. DBG request, from the debug translation registers of the ACD-link slice.
+. FAULT_ACK, when a fault report has completed.
+
+The sender always gives priority to the lower-numbered input, and chooses only in IDLE. It starts inputs 1 to 4 only when the link is ready. Its states are listed in <<tab-atd-t2c-states>> and shown in <<fig-atd-t2c-states>>.
+
+[[tab-atd-t2c-states]]
+.ATD T2C Sender States
+[cols="6,22,72",options="header"]
+|===
+|S.No. |State |Behaviour
+
+|1 |IDLE |Sends CONNECT_ACK once when the link becomes connected. Then chooses the next message.
+|2 |CQ_RD, CQ_LAST |Sends the header and the two command beats of an INV_REQ or FENCE_REQ.
+|3 |PTW_RD, PTW_LAST |Sends beat 0 of a PTW_ACK from the head of the Walk Result FIFO, then the other 4 beats.
+|4 |CFG_RD, CFG_LAST |Sends the CFG_ACCESS, then waits in CFG_LAST until the CFG_ACK has returned.
+|5 |DBG_LAST, DBG_ACK |Sends the 3 beats of the DBG request, then returns to IDLE. DBG_ACK lasts one cycle, since the debug acknowledgement from the C2T receiver is always high.
+|6 |FQ_LAST |Sends the one-beat FAULT_ACK, then returns to IDLE.
+|===
+
+[[fig-atd-t2c-states]]
+.ATD T2C Sender States
+image::ch07/fig-07-03c-atd-t2c-states.svg[ATD T2C Sender States,pdfwidth=100%]
+
+Since the sender waits in CFG_LAST for the CFG_ACK, every T2C message, including INV_REQ, FENCE_REQ and PTW_ACK, waits behind a forwarded register access until the ACD has answered it.

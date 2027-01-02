@@ -1,0 +1,226 @@
+[[sec-table-walk]]
+== Table Walk
+
+The Table Walk block (block H in <<fig-atd-blocks>>) turns each walk request from the ACD into a walk result. It finds the device context and, if needed, the process context, and then walks the page tables. Its internal structure is shown in two figures, split at the boundary between the CDW and the PTW.
+
+The Table Walk block is made up of the following blocks:
+
+. *Context Directory Walker (CDW)*: Finds the device context and the process context of each request, and checks them (see <<sec-cdw>>).
+. *Page-Table Walker (PTW)*: Walks the first-stage and second-stage page tables and translates MSI addresses (see <<sec-ptw>>).
+. *DDTC, PDTC, S1PTC and S2PTC*: The four caches of the ATD, for device contexts, process contexts, first-stage PTEs and second-stage PTEs (see <<sec-atd-caches>>).
+. *Invalidation Engine*: Carries out the invalidation commands of the Command Queue on the four caches (see <<sec-atd-invalidation>>).
+. *Walk slice*: The register slice of the Table Walk block. It keeps the copies of fctl, ddtp and the HPM registers that the Table Walk block needs (see <<sec-atd-registers>>).
+. *Performance monitor*: 31 counter slices for the events of the Table Walk block (see <<sec-hpm>>).
+
+The context walker side, with the CDW input FIFOs, the CDW state machine, the DDTC and the PDTC, is shown in <<fig-table-walk-cdw>>.
+
+The page-table walker side, with the PTW Request FIFO, the PTW state machine, the S1PTC and the S2PTC, the Invalidation Engine, the walk slice and the performance monitor, is shown in <<fig-table-walk-ptw>>.
+
+In both figures, the width given for a cache lookup, hit or update bundle is that of its key or content field.
+
+The numbered connections of <<fig-table-walk-cdw>> are named in its Key. In addition, the following hold for them:
+
+. Each CDW input FIFO tells its writer when it is full.
+. The CDW looks up the DDTC with the device ID and the PDTC with the device ID and process ID.
+. The CDW reads directory entries on its own read port of the Table-Walk Port Arbiter.
+. The CDW writes one walk request per translation into the PTW Request FIFO (see <<sec-cdw-nested>> for the return path of a process-directory pointer).
+. The CDW sends 256-bit fault records to the Fault Queue on its own port, page requests to the Page Request Queue and page responses to the ATS Link.
+
+[page-layout=landscape]
+<<<
+
+[[fig-table-walk-cdw]]
+.Table Walk: Context Walker Side
+image::ch08/fig-08-01-table-walk-cdw.svg[Table Walk: Context Walker Side,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+[[fig-table-walk-ptw]]
+.Table Walk: Page-Table Walker Side
+image::ch08/fig-08-02-table-walk-ptw.svg[Table Walk: Page-Table Walker Side,pdfwidth=100%]
+
+
+The numbered connections of <<fig-table-walk-ptw>> are named in its Key. In addition, the following hold for them:
+
+. The PTW reads the PTW Request FIFO one request at a time, and returns the translated page number and the done and flush indications to the CDW (see <<sec-cdw-nested>>).
+. The PTW looks up the S1PTC with the IOVA and the S2PTC with the guest-physical address, and writes each PTE line that it reads into both.
+. The PTW reads page tables on its own read port and writes D bits on its own write port of the Table-Walk Port Arbiter.
+. The PTW sends A-bit updates to the MSI engine as an address and one data byte (see <<sec-ptw-ad>>).
+. The PTW sends its 256-bit fault records to the Fault Queue on its own port.
+. The Invalidation Engine and its handshake with the four caches are described in <<sec-atd-invalidation>>.
+. The ATS response and ATS fault paths of the PTW are never reached (see <<sec-cdw-walk>>).
+
+The walk slice and the performance monitor have the following five groups of unnumbered connections:
+
+. The walk slice gives the CDW the root page number and mode of ddtp, the capabilities, fctl.BE and fctl.GXL, and gives the S2PTC fctl.GXL.
+. The walk slice is written and read through the APB front end (see <<sec-apb-contract>>).
+. The walk slice gives the performance monitor the event selections, the inhibit bits, the counter values written by software and the overflow-clear pulse.
+. The performance monitor counts the walk events that the CDW and the PTW report, with their IDs for filtering, and sends its counter values, read-valid bits and overflow flags to the ACD Link.
+. The walk slice sends the event selections, the overflow-clear pulse and the overflow flag of the cycle counter (bit 0 of the overflow flags) to the ACD Link (see <<sec-hpm>>).
+
+[[sec-table-walk-buffers]]
+=== Buffers
+
+The buffers of the Table Walk block, and the buffers that it writes in neighbouring blocks, are listed in <<tab-table-walk-buffers>>. All of them are built from flops. A FIFO gives its oldest entry to its reader in the same cycle, without a read register. The RAMs of the four caches are described in <<sec-atd-caches>>.
+
+[[tab-table-walk-buffers]]
+.Table Walk Buffers
+[cols="7,24,17,17,35",options="header"]
+|===
+|S.No. |Buffer |Block |Depth × width |Comment
+
+|1 |CDW Request FIFO |CDW |16 × 128 |Walk requests from the ACD. The ACD Link writes the two 64-bit halves of a request as one entry.
+|2 |ATS Request FIFO |CDW |16 × 192 |ATS translation requests from the ATS Link.
+|3 |Page Request FIFO |CDW |16 × 128 |Page requests from the ATS Link.
+|4 |PTW Request FIFO |PTW |16 × 465 |Walk requests that the CDW has prepared, and second-stage translations of process-directory pointers.
+|5 |Invalidation Engine entries |Invalidation Engine |4 (LITE), 16 (default) |One entry for each invalidation or fence command (see <<sec-atd-invalidation>>).
+|6 |Multi-update block |S1PTC and S2PTC |1 line, 2 trackers |Holds the PTE line that is being written into the cache, and tracks up to 2 unacknowledged updates (see <<sec-ptc>>).
+|7 |Walk Result FIFO |ACD Link |See <<tab-link-buffers>> |Walk results to the ACD (see <<sec-ptw-result>>).
+|8 |A/D FIFO |MSI engine |16 entries |Posted A-bit updates (see <<sec-ptw-ad>>). The PTW does not finish a walk that needs an A-bit update until the FIFO has taken the update.footnote:[The present design differs: the PTW does not check whether the FIFO is full, and an A-bit update that arrives when it is full is dropped, so the A bit of that PTE is never set although the access completes (see <<sec-known-issues,known issue 9>>).]
+|===
+
+[[sec-cdw]]
+=== Context Directory Walker
+
+The CDW has three input FIFOs of 16 entries each: one for walk requests from the ACD (128 bits per entry), one for ATS translation requests (192 bits) and one for page requests (128 bits). It serves one request at a time. When it is idle, it takes the next request with the fixed priority page requests, then ATS requests, then walk requests. It puts each request into the same internal layout and remembers which kind it is.
+
+The internal request carries IOVA[63:12], the last flag of a page request, the privilege bit, the 6-bit transaction type, the 24-bit device ID, the 20-bit process ID, PV and an 8-bit request index. From the transaction type, the CDW works out whether the request is translated, whether it is a store and whether it is a read for execute.
+
+Every memory read of the CDW fetches one aligned 64-byte line, as a burst of two 256-bit beats.
+
+[[sec-cdw-states]]
+==== CDW State Machine
+
+The CDW is controlled by one state machine, whose states are listed in <<tab-cdw-states>>.
+
+[[tab-cdw-states]]
+.CDW States
+[cols="7,30,63",options="header"]
+|===
+|S.No. |State |Function
+
+|1 |IDLE |Waits for a request. Takes a page request first, then an ATS request, then a walk request.
+|2 |CDW_PRI_REQ, CDW_ATS_REQ, CDW_ACD_REQ |Reads the request from its FIFO into the internal request layout.
+|3 |CDW_LOOKUP_DELAY |Waits one cycle.
+|4 |CDW_LOOKUP_REQ |Sends a lookup to the DDTC, or to the PDTC once the device context is known.
+|5 |CDW_LOOKUP_ACK |Waits for the answer of the cache and selects the next step.
+|6 |DC_L2_REQ, DC_L1_REQ, DC_L0_REQ |Sends the read of one device-directory level and waits for the address handshake.
+|7 |DC_L2_ENTRY, DC_L1_ENTRY, DC_L0_ENTRY |Waits for the last data beat and checks the entry.
+|8 |DC_UPDATE_ACK |Writes the device context into the DDTC and waits until the DDTC takes it.
+|9 |PC_L2_REQ, PC_L1_REQ, PC_L0_REQ |Sends the read of one process-directory level.
+|10 |PC_L2_ENTRY, PC_L1_ENTRY, PC_L0_ENTRY |Waits for the last data beat and checks the entry.
+|11 |PC_UPDATE_ACK |Writes the process context into the PDTC.
+|12 |GUEST_TR |Writes a second-stage translation of a process-directory pointer into the PTW Request FIFO.
+|13 |GUEST_DONE |Waits for the PTW to return the translated page number.
+|14 |CDW_END |Hands the request on, and returns to IDLE when the PTW Request FIFO has space.
+|15 |ERROR |Reports the fault, and returns to IDLE when the PTW Request FIFO has space or the Fault Queue is ready.
+|===
+
+The states are written on the boxes of <<fig-cdw-flow>>, whose steps are listed in <<sec-cdw-walk>>. The following three transitions are not shown in the figure:
+
+. In CDW_LOOKUP_ACK, after a DDTC hit on a device context with PDTV = 1, the CDW always looks up the PDTC. If the request has PV = 1 or the device context has DPE = 1, then it goes back to CDW_LOOKUP_REQ. Otherwise it stays in CDW_LOOKUP_ACK and takes the answer of the PDTC lookup that it has already issued.
+. From GUEST_TR, the CDW goes to GUEST_DONE when the PTW Request FIFO has space. From GUEST_DONE, when the PTW has returned the page number, it continues with the PDTC lookup (after the root) or with PC_L1_REQ or PC_L0_REQ (after a non-leaf pointer).
+. A fault found in any state takes the CDW to ERROR. A flush from the PTW in GUEST_TR or GUEST_DONE returns it to IDLE.
+
+[[sec-cdw-walk]]
+==== Context Walk
+
+The steps of the context walk are shown in <<fig-cdw-flow>>. A box that is one state of the CDW carries its state name in italics, and the red numbers are the numbers of the steps below.
+
+[[fig-cdw-flow]]
+.Context Walk Flow
+image::ch08/fig-08-03-cdw-flow.svg[Context Walk Flow,pdfwidth=100%]
+
+The context walk is carried out as follows:
+
+. After it has taken a request, the CDW waits one cycle and then looks up the device ID in the DDTC.
+. On a DDTC hit, the CDW checks the cached device context against the request: EN_ATS for a translated or ATS request, PV = 1 with PDTV = 0, and the width of the process ID. A failed check is a fault.
+. On a DDTC miss, the CDW walks the device directory from the root level that ddtp.mode selects, as listed in <<tab-cdw-index>>. Any other mode is an error.
+. At each non-leaf level, the CDW selects the 8-byte entry from the 64-byte line with the device-ID bits of that level, and checks that it is valid and that its reserved bits are 0.
+. When it has read the leaf device context, the CDW checks it (see <<sec-cdw-checks>>). If the second stage is not Bare and PDTV = 1, then it first has the root of the process directory translated by the PTW (see <<sec-cdw-nested>>). It then writes the device context into the DDTC.
+. If the device context has PDTV = 1, then the CDW looks up the device ID and process ID in the PDTC. A request without a process ID is looked up with process ID 0, whatever the value of DPE.footnote:[With DPE = 0, a request without a process ID is translated with the process context of process ID 0 instead of a Bare first stage (see <<sec-known-issues,known issue 25>>).]
+. On a PDTC hit, the CDW checks the cached process context against the request: a supervisor request needs ENS = 1. A failed check is a fault.
+. On a PDTC miss, the CDW walks the process directory from the root level that the fsc.mode field of the device context selects, as listed in <<tab-cdw-index>>. It selects the 16-byte process context from the 64-byte line with address bits [5:4], checks it, and writes it into the PDTC.
+. For a walk request from the ACD, the CDW then sends one 465-bit walk request to the PTW through the 16-entry PTW Request FIFO. This record carries the MSI parameters, the IDs, SADE and GADE (each enabled only if the AMO_HWAD capability is set), the root page numbers and modes of both stages, the context flags and the IOVA.
+
+The CDW writes only leaf contexts into the DDTC and the PDTC.footnote:[The CDW can resume a walk from a hit in the non-leaf levels of the DDTC or the PDTC, but since those levels are never written, it never does so (see <<sec-known-issues,known issue 18>>).]
+
+[[tab-cdw-index]]
+.Device and Process Directory Levels
+[cols="7,14,22,22,14,21",options="header"]
+|===
+|S.No. |Directory |Mode |Starts at |Index |Entry size
+
+|1 .3+|Device |3LVL (4) |Level 2 |DID[23:15] |8 bytes
+|2 |2LVL (3) |Level 1 |DID[14:6] |8 bytes
+|3 |1LVL (2) |Level 0 |DID[5:0] |64 bytes (extended format)
+|4 .3+|Process |PD20 |Level 2 |PID[19:17] |8 bytes
+|5 |PD17 |Level 1 |PID[16:8] |8 bytes
+|6 |PD8 |Level 0 |PID[7:0] |16 bytes
+|===
+
+A walk request from the ACD is the only kind that the CDW sends to the PTW. ATS requests and page requests have their contexts found and checked, but are never sent to the PTW.footnote:[As a result, the ATS response path of the PTW cannot be reached, and ATS translation requests are not translated (see <<sec-open-questions-list,open question 1>>).]
+
+[[sec-cdw-nested]]
+==== Second-Stage Translation of Process Directory Pointers
+
+If the second stage of the device context is not Bare (iohgatp.mode) and PDTV = 1, then the root of the process directory (fsc.ppn) and every non-leaf pointer in it are guest-physical addresses. The CDW translates each of them through the PTW before it uses it, as follows:
+
+. The CDW sends a second-stage-only request to the PTW, as a normal record in the PTW Request FIFO, and waits.
+. When the PTW reaches the second-stage leaf, it returns the physical page number to the CDW, without sending a walk result to the ACD.
+. If the second-stage walk faults, then the PTW tells the CDW to abandon the request, and the CDW returns to idle.
+
+Since the request queues behind all earlier walk requests in the PTW Request FIFO, the context walk waits until all earlier page walks are done. The device context that is written into the DDTC after the root of the process directory has been translated holds the translated root page number in place of the guest-physical one.
+
+[[sec-cdw-checks]]
+==== Context Checks and Faults
+
+The faults that the CDW raises are listed in <<tab-cdw-causes>>.
+
+[[tab-cdw-causes]]
+.Fault Causes Raised by the CDW
+[cols="7,9,22,62",options="header"]
+|===
+|S.No. |Cause |Name |Raised when
+
+|1 |256 |All inbound transactions disallowed |ddtp.mode is Off, or is not 1LVL, 2LVL or 3LVL.
+|2 |258 |DDT entry not valid |A non-leaf device-directory entry, or the device context, has V = 0.
+|3 |259 |DDT entry misconfigured a|The device context has one of the following:
+
+. Reserved bits set.
+. EN_ATS = 0 with T2GPA or EN_PRI set.
+. EN_PRI = 0 with PRPR set.
+. PDTV = 0 with DPE set.
+. SBE different from fctl.BE.
+. SXL = 1, or fctl.GXL = 1.
+. T2GPA set with a Bare second stage.
+. An unsupported or misaligned second stage (iohgatp.ppn[1:0] not 0).
+. An unsupported fsc mode.
+. Malformed MSI fields.
+|4 |260 |Transaction type disallowed a|One of the following:
+
+. The device ID is wider than the device directory allows.
+. A request with PV = 1 for a device context with PDTV = 0.
+. The process ID is wider than the process directory allows.
+. A translated or ATS request for a device context with EN_ATS = 0.
+. A supervisor request for a process context with ENS = 0.
+|5 |266 |PDT entry not valid |A non-leaf process-directory entry, or the process context, has V = 0.
+|6 |267 |PDT entry misconfigured |The process context fails its checks.
+|7 |268 |DDT data corruption |A read of the device directory returns a response other than OKAY.
+|8 |269 |PDT data corruption |A read of the process directory returns a response other than OKAY.
+|===
+
+The CDW uses fctl.BE (bit 0) and fctl.GXL (bit 2), and the root page number and mode of ddtp.
+
+A CDW fault record has the usual 256-bit layout, with the cause, the process ID, PV, the privilege bit, the transaction type, the device ID, the IOVA as iotval and 0 as iotval2. If the device context has DTF = 1, then the CDW reports only the faults found while it locates or checks the device context, and does not report faults found in the process directory.
+
+When a walk request from the ACD faults in the CDW, the CDW still sends a record to the PTW, marked as a CDW error. The PTW then returns an error result to the ACD, in order with the other walk results.
+
+[[sec-cdw-page-requests]]
+==== Page Requests
+
+For a page request, the CDW finds and checks the context as for any other request, and then takes the following two actions:
+
+. If the context check passed and the device context enables ATS and PRI, then the CDW passes the page request to the Page Request Queue (see <<sec-pq>>).
+. If the device context enables ATS, PRI and PRPR, and the message is the last of its group, then the CDW sends a page response to the ATS Link. The response code is 0 if the context check failed and 2 if it passed.footnote:[The CDW also has a response code of 1 for a device context that does not enable ATS or PRI, but in that case no response is sent.]

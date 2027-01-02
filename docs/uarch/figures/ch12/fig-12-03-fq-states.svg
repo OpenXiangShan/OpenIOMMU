@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="711.7" height="601.8" viewBox="-20.1 -49.7 711.7 601.8">
+<rect data-bg="1" x="-20.1" y="-49.7" width="711.7" height="601.8" fill="#ffffff"/>
+<circle cx="90.0" cy="240.0" r="44.5" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="90.0" y="244.3" font-family="Carlito" font-size="12.189292543021034" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">IDLE</text>
+<circle cx="300.0" cy="100.0" r="44.5" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="300.0" y="104.3" font-family="Carlito" font-size="12.189292543021034" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">ACD_AW_REQ</text>
+<circle cx="470.0" cy="100.0" r="44.5" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="470.0" y="104.3" font-family="Carlito" font-size="12.189292543021034" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">ACD_W_DATA</text>
+<circle cx="300.0" cy="240.0" r="44.5" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="300.0" y="244.3" font-family="Carlito" font-size="12.189292543021034" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">PTW_AW_REQ</text>
+<circle cx="470.0" cy="240.0" r="44.5" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="470.0" y="244.3" font-family="Carlito" font-size="12.189292543021034" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">PTW_W_DATA</text>
+<circle cx="300.0" cy="380.0" r="44.5" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="300.0" y="384.3" font-family="Carlito" font-size="12.189292543021034" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">CDW_AW_REQ</text>
+<circle cx="470.0" cy="380.0" r="44.5" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="470.0" y="384.3" font-family="Carlito" font-size="12.189292543021034" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">CDW_W_DATA</text>
+<circle cx="630.0" cy="240.0" r="44.5" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="630.0" y="244.3" font-family="Carlito" font-size="12.189292543021034" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">B_RESP</text>
+<circle cx="90.0" cy="450.0" r="44.5" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="90.0" y="454.3" font-family="Carlito" font-size="12.189292543021034" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">ERROR</text>
+<path d="M23.5,240.0 L42.4,240.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="45.5,240.0 39.3,237.4 39.3,242.6" fill="#000000"/>
+<text x="20.5" y="244.0" font-family="Carlito" font-size="11.472275334608032" font-weight="normal" font-style="normal" fill="#000" text-anchor="end">reset</text>
+<path d="M118.6,205.9 Q175.0,130.0 249.9,112.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="256.7,110.4 250.6,114.7 249.3,109.3" fill="#000000"/>
+<text x="189.9" y="156.4" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-34.7 189.9 156.4)">fqen, ACD Link</text>
+<text x="197.1" y="166.9" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-34.7 197.1 166.9)">FIFO not empty</text>
+<path d="M134.4,236.6 Q195.0,232.0 248.6,236.1" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="255.6,236.6 248.4,238.9 248.9,233.3" fill="#000000"/>
+<text x="195.0" y="213.9" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 195.0 213.9)">fqen, PTW FIFO not empty,</text>
+<text x="195.0" y="226.6" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 195.0 226.6)">ACD Link FIFO empty</text>
+<path d="M124.5,268.2 Q205.0,334.0 253.6,357.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="259.9,360.6 252.4,360.1 254.9,355.0" fill="#000000"/>
+<text x="210.1" y="307.4" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(34.3 210.1 307.4)">fqen, CDW FIFO</text>
+<text x="202.9" y="317.8" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(34.3 202.9 317.8)">only not empty</text>
+<path d="M344.1,93.8 Q385.0,88.0 419.0,92.8" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="425.9,93.8 418.6,95.6 419.4,90.0" fill="#000000"/>
+<text x="385.0" y="83.2" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 385.0 83.2)">fq_awready</text>
+<path d="M506.0,126.2 Q566.0,170.0 595.2,202.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="600.0,207.2 593.2,203.9 597.3,200.1" fill="#000000"/>
+<text x="564.5" y="162.5" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(40.7 564.5 162.5)">fq_wready</text>
+<path d="M344.1,233.8 Q385.0,228.0 419.0,232.8" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="425.9,233.8 418.6,235.6 419.4,230.0" fill="#000000"/>
+<text x="385.0" y="223.2" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 385.0 223.2)">fq_awready</text>
+<path d="M514.0,233.4 Q550.0,228.0 579.1,232.4" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="586.0,233.4 578.7,235.1 579.5,229.6" fill="#000000"/>
+<text x="550.0" y="223.0" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 550.0 223.0)">fq_wready</text>
+<path d="M344.1,373.8 Q385.0,368.0 419.0,372.8" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="425.9,373.8 418.6,375.6 419.4,370.0" fill="#000000"/>
+<text x="385.0" y="363.2" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 385.0 363.2)">fq_awready</text>
+<path d="M506.0,353.8 Q566.0,310.0 595.2,278.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="600.0,272.8 597.3,279.9 593.2,276.1" fill="#000000"/>
+<text x="554.5" y="305.8" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-40.7 554.5 305.8)">fq_wready</text>
+<path d="M630.0,195.5 Q360.0,-204.0 93.9,189.7" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="90.0,195.5 91.6,188.1 96.2,191.3" fill="#000000"/>
+<text x="360.0" y="-24.6" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 360.0 -24.6)">fq_bvalid, OKAY:</text>
+<text x="360.0" y="-11.9" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(0.0 360.0 -11.9)">tail + 1, record written</text>
+<path d="M609.9,279.7 Q420.0,655.0 133.7,477.2" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="127.8,473.5 135.2,474.8 132.3,479.6" fill="#000000"/>
+<text x="391.6" y="508.7" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-21.9 391.6 508.7)">fq_bvalid, not OKAY: fqmf = 1</text>
+<path d="M70.3,279.9 Q38.0,345.0 67.1,403.8" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="70.3,410.1 64.6,405.1 69.7,402.6" fill="#000000"/>
+<text x="39.1" y="345.0" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(90.0 39.1 345.0)">fqen, record waiting,</text>
+<text x="26.4" y="345.0" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(90.0 26.4 345.0)">queue full: fqof = 1</text>
+<path d="M109.7,410.1 Q142.0,345.0 112.9,286.2" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="109.7,279.9 115.4,284.9 110.3,287.4" fill="#000000"/>
+<text x="105.5" y="345.0" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-90.0 105.5 345.0)">software writes 1</text>
+<text x="118.2" y="345.0" font-family="Carlito" font-size="10.755258126195029" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-90.0 118.2 345.0)">to fqmf or fqof</text>
+<rect x="-19.1" y="-48.7" width="709.7" height="599.8" fill="none" stroke="#002060" stroke-width="1"/>
+</svg>

@@ -1,0 +1,163 @@
+[[sec-ptw]]
+== Page-Table Walker
+
+The PTW is the second walker of the Table Walk block (block H in <<fig-atd-blocks>>) and is drawn in <<fig-table-walk-ptw>>. It takes the walk requests that the CDW has prepared, walks the page tables and returns a walk result to the ACD. It has one request FIFO (see <<tab-table-walk-buffers>>) and one walk state machine.
+
+The PTW supports Sv39 and Sv48 for the first stage, and Sv39x4 and Sv48x4 for the second stage; it has four levels (3 to 0) for each stage and no Sv57 level. Every memory read of the PTW fetches one aligned 64-byte line, which holds 8 PTEs, as a burst of two beats, and the PTW always accepts read data.
+
+[[sec-ptw-states]]
+=== PTW State Machine
+
+The states of the PTW are listed in <<tab-ptw-states>>.
+
+[[tab-ptw-states]]
+.PTW States
+[cols="7,30,63",options="header"]
+|===
+|S.No. |State |Function
+
+|1 |IDLE |Waits for a record in the PTW Request FIFO.
+|2 |PTW_LOOKUP_DELAY |Decodes the record. Goes straight to PTW_END for a walk with both stages Bare and for a record that the CDW has marked as faulty.
+|3 |PTW_LOOKUP_REQ |Sends a lookup to the S1PTC or the S2PTC.
+|4 |PTW_LOOKUP_ACK |Waits for the answer and selects the level at which the walk goes on.
+|5 |PTW_MSI_DELAY |Prepares the read of an MSI PTE.
+|6 |S1_L3_REQ to S1_L0_REQ |Sends the read of the line that holds the first-stage PTE of the level.
+|7 |S1_L3_PTE to S1_L0_PTE |Waits for the line, checks the PTE and writes the line into the S1PTC.
+|8 |S2_L3_REQ to S2_L0_REQ |Sends the read of the line that holds the second-stage PTE of the level.
+|9 |S2_L3_PTE to S2_L0_PTE |Waits for the line, checks the PTE and writes the line into the S2PTC.
+|10 |AW_REQ_S1, AW_REQ |Sends the address of a D-bit write, for a first-stage leaf during a two-stage walk, or for the final leaf.
+|11 |W_DATA |Sends the data beat of the D-bit write.
+|12 |B_RESP |Waits for the write response.
+|13 |PTW_END |Writes the walk result, and returns to IDLE when the Walk Result FIFO has space.
+|14 |ERROR |Writes the error result and the fault record, and returns to IDLE when the Walk Result FIFO has space and the Fault Queue is ready.
+|===
+
+The transitions are shown in two figures, numbered T1 to T34: the lookup and its exits in <<fig-ptw-lookup-states>>, and the level reads and the D-bit write in <<fig-ptw-walk-states>>. One REQ and PTE pair of a stage stands for its four levels k = 3 to 0 (S1_Lk_REQ/S1_Lk_PTE, S2_Lk_REQ/S2_Lk_PTE). A dashed circle is a state whose own transitions are drawn in the other figure.
+
+[[fig-ptw-lookup-states]]
+.PTW States: Lookup
+image::ch09/fig-09-02a-ptw-lookup-states.svg[PTW States: Lookup,pdfwidth=100%]
+
+[[fig-ptw-walk-states]]
+.PTW States: Level Walk and D-Bit Write
+image::ch09/fig-09-02b-ptw-walk-states.svg[PTW States: Level Walk and D-Bit Write,pdfwidth=100%]
+
+The figures do not show the following four rules:
+
+. PTW_LOOKUP_REQ looks up the S1PTC, or the S2PTC when only the second stage is enabled (T3). When the second stage is enabled, every first-stage step goes back to PTW_LOOKUP_REQ to look up the S2PTC (T6, T19).
+. The PTW counts the first-stage levels left. A second-stage leaf for a first-stage table address returns to the first-stage level that the PTW has counted (T26).
+. A second-stage leaf for a process-directory pointer of the CDW returns to IDLE without a walk result (T27, see <<sec-cdw-nested>>).
+. For an MSI address, the PTW enters the second-stage column at S2_L1_PTE, from PTW_MSI_DELAY (T13) or from S1_L0_PTE (T23), and passes straight to S2_L0_REQ, where it reads the line of the MSI PTE (T25). No D-bit write is made for an MSI PTE (T29).
+
+[[sec-ptw-single]]
+=== Single-Stage Walk
+
+If both stages are Bare, or if the request is translated and T2GPA is off, then the PTW does no lookup and returns the IOVA as the physical address. Otherwise, with only the first stage enabled, it walks as follows:
+
+. The PTW checks that the IOVA is canonical for Sv39 or Sv48.
+. The PTW looks up the S1PTC with the IOVA, PSCID, GSCID and GV.
+. If the S1PTC hits at level 0 (a 4KB leaf), then the walk ends at once.
+. If the S1PTC hits at a level k above 0 (a cached non-leaf PTE), then the walk resumes at level k-1 as if that PTE had just been read.
+. If the S1PTC misses, then the walk starts at the root: level 3 for Sv48 and level 2 for Sv39.
+. At each level, the PTW reads the 64-byte line that holds the PTE and writes all 8 PTEs of the line into the S1PTC.
+. A leaf PTE found at level 3, 2 or 1 gives a 512GB, 1GB or 2MB superpage. The PTW checks that the unused low bits of its page number are 0, and faults a misaligned superpage.
+
+With only the second stage enabled, the PTW treats the IOVA as a guest-physical address. It looks up the S2PTC, and on a miss starts at level 3 for Sv48x4 or level 2 for Sv39x4. The second-stage root table is 16KB: its index is GPA[49:39] for Sv48x4 and GPA[40:30] for Sv39x4, appended to iohgatp.ppn[43:2]. Each PTE that the PTW reads is written into the S2PTC together with the other 7 PTEs of its line.
+
+[[sec-ptw-nested]]
+=== Two-Stage Walk
+
+With both stages enabled, every first-stage PTE address is a guest-physical address that has to be translated by the second stage first. The order of the walk is shown in <<fig-ptw-nested>>, in which the red numbers are the numbers of the steps below.
+
+[[fig-ptw-nested]]
+.Two-Stage Walk Order
+image::ch09/fig-09-01-ptw-nested.svg[Two-Stage Walk Order,pdfwidth=64%]
+
+The two-stage walk is carried out as follows:
+
+. The PTW first looks up the S1PTC, and then always looks up the S2PTC with the guest-physical address of the first-stage root PTE (iosatp.ppn plus the top virtual page number times 8).footnote:[With the second stage enabled, an S1PTC hit is not used to shorten the walk; the first stage is always walked from its root.]
+. For each first-stage level, the PTW walks the second stage for the guest-physical address of the first-stage PTE, starting from the level of the S2PTC hit or from the second-stage root.
+. The PTW then reads the first-stage PTE at the resulting physical address and writes its line into the S1PTC.
+. If the PTE is not a leaf, then the PTW looks up the S2PTC for the address of the next first-stage PTE, and repeats steps 2 and 3. The PTW counts the first-stage levels left, so that after each second-stage leaf it returns to the next first-stage level.
+. When it has found the first-stage leaf, the PTW forms the final guest-physical address from the leaf page number and the IOVA offset. It then does one more S2PTC lookup and second-stage walk, which gives the final physical address.
+
+For a store, the PTW writes the D bit of the first-stage leaf (if SADE is set and D = 0) before it forms the final guest-physical address. It writes the D bit of the final second-stage leaf (if GADE is set and D = 0) before it ends the walk (see <<sec-ptw-ad>>).
+
+[[sec-ptw-msi]]
+=== MSI Address Translation
+
+The PTW treats a request as an MSI write when all of the following hold: the first stage is Bare, msiptp.mode is not Off, the request is a store, and the IOVA matches the MSI address pattern under the mask. With the first stage enabled, the match is made on the page number of the first-stage leaf. A read that matches the MSI pattern is reported with cause 1 before the MSI page table is read; for a read, the match is made on the IOVA even when the first stage is enabled (see <<sec-open-questions-list,open question 6>>).
+
+For an MSI write, the PTW translates the address as follows:
+
+. The PTW forms the address of the MSI PTE from msiptp.ppn and the interrupt-file number, which it takes from the address bits selected by the mask.
+. The PTW reads the 64-byte line and selects the 16-byte MSI PTE with address bits [5:4]. The S2PTC is not written with this line.
+. If the MSI PTE has mode 3 (flat), then the PTW returns its page number as the physical address.
+. If the MSI PTE has mode 1 (MRIF), then the PTW returns the address of the interrupt file, and adds the notice page number and the 11-bit notice identity to the result.
+
+[[sec-ptw-ad]]
+=== A and D Bit Updates
+
+Hardware update of the A and D bits is enabled for each device by SADE for the first stage and GADE for the second stage, each enabled only if the AMO_HWAD capability is set. If hardware update is disabled, then a leaf with A = 0, or a store to a leaf with D = 0, is a page fault.
+
+If hardware update is enabled, then the PTW sets the A bit, and the D bit for a store, in memory before the translation is used. It updates the leaf in one of the following two ways:
+
+. If the leaf needs only its A bit set, then the PTW posts a 1-byte update of 0x40 to the 16-entry A/D FIFO of the MSI engine (see <<sec-msi-engine>>), and does not wait for the write itself.footnote:[The PTW is meant to wait until the FIFO has taken the update. The present design does not check whether the FIFO is full, so an update can be dropped (see <<sec-known-issues,known issue 9>>).]
+. If a store needs the D bit set, then the PTW itself writes the single byte 0xC0 (A and D) and waits for the write response before it goes on. During a two-stage walk, a D-bit write to a first-stage leaf uses write ID 5 and the walk then resumes; a D-bit write to the final leaf uses ID 6 and ends the walk.
+
+Both kinds of write are atomic bit-set stores (AWATOP = 6'h13), so that the other bits of the PTE are kept. The second-stage D bit is updated only for the final second-stage translation, and not for the second-stage translations of first-stage table addresses. If SADE is enabled, then the copy of the PTE that the PTW writes into the S1PTC already has A set, and also D for a store.footnote:[A store to a page whose leaf is already in the S1PTC with D = 0 is answered from the cache, so the D bit is not set (see <<sec-known-issues,known issue 35>>).]
+
+[[sec-ptw-checks]]
+=== Checks and Faults
+
+The PTW checks every PTE it reads. It checks the reserved bits, V, W without R, N on a non-leaf PTE, A, D, U or PBMT on a non-leaf PTE, the width of the page number, the Svnapot encoding (N with ppn[3:0] other than 4'b1000) and PBMT = 3.
+
+For the first stage, the PTW checks R, W and X against the transaction type and U against the privilege. A supervisor access to a U page is allowed only if the process context has SUM = 1 and the access is not an execute. For the second stage, on the final translation, the PTW checks R, W and X against the transaction type, and U has to be 1. The fault causes are listed in <<tab-ptw-causes>>.
+
+[[tab-ptw-causes]]
+.Fault Causes Raised by the PTW
+[cols="7,16,77",options="header"]
+|===
+|S.No. |Cause |Name
+
+|1 |1 |Access fault, for a read to an address that matches the MSI pattern.
+|2 |12, 13, 15 |Instruction, load and store page faults.
+|3 |20, 21, 23 |Instruction, load and store guest-page faults.
+|4 |262 |MSI PTE not valid.
+|5 |263 |MSI PTE misconfigured: mode 0 or 2, reserved bits set, or C = 1.
+|6 |270 |MSI page-table data corruption.
+|7 |274 |Page-table data corruption, also raised for an error response to a PTE read.footnote:[An access-fault cause would be expected for an error response (see <<sec-known-issues,known issue 29>>).]
+|===
+
+For a second-stage fault, iotval2 is the faulting guest-physical address, with bit 0 set when the fault came from an implicit access to a first-stage table. If the device context has DTF = 1, then the PTW sends no fault record but still returns an error result to the ACD. After a fault, the PTW returns to idle only when the Walk Result FIFO has space and the Fault Queue is ready.
+
+[[sec-ptw-result]]
+=== Walk Result
+
+The PTW writes one 320-bit result for each walk request from the ACD into the Walk Result FIFO of the ACD Link (see <<tab-ptw-ack>>). The result carries the physical address, a 2-bit status (0 for success, 1 for a permission fault and 2 for any other fault), the first-stage and second-stage page sizes, the permissions of both stages, PBMT, GSCID, PSCID, the guest-physical address, the request index and the MRIF notice data.
+
+[[sec-ptw-performance]]
+=== Performance
+
+In the following, M is the read latency of the table-walk port: the number of cycles from the address handshake of a read to its first data beat. Each level of a walk that reads memory takes M + 5 cycles: 1 cycle to issue the read after the previous line, 1 cycle in the address register slice, M cycles to the first beat, 1 cycle for the second beat and 2 cycles in the read-data router.
+
+The time from the address handshake of a device request at the ACD to the address handshake of the translated request at the memory port is listed in <<tab-walk-latency>> for walks that read memory.
+
+[[tab-walk-latency]]
+.Latency of Walks That Read Memory
+[cols="8,50,18,24",options="header"]
+|===
+|S.No. |Case |Cycles |Memory reads
+
+|1 |Device context in 1-level directory, Sv39 walk from the root |85 + 4 × M |4
+|2 |Same, device directory with 2 levels |110 + 5 × M |5
+|3 |Same, device directory with 3 levels |135 + 6 × M |6
+|4 |Device context cached, one leaf PTE line read |63 + M footnote:[63 + M holds when the non-leaf PTEs of the walk hit in the S1PTC Micro TLB. When they hit only in the S1PTC Main TLB, the latency is 7 cycles more (see <<sec-ptc-performance>>).] |1
+|5 |Device context cached, 1GB leaf read at the root |69 + M |1
+|6 |Device and process directory, 1 level each, Sv39 walk from the root |110 + 5 × M |5
+|7 |Two-stage walk, Sv39 and Sv39x4, nothing cached, M = 20 |330 |9
+|8 |Two-stage walk, next page of the same table, M = 20 |165 |3
+|===
+
+The PTW carries out one walk at a time, and the CDW prepares the next request while the PTW walks. If several requests miss at once, then their walks follow each other; with M = 20, walks that each read one PTE line start about 40 cycles apart.
+

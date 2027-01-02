@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="484.3" height="465.0" viewBox="35.7 -5.0 484.3 465.0">
+<rect data-bg="1" x="35.7" y="-5.0" width="484.3" height="465.0" fill="#ffffff"/>
+<rect x="85.0" y="8.0" width="190.0" height="24.0" rx="12.0" fill="#e6f2e5" stroke="#000000" stroke-width="0.75"/>
+<text x="180.0" y="23.2" font-family="Carlito" font-size="9.107142857142858" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">MRIF write from the Issue FIFO</text>
+<polygon points="180,54.0 278.0,84 180,114.0 82.0,84" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="180.0" y="76.7" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">One 4-byte beat and</text>
+<text x="180.0" y="87.0" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">interrupt identity</text>
+<text x="180.0" y="97.3" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">less than 2048?</text>
+<rect x="62.0" y="145.0" width="236.0" height="46.0" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="180.0" y="160.7" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Take the identity from the 32-bit word</text>
+<text x="180.0" y="171.0" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">selected by address bits [4:2]: pending</text>
+<text x="180.0" y="181.3" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">word = bits [10:6], bit = bits [5:0]</text>
+<rect x="80.0" y="213.0" width="200.0" height="34.0" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="180.0" y="227.9" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">One 4-byte atomic SET store</text>
+<text x="180.0" y="238.1" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">to the interrupt file</text>
+<polygon points="180,271.0 255.0,296 180,321.0 105.0,296" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="180.0" y="293.9" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">B response of</text>
+<text x="180.0" y="304.1" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">the store OKAY?</text>
+<rect x="62.0" y="355.0" width="236.0" height="46.0" rx="0" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="180.0" y="370.7" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Notice MSI: 4-byte write of the notice</text>
+<text x="180.0" y="381.0" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">identity to the notice page; its B</text>
+<text x="180.0" y="391.3" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">response goes to the device</text>
+<rect x="82.0" y="421.0" width="196.0" height="26.0" rx="13.0" fill="#e6f2e5" stroke="#000000" stroke-width="0.75"/>
+<text x="180.0" y="437.2" font-family="Carlito" font-size="9.107142857142858" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">Done to the Transaction Queue</text>
+<rect x="357.0" y="61.0" width="150.0" height="46.0" rx="0" fill="#fff3e6" stroke="#000000" stroke-width="0.75"/>
+<text x="432.0" y="76.7" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Sent on as faulted:</text>
+<text x="432.0" y="87.0" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Error Responder returns</text>
+<text x="432.0" y="97.3" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">B response DECERR</text>
+<rect x="328.0" y="279.0" width="128.0" height="34.0" rx="0" fill="#fff3e6" stroke="#000000" stroke-width="0.75"/>
+<text x="392.0" y="293.9" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Error B response of</text>
+<text x="392.0" y="304.1" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">the store to the device</text>
+<path d="M180.0,32.0 L180.0,54.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="180.0,54.0 182.6,48.0 177.4,48.0" fill="#000000"/>
+<path d="M180.0,114.0 L180.0,145.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="180.0,145.0 182.6,139.0 177.4,139.0" fill="#000000"/>
+<text x="186.0" y="125.0" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="start">Y</text>
+<path d="M180.0,191.0 L180.0,213.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="180.0,213.0 182.6,207.0 177.4,207.0" fill="#000000"/>
+<path d="M180.0,247.0 L180.0,271.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="180.0,271.0 182.6,265.0 177.4,265.0" fill="#000000"/>
+<path d="M180.0,321.0 L180.0,355.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="180.0,355.0 182.6,349.0 177.4,349.0" fill="#000000"/>
+<text x="186.0" y="332.0" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="start">Y: B response kept in the agent</text>
+<path d="M180.0,401.0 L180.0,421.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="180.0,421.0 182.6,415.0 177.4,415.0" fill="#000000"/>
+<path d="M278.0,84.0 L357.0,84.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="357.0,84.0 351.0,81.4 351.0,86.6" fill="#000000"/>
+<text x="317.5" y="79.0" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">N</text>
+<path d="M255.0,296.0 L328.0,296.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="328.0,296.0 322.0,293.4 322.0,298.6" fill="#000000"/>
+<text x="291.5" y="291.0" font-family="Carlito" font-size="8.035714285714285" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">N</text>
+<path d="M485.0,107.0 L485.0,434.0 L278.0,434.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="278.0,434.0 284.0,436.6 284.0,431.4" fill="#000000"/>
+<path d="M392.0,313.0 L392.0,434.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<circle cx="392.0" cy="434.0" r="2.8" fill="#000000"/>
+<rect x="97.7" y="55.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="102.0" y="65.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">1</text>
+<rect x="48.7" y="161.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="53.0" y="171.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">2</text>
+<rect x="66.7" y="223.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="71.0" y="233.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">3</text>
+<rect x="114.7" y="269.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="119.0" y="279.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">4</text>
+<rect x="48.7" y="371.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="53.0" y="381.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">5</text>
+<rect x="68.7" y="427.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="73.0" y="437.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">6</text>
+<rect x="36.7" y="-4.0" width="482.3" height="463.0" fill="none" stroke="#002060" stroke-width="1"/>
+</svg>

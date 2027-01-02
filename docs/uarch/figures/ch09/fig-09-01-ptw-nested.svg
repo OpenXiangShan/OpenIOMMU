@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="353.3" height="512.0" viewBox="1.7 -9.0 353.3 512.0">
+<rect data-bg="1" x="1.7" y="-9.0" width="353.3" height="512.0" fill="#ffffff"/>
+<rect x="68.0" y="4.0" width="80.0" height="22.0" rx="11.0" fill="#c6e0b4" stroke="#000000" stroke-width="0.75"/>
+<text x="108.0" y="18.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">START</text>
+<rect x="28.0" y="40.0" width="160.0" height="22.0" rx="0" fill="#dbeef4" stroke="#000000" stroke-width="0.75"/>
+<text x="108.0" y="54.2" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Look up S1PTC</text>
+<rect x="28.0" y="76.0" width="160.0" height="32.0" rx="0" fill="#fde9d9" stroke="#000000" stroke-width="0.75"/>
+<text x="108.0" y="89.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Look up S2PTC with GPA of</text>
+<text x="108.0" y="100.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">first-stage root PTE</text>
+<rect x="28.0" y="122.0" width="160.0" height="32.0" rx="0" fill="#fde9d9" stroke="#000000" stroke-width="0.75"/>
+<text x="108.0" y="135.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Walk second stage from S2PTC</text>
+<text x="108.0" y="146.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">hit level or second-stage root</text>
+<rect x="28.0" y="165.0" width="160.0" height="38.0" rx="0" fill="#dbeef4" stroke="#000000" stroke-width="0.75"/>
+<text x="108.0" y="176.3" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Read first-stage PTE at the</text>
+<text x="108.0" y="187.2" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">physical address; write its</text>
+<text x="108.0" y="198.1" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">line into S1PTC</text>
+<polygon points="108,218.0 166.0,240 108,262.0 50.0,240" fill="#ffffff" stroke="#000000" stroke-width="0.75"/>
+<text x="108.0" y="237.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">First-stage</text>
+<text x="108.0" y="248.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">leaf?</text>
+<rect x="214.0" y="224.0" width="128.0" height="32.0" rx="0" fill="#fde9d9" stroke="#000000" stroke-width="0.75"/>
+<text x="278.0" y="237.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Look up S2PTC with GPA</text>
+<text x="278.0" y="248.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">of next first-stage PTE</text>
+<rect x="28.0" y="282.0" width="160.0" height="32.0" rx="0" fill="#dbeef4" stroke="#000000" stroke-width="0.75"/>
+<text x="108.0" y="295.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Store with SADE: write the</text>
+<text x="108.0" y="306.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">D bit of the first-stage leaf</text>
+<rect x="28.0" y="328.0" width="160.0" height="32.0" rx="0" fill="#dbeef4" stroke="#000000" stroke-width="0.75"/>
+<text x="108.0" y="341.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Form final GPA from leaf page</text>
+<text x="108.0" y="352.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">number and IOVA offset</text>
+<rect x="28.0" y="374.0" width="160.0" height="32.0" rx="0" fill="#fde9d9" stroke="#000000" stroke-width="0.75"/>
+<text x="108.0" y="387.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Look up S2PTC; walk second</text>
+<text x="108.0" y="398.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">stage for the final GPA</text>
+<rect x="28.0" y="420.0" width="160.0" height="32.0" rx="0" fill="#fde9d9" stroke="#000000" stroke-width="0.75"/>
+<text x="108.0" y="433.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">Store with GADE: write the</text>
+<text x="108.0" y="444.7" font-family="Carlito" font-size="9.107142857142858" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">D bit of the final leaf</text>
+<rect x="33.0" y="466.0" width="150.0" height="24.0" rx="12.0" fill="#c6e0b4" stroke="#000000" stroke-width="0.75"/>
+<text x="108.0" y="481.2" font-family="Carlito" font-size="9.107142857142858" font-weight="bold" font-style="normal" fill="#000" text-anchor="middle">Final physical address</text>
+<path d="M108.0,26.0 L108.0,40.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="108.0,40.0 110.6,34.0 105.4,34.0" fill="#000000"/>
+<path d="M108.0,62.0 L108.0,76.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="108.0,76.0 110.6,70.0 105.4,70.0" fill="#000000"/>
+<path d="M108.0,108.0 L108.0,122.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="108.0,122.0 110.6,116.0 105.4,116.0" fill="#000000"/>
+<path d="M108.0,154.0 L108.0,165.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="108.0,165.0 110.6,159.0 105.4,159.0" fill="#000000"/>
+<path d="M108.0,203.0 L108.0,218.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="108.0,218.0 110.6,212.0 105.4,212.0" fill="#000000"/>
+<path d="M108.0,314.0 L108.0,328.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="108.0,328.0 110.6,322.0 105.4,322.0" fill="#000000"/>
+<path d="M108.0,360.0 L108.0,374.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="108.0,374.0 110.6,368.0 105.4,368.0" fill="#000000"/>
+<path d="M108.0,406.0 L108.0,420.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="108.0,420.0 110.6,414.0 105.4,414.0" fill="#000000"/>
+<path d="M108.0,452.0 L108.0,466.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="108.0,466.0 110.6,460.0 105.4,460.0" fill="#000000"/>
+<path d="M166.0,240.0 L214.0,240.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="214.0,240.0 208.0,237.4 208.0,242.6" fill="#000000"/>
+<text x="190.0" y="236.0" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">N</text>
+<path d="M278.0,224.0 L278.0,138.0 L188.0,138.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="188.0,138.0 194.0,140.6 194.0,135.4" fill="#000000"/>
+<path d="M108.0,262.0 L108.0,282.0" fill="none" stroke="#000000" stroke-width="0.8"/>
+<polygon points="108.0,282.0 110.6,276.0 105.4,276.0" fill="#000000"/>
+<text x="113.0" y="271.0" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="start">Y</text>
+<rect x="226.0" y="426.0" width="14.0" height="10.0" rx="0" fill="#dbeef4" stroke="#000000" stroke-width="0.75"/>
+<text x="246.0" y="434.5" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="start">First-stage step</text>
+<rect x="226.0" y="440.0" width="14.0" height="10.0" rx="0" fill="#fde9d9" stroke="#000000" stroke-width="0.75"/>
+<text x="246.0" y="448.5" font-family="Carlito" font-size="8.571428571428571" font-weight="normal" font-style="normal" fill="#000" text-anchor="start">Second-stage step</text>
+<rect x="14.7" y="44.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="19.0" y="54.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">1</text>
+<rect x="14.7" y="85.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="19.0" y="95.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">1</text>
+<rect x="14.7" y="131.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="19.0" y="141.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">2</text>
+<rect x="14.7" y="177.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="19.0" y="187.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">3</text>
+<rect x="273.7" y="258.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="278.0" y="268.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">4</text>
+<rect x="14.7" y="337.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="19.0" y="347.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">5</text>
+<rect x="14.7" y="383.6" width="8.6" height="11.8" rx="0" fill="none" stroke="none" stroke-width="0"/>
+<text x="19.0" y="393.4" font-family="Carlito" font-size="9.642857142857142" font-weight="bold" font-style="normal" fill="#e00000" text-anchor="middle">5</text>
+<rect x="2.7" y="-8.0" width="351.3" height="510.0" fill="none" stroke="#002060" stroke-width="1"/>
+</svg>

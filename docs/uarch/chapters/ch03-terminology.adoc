@@ -1,0 +1,88 @@
+[[sec-terminology]]
+== Terminology
+
+The following terminology is used in this document:
+
+[cols="1,4",frame=all,grid=all]
+|===
+| A/D bits | The Accessed and Dirty bits of a page-table entry.
+| ACD | The device-side half of OpenIOMMU. It receives the device transactions, translates them with its own TLBs and sends them on to memory. The design sources call it the configuration and transaction datapath and do not expand the abbreviation.
+| ACD TLB | The two-tier TLB of the Translate Unit of the ACD: the Micro TLB and the Main TLB.
+| ACE-Lite | The AMBA AXI Coherency Extensions, Lite version. ACE5-Lite DVM adds the DVM snoop channels.
+| AMBA | Advanced Microcontroller Bus Architecture, the Arm family of on-chip bus protocols that includes AXI and APB.
+| AMO | Atomic Memory Operation.
+| APB | Advanced Peripheral Bus, the AMBA bus of the register port.
+| ASID | Address Space Identifier, a field of a DVM message.
+| ATC | Address Translation Cache, the TLB of a PCIe device that uses ATS.
+| ATD | The translation half of OpenIOMMU. It walks the directory and page tables, holds the context and page-table caches and implements the software interface. The design sources call it the address translation datapath.
+| ATS | Address Translation Services, the PCIe mechanism through which a device asks for translations and receives invalidations.
+| AV, DV, GV, PSCV, PV | Valid flags of a command or a request: address valid (AV), device ID valid (DV), GSCID valid (GV), PSCID valid (PSCV) and process ID valid (PV).
+| AXI | Advanced eXtensible Interface, the AMBA bus of the device, memory and table-walk ports. AXI4-Stream is its stream variant, used on the link and the ATS port. The response names OKAY and DECERR are those of the AMBA AXI specification.
+| Bus token | A tag that the ACD gives to every device transaction from the moment it is accepted until its response has been returned to the device.
+| C2T | The message channel from the ACD to the ATD.
+| Cabin | A request tracker in front of a banked cache. A cabin holds one lookup, update or invalidation until every bank group that it addressed has answered.
+| CDW | Context Directory Walker. The ATD block that finds the device context and the process context of a request.
+| CQ | Command Queue, the in-memory queue through which software sends commands to OpenIOMMU.
+| Credit | A count, held by the sender of a message, of the messages that the receiver can still accept.
+| DDT | Device Directory Table, the in-memory table indexed by device ID.
+| DDTC | Device Directory Table Cache.
+| Device side | The AXI slave port through which devices send their transactions to OpenIOMMU.
+| DID | Device ID.
+| DMA | Direct Memory Access, a memory access made by a device.
+| DTI-ATS | The Arm Distributed Translation Interface protocol for ATS, used on the ATS port.
+| DVM | Distributed Virtual Memory, the Arm messages that carry TLB invalidations and synchronisations between agents.
+| ECC | Error Correcting Code.
+| FIFO | First-In, First-Out buffer.
+| FQ | Fault Queue, the in-memory queue into which OpenIOMMU writes fault records.
+| G-stage | The second stage of a two-stage translation, from guest-physical address to physical address.
+| GPA | Guest-Physical Address.
+| GSCID | Guest Soft-Context ID, the identifier of a G-stage address space.
+| GVMA | Guest Virtual Machine Address, as in the IOTINVAL.GVMA command that invalidates G-stage translations.
+| HPM | Hardware Performance Monitor, the performance counters of OpenIOMMU.
+| ID | Identifier.
+| IOFENCE.C | The command that waits until all earlier commands have completed, and that can write a completion value or raise an interrupt.
+| IOMMU | Input/Output Memory Management Unit.
+| IOTINVAL | The commands that invalidate cached translations: IOTINVAL.VMA for first-stage and IOTINVAL.GVMA for G-stage translations.
+| IOVA | I/O Virtual Address, the address that a device uses.
+| LITE | The configuration selected by CONFIG_RISCV_IOMMU_BOSC_V2_LITE. It is the configuration described in this document (see <<sec-config-options>>).
+| Level group | A group of the Main TLB entries of an ATD cache that holds the entries of one table level (level 0 to 4). The Main TLB of the ACD has page-size groups instead.
+| Main TLB | The large, set-associative, SRAM-based tier of a two-tier TLB or cache.
+| Memory side | The AXI master ports through which OpenIOMMU sends transactions to memory.
+| Micro TLB | The small, fully associative, flop-based tier of a two-tier TLB or cache.
+| MMIO | Memory-Mapped I/O.
+| MRIF | Memory-Resident Interrupt File, as defined in the RISC-V IOMMU Architecture Specification.
+| MSI | Message-Signalled Interrupt, an interrupt sent as a memory write.
+| NAPOT | Naturally Aligned Power-Of-Two. Svnapot uses it for 64KB pages.
+| PASID | Process Address Space ID, the PCIe name of the process ID.
+| PBMT | Page-Based Memory Type, from the Svpbmt extension.
+| PCIe | PCI Express.
+| PDT | Process Directory Table, the in-memory table indexed by process ID. PD8, PD17 and PD20 are its 1-, 2- and 3-level forms.
+| PDTC | Process Directory Table Cache.
+| PID | Process ID.
+| PLRU | Pseudo-Least-Recently-Used replacement.
+| PMA | Physical Memory Attributes.
+| PPN | Physical Page Number.
+| PQ | Page Request Queue, the in-memory queue into which OpenIOMMU writes page requests.
+| PRG | Page Request Group, a group of page requests that is answered by one page response.
+| PRI | Page Request Interface, the PCIe mechanism through which a device asks for a page to be made resident.
+| PSCID | Process Soft-Context ID, the identifier of a first-stage address space.
+| PTE | Page-Table Entry.
+| PTW | Page-Table Walker. The ATD block that walks the first-stage and G-stage page tables.
+| QOSID | Quality-of-Service ID, an optional RISC-V IOMMU feature that OpenIOMMU does not implement.
+| RAM | Random-Access Memory. SRAM is static RAM.
+| RID | Requester ID, the PCIe name of the device ID.
+| RISC-V IOMMU Architecture Specification | The RISC-V specification that OpenIOMMU implements. Register and field names in this document, such as ddtp, fctl, DTF, DPE, SADE, GADE and T2GPA, are those of this specification.
+| S1PTC | First-Stage Page-Table Cache.
+| S2PTC | Second-Stage (G-stage) Page-Table Cache.
+| SECDED | Single-Error-Correcting, Double-Error-Detecting code.
+| Sv39, Sv48, Sv57 | The RISC-V first-stage page-table formats with 39-, 48- and 57-bit virtual addresses. Sv39x4, Sv48x4 and Sv57x4 are the matching G-stage formats.
+| Svnapot | The RISC-V extension for NAPOT pages.
+| Svpbmt | The RISC-V extension for page-based memory types.
+| T2C | The message channel from the ATD to the ACD.
+| Tier | One of the two parts of a two-tier TLB or cache: the Micro TLB or the Main TLB.
+| TLB | Translation Lookaside Buffer.
+| VA | Virtual Address.
+| VMID | Virtual Machine Identifier, a field of a DVM message.
+| Walk request | A request from the ACD to the ATD to translate one page, sent when the ACD TLBs miss.
+| Walk result | The answer of the ATD to a walk request.
+|===

@@ -1,0 +1,101 @@
+[[sec-memory-port]]
+== Table-Walk Port
+
+All memory traffic of the ATD goes out on the table-walk port, which is separate from the memory port of the ACD (see <<sec-overview>>). The Table-Walk Port Arbiter (block K in <<fig-atd-blocks>>) shares this port among the requesters of the ATD, as shown in <<fig-table-walk-port>>.
+
+[[fig-table-walk-port]]
+.Table-Walk Port Arbiter
+image::ch15/fig-15-01-table-walk-port.svg[Table-Walk Port Arbiter,pdfwidth=96%]
+
+The numbered connections of <<fig-table-walk-port>> are named in its Key. Each arbiter output goes through a one-entry register slice to the port, the read and write routers return each response to its requester, and the DVM snoop and snoop-response channels pass straight between the port and the CQ engine.
+
+The requesters of each arbiter are listed in <<tab-port-requesters>>.
+
+[[tab-port-requesters]]
+.Table-Walk Port Requesters
+[cols="8,12,18,14,48",options="header"]
+|===
+|S.No. |Direction |Requester |Number |Use
+
+|1 .3+|Read |CQ |0 |Command fetches and the DVM completion read.
+|2 |PTW |1 |Page-table reads.
+|3 |CDW |2 |Device-directory and process-directory reads.
+|4 .4+|Write |PTW |0 |D-bit updates.
+|5 |MSI engine |1 |MSIs, IOFENCE.C completion writes and A-bit updates.
+|6 |FQ engine |2 |Fault records.
+|7 |PQ engine |3 |Page-request records.
+|===
+
+Each requester has a 4-bit ID, and the arbiter puts its 2-bit requester number above it, which gives the 6-bit ID {requester number, ID} of the port.
+
+The AR, AW and W arbiters choose among their inputs as follows:
+
+. *Snapshot*: When the arbiter has no snapshot left to serve, it takes a snapshot of the inputs of the high-priority group that have a request pending. Only when no input of the high-priority group has a request does it take the requests of the low-priority group instead. After reset, all inputs are in the high-priority group.
+. *Grant*: In each cycle in which its output register slice can take a request, the arbiter grants the input of the snapshot with the lowest requester number and removes that input from the snapshot. A request of the high-priority group that arrives while a snapshot is served waits for the next snapshot.
+. *Low-priority join*: If inputs of the low-priority group also had a request when a snapshot was taken from the high-priority group, then in the cycle in which the last input of that snapshot is granted, the arbiter adds to the snapshot the inputs of the low-priority group that have a request in that cycle. It serves them next, lowest requester number first.
+. *Rotate*: When a snapshot of more than one request has been served, the arbiter removes the input with the lowest requester number from the high-priority group, and after the next such snapshot the next lowest. The change takes effect one cycle late, so the snapshot taken in the cycle in which the previous one ends still uses the old group. If only the highest-numbered input was left in the high-priority group, then all inputs return to the high-priority group instead.
+
+An input can be granted twice while another input waits, for two reasons: the snapshot taken when a snapshot ends still uses the old group, and the low-priority inputs join a snapshot only after its high-priority inputs. This is shown in <<tab-arb-cycles>> for the 4-input AW arbiter, with all four inputs requesting in cycles 0 to 25 and input 3 alone in cycles 26 to 39, and with the register slice taking a request in every cycle. Each row gives the values at the start of the cycle; the snapshot column lists the inputs left to serve, and "new" marks a cycle in which the arbiter takes a new snapshot.
+
+<<<
+
+[[tab-arb-cycles]]
+.Grants of the 4-Input AW Arbiter
+[cols="8,14,15,12,8,43",options="header"]
+|===
+|Cycle |Requests |High-priority group |Snapshot |Grant |Comment
+
+|0 |0 to 3 |0 to 3 |new |0 |The snapshot holds inputs 0 to 3.
+|1 to 3 |0 to 3 |0 to 3 |1 to 3 |1, 2, 3 |One input of the snapshot is granted in each cycle.
+|4 |0 to 3 |0 to 3 |new |0 |The snapshot uses the old group, so input 0 is granted again; input 0 then leaves the high-priority group.
+|5 to 7 |0 to 3 |1 to 3 |1 to 3 |1, 2, 3 |
+|8 |0 to 3 |1 to 3 |new |1 |The snapshot holds inputs 1 to 3; input 1 then leaves the high-priority group.
+|9 |0 to 3 |2, 3 |2, 3 |2 |
+|10 |0 to 3 |2, 3 |3 |3 |Input 3 is the last of the snapshot, so inputs 0 and 1 of the low-priority group join it.
+|11, 12 |0 to 3 |2, 3 |0, 1 |0, 1 |Input 0 is granted for the first time since cycle 4, after inputs 1, 2 and 3 have each been granted twice.
+|13 |0 to 3 |2, 3 |new |2 |Input 2 then leaves the high-priority group.
+|14 |0 to 3 |3 |3 |3 |Inputs 0, 1 and 2 join the snapshot.
+|15 to 17 |0 to 3 |3 |0 to 2 |0, 1, 2 |
+|18 |0 to 3 |3 |new |3 |Input 3 is the only input of the snapshot, so inputs 0, 1 and 2 join it in the same cycle. Only input 3 was left in the high-priority group, so all inputs return to it.
+|19 to 21 |0 to 3 |0 to 3 |0 to 2 |0, 1, 2 |
+|22 |0 to 3 |0 to 3 |new |0 |Input 0 is granted again before input 3, which has waited since cycle 19; input 0 then leaves the high-priority group.
+|23 to 25 |0 to 3 |1 to 3 |1 to 3 |1, 2, 3 |
+|26 |3 |1 to 3 |new |3 |Input 1 then leaves the high-priority group.
+|27 to 39 |3 |2, 3 |new |3 |Input 3 is granted in every cycle, in a snapshot of one request each time, so the group does not change.
+|===
+
+The W channel is arbitrated beat by beat on the write-data valid alone, independently of the AW channel.footnote:[The 4-input form of the W arbiter never grants input 3, the PQ engine, so a page-request write never completes, and the port then sends W beats of zero data without end (see <<sec-known-issues,known issue 13>>).]
+
+The storage of the Table-Walk Port Arbiter is listed in <<tab-port-buffers>>. All of it is flop-based. Each register slice holds one request, passes a request in one cycle and adds no bubble.
+
+[[tab-port-buffers]]
+.Table-Walk Port Arbiter Storage
+[cols="8,28,20,14,30",options="header"]
+|===
+|S.No. |Storage |Entries × width |Storage type |Comment
+
+|1 |AR register slice |1 × 78 bits |Flops |Requester number, ID and read request.
+|2 |AW register slice |1 × 83 bits |Flops |Requester number, ID and write request.
+|3 |W register slice |1 × 293 bits |Flops |ID and write data, strobes and last.
+|4 |R router buffers |8 × 265 bits + 8 × 266 bits |Flops |Top and bottom buffers; read data, response, last, ID and requester number.
+|5 |B router buffers |8 × 8 bits + 8 × 10 bits |Flops |Top and bottom buffers; write response, ID and requester number.
+|===
+
+Read and write responses are sent back to their requesters by ID bits [5:4].
+
+All requests on the table-walk port are INCR bursts with AxPROT and AxQOS at 0. Their other attributes are listed in <<tab-port-attributes>>.
+
+[[tab-port-attributes]]
+.Table-Walk Port Request Attributes
+[cols="8,20,16,12,24,20",options="header"]
+|===
+|S.No. |Requests |Size |AxCACHE |Domain, snoop and barrier |AWATOP
+
+|1 |CDW and PTW reads |32-byte beats |0 |0 |
+|2 |CQ reads |32-byte beats |0 |Own values for the DVM completion |
+|3 |FQ and PQ writes |32-byte beats |0 |Domain system (2'b11) |No atomic operation
+|4 |MSI engine writes |Own (see <<tab-msi-writes>>) |Own |Domain system (2'b11) |Own
+|5 |PTW writes |1 byte |4'hF |Domain system (2'b11) |6'h13, the AtomicStore SET operation, so the A and D bits are set by an atomic OR in memory
+|===
+
+The CQ, FQ, PQ and MSI engines each keep at most one memory transaction in flight, and none of them pipelines its requests. The time that the register slices and the read-data router add to each level of a walk is given in <<sec-ptw-performance>>.

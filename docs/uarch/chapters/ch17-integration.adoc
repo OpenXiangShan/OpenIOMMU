@@ -1,0 +1,92 @@
+[[sec-integration]]
+== Top-Level Wrapper and Test Logic
+
+The top level of OpenIOMMU wraps the ACD and the ATD together with three test blocks, which are not part of the IOMMU itself, and with the ATS Bypass Responder, which answers the ATS port while hardware bypass is on. How the wrapper connects these blocks is shown in <<fig-integration>>.
+
+The wrapper contains the following four blocks besides the ACD and the ATD:
+
+. *Test Control Registers*: Bypass, source and identity controls, and the software reset (see <<sec-test-registers>>).
+. *Traffic Generator*: An internal AXI4 device that can be used instead of the device port.
+. *AXI Monitor*: Watches the selected device source and the memory port.
+. *ATS Bypass Responder*: Answers the ATS port while hardware bypass is on (see <<sec-ats-bypass>>).
+
+Connections 3 to 11 of <<fig-integration>> are as follows, numbered as in the figure:
+
+[start=3]
+. *Translation path*: Takes the ACD output to the memory port while hardware bypass is off.
+. *Bypass path*: Takes the device source straight to the memory port while hardware bypass is on.
+. *ACD–ATD Link*: See <<sec-link>>.
+. *Table-walk port*: See <<sec-memory-port>>.
+. *ATS path*: See <<sec-ats-bypass>>.
+. *Control nets*: The selects, enables and software reset driven by the Test Control Registers (see <<sec-test-registers>>).
+. *Identity windows*: Take the address and user fields of the device source, and return the device ID, process ID, PV and translated flag that the Identity Override puts in place of the device's own when it is enabled (see <<sec-test-registers>>).
+. *Register accesses*: See <<sec-apb-decode>>.
+. *Monitoring*: See <<sec-axi-monitor>>.
+
+[page-layout=landscape]
+<<<
+
+[[fig-integration]]
+.Top-Level Wrapper
+image::ch17/fig-17-01-integration.svg[Top-Level Wrapper,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+[[sec-apb-decode]]
+=== APB Address Map
+
+The wrapper decodes APB address bits [15:12], as listed in <<tab-apb-pages>>.
+
+[[tab-apb-pages]]
+.APB Pages
+[cols="8,12,30,50",options="header"]
+|===
+|S.No. |Page |Target |Comment
+
+|1 |0x0 |IOMMU register page (ATD) |See <<sec-apb-contract>>.
+|2 |0x1 |Test page |Offsets 0x200 to 0x2FF go to the Traffic Generator, and all other offsets to the Test Control Registers.
+|3 |0xF |AXI Monitor |
+|4 |Any other |None |PREADY stays 0. A read returns the constant 0xFFFE2202.
+|===
+
+[[sec-test-registers]]
+=== Test Control Registers
+
+Test register 0x000 holds the following fields:
+
+. *Hardware bypass enable (bit 0)*: Resets to 1, so the IOMMU passes DMA through untranslated until software clears this bit.
+. *MMIO identity enable (bit 1)*: Resets to 0. When it is set, the wrapper replaces the device ID, process ID, PV and translated fields of each device request with the values of the first address window that matches, in the order window 0 to window 7.
+. *Device source select (bit 2)*: Resets to 0. When it is set, the Traffic Generator is the device source instead of the device port.
+. *Monitor source select (bit 3)*: Resets to 0. It is stored but not connected to anything.
+. *Software reset (bit 31)*: Resets to 1, and returns to 1 in the cycle after every write, so a write with bit 31 = 0 resets the ACD, the ATD and the ATS Bypass Responder for one cycle.
+
+Test register 0x010 holds four self-clearing pulses (monitor capture, monitor reset, traffic start and traffic stop) and a read-only monitor-interrupt bit that is tied to 0.
+
+Test registers 0x080 to 0x13C define 8 address windows. Each window has a device ID, a process ID, PV, a translated flag and a 64-bit range from start to end, with the end not included. Start and end reset to all ones.
+
+[[sec-source-bypass]]
+=== Device Source and Bypass
+
+When the Traffic Generator is selected, its 4-bit IDs are extended with zeros to 10 bits and its ACE-Lite fields are driven as 0. The ready outputs of the device port are then held at 1 and its response channels are driven as 0.
+
+The Bypass Demultiplexer sends the device source chosen by the Source Multiplexer to the Identity Override and the ACD while hardware bypass is off, and to the Bypass Multiplexer, straight to the memory port, while it is on. The ready and response signals of the selected path return to the device source, and in bypass the handshakes to and from the ACD are blocked. In bypass, the user field of the memory port carries only bits [7:0] of the 54-bit user field of the device port.
+
+When the bypass bit changes, the Bypass Multiplexer switches only after both paths are idle: it stops accepting new requests, and waits until every transaction in flight on the old path has completed.footnote:[The present design differs: the multiplexer switches as soon as the bypass bit changes, without draining transactions in flight. Responses to transactions issued through the ACD that return while the bypass is on go to the device through the bypass path, and their bus tokens are never released (see <<sec-known-issues,known issue 22>>).]
+
+With bypass off, the wrapper extends the 40-bit device address with zeros to 64 bits for the ACD, and cuts the 64-bit address from the ACD to 40 bits for the memory port.
+
+[[sec-ats-bypass]]
+=== ATS Bypass Responder
+
+The ATS Bypass Responder sits between the ATS port and the ATD. With bypass off, it passes both directions through unchanged. With bypass on, it disconnects the ATD and answers DTI-ATS itself, as follows:
+
+. A connect request gets a CONDIS_ACK that offers DTI-ATS v1, an output address size code of 4'b0010 (1TB) and no translation tokens.
+. A translation request gets a TRANS_RESP marked as untranslated (bypass) over a 1TB range. If bits [31:8] of the last beat of the request are not 0, then it gets a TRANS_FAULT instead.
+
+The ATS Bypass Responder latches the bypass setting at the start of each message, so that a reply is completed on the path on which it started.
+
+[[sec-axi-monitor]]
+=== AXI Monitor
+
+The AXI Monitor watches the selected device source, taken where it leaves the Source Multiplexer, before the Bypass Demultiplexer, so that it sees the requests in bypass as well as in translation, and the memory port, taken after the Bypass Multiplexer. For the device source, it takes the identity fields from the output of the Identity Override. It is built for 48-bit addresses, 256-bit data, 11-bit IDs and an 8-bit user field, and is reached through APB page 0xF.

@@ -1,0 +1,78 @@
+{
+ "signal": [
+  {
+   "name": "clk",
+   "wave": "p............"
+  },
+  {
+   "name": "cycle",
+   "wave": "2222222222222",
+   "data": [
+    "-1",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ]
+  },
+  {
+   "name": "iommu_psel_i",
+   "wave": "01.........0."
+  },
+  {
+   "name": "iommu_penable_i",
+   "wave": "0.1........0."
+  },
+  {
+   "name": "iommu_paddr_i",
+   "wave": "x3.........x.",
+   "data": [
+    "10"
+   ]
+  },
+  {
+   "name": "iommu_apb_ren",
+   "wave": "0.1.........0"
+  },
+  {
+   "name": "t2c_tdata",
+   "wave": "x...4x.......",
+   "data": [
+    "CFG_ACCESS"
+   ]
+  },
+  {
+   "name": "c2t_tdata",
+   "wave": "x......3x....",
+   "data": [
+    "CFG_ACK"
+   ]
+  },
+  {
+   "name": "tc_apb_ready",
+   "wave": "0........10.."
+  },
+  {
+   "name": "iommu_pready_o",
+   "wave": "0.........10."
+  },
+  {
+   "name": "iommu_prdata_o",
+   "wave": "x.........4x.",
+   "data": [
+    "20000002"
+   ]
+  }
+ ],
+ "config": {
+  "hscale": 1
+ }
+}

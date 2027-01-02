@@ -1,0 +1,150 @@
+[[sec-invalidation]]
+== Invalidation
+
+Every invalidation command from the Command Queue (see <<sec-cq>>) goes to both halves of OpenIOMMU: to the Invalidation Engine of the ATD, which invalidates the four ATD caches, and through the link to the ACD, which invalidates its TLBs. The paths are shown in <<fig-invalidation>>.
+
+The connections of <<fig-invalidation>> are named in its Key. In addition, the following hold for them:
+
+. The ready of the Invalidation Engine towards the Command Queue is carried on a wire named as a FIFO-full signal (see <<sec-open-questions-list,open question 5>>).
+. The ATD part of a fence is done when the Invalidation Engine holds no command (connection 3).
+. In the ACD, the Main TLB invalidates the Micro TLB after its own invalidation (connection 5).
+. The ATD link receiver passes only FENCE_ACK on to the Command Queue, as the ACD fence ready or, for a DVM synchronisation, the DVM ready (connection 7).
+
+For the ATS Link, see <<sec-ats-commands>>; an IOFENCE.C does not wait for the ATS Link (see <<sec-cq-fence>>). For the fence, the Invalidation Entries of the ACD also watch the outstanding transactions of the Bus Handler (see <<sec-acd-fence>>).
+
+[page-layout=landscape]
+<<<
+
+[[fig-invalidation]]
+.Invalidation Paths
+image::ch11/fig-11-01-invalidation.svg[Invalidation Paths,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+[[sec-acd-invalidation]]
+=== Invalidation in the ACD
+
+The Invalidation Entries of the Configuration and Control block (see <<sec-config-control>>) decode IOTINVAL.VMA, IOTINVAL.GVMA, IODIR.INVAL_DDT and IODIR.INVAL_PDT into four internal types. They hold up to 2 commands (LITE) or 4 (default) in parallel entries. The ACD always accepts these messages on the link, and the ATD limits the commands in flight with the invalidation token, to at most two in either configuration (see <<sec-link-credits>> and <<sec-known-issues,known issue 11>>). A command that still arrives when every entry is busy raises the invalidation-buffer-overflow error (see <<sec-acd-interrupts>>).
+
+Each entry is one state machine, which holds either an invalidation or a fence and is shown in <<fig-acd-inv-states>>. Invalidations are sent to the TLBs in the order in which they arrived (see <<sec-main-tlb-invalidation>>). In ACK, the entry sends the one-beat INV_ACK, with the index of the command, to the ATD.
+
+[[fig-acd-inv-states]]
+.ACD Invalidation Entry States
+image::ch11/fig-11-02-acd-inv-entry-states.svg[ACD Invalidation Entry States,pdfwidth=100%]
+
+The entries that the invalidations hit in the TLBs are defined by the rules listed in <<tab-acd-inval-rules>>. The same rules are used in the Main TLB and in the Micro TLB.
+
+[[tab-acd-inval-rules]]
+.Entries Hit by an Invalidation in the ACD TLBs
+[cols="7,22,71",options="header"]
+|===
+|S.No. |Command |Entries hit
+
+|1 |IOTINVAL.VMA, GV = 0 |Entries whose second stage is Bare.
+|2 |IOTINVAL.VMA, GV = 1 |Entries whose second stage is not Bare and whose GSCID matches.
+|3 |IOTINVAL.GVMA a|Entries whose second stage is not Bare.
+
+. With GV = 1, the GSCID also has to match.
+. With GV = 0, the address is ignored.
+|4 |PSCV = 1 (with VMA) |Only entries that are not global, whose first stage is not Bare and whose PSCID matches.
+|5 |AV = 1 |The page number is compared at the page size of the entry. For a nested entry, GVMA compares the stored guest-physical page number.
+|6 |IODIR.INVAL_DDT, DV = 0 |Every entry.
+|7 |IODIR.INVAL_DDT, DV = 1 |The entries of the device.
+|8 |IODIR.INVAL_PDT |The entries with the same device ID and process ID.
+|===
+
+[[sec-acd-fence]]
+==== Fence
+
+For an IOFENCE.C, the entry goes through the states IDLE, WAIT_FENCE and ACK (see <<fig-acd-inv-states>>). In WAIT_FENCE it waits for the following two things:
+
+. Every older command that is still in the ACD has to be done.
+. Every device transaction that held a bus token when the fence arrived has to be done. If PR and PW are both set, then this means all such transactions; if only PW is set, only writes; and if only PR is set, only reads. The Token Pool of the Bus Handler gives this information (see <<sec-request-admission>>).
+
+The entry then sends the one-beat FENCE_ACK, with the index of the command, to the ATD.
+
+[[sec-acd-filter]]
+==== Walk-Result Filter
+
+While an invalidation (not a fence) is in the ACD, every successful walk result is checked against it. A matching result is used once for its request but marked "do not cache" (status bit 2), so that the TLB is not filled with data that may be stale.
+
+The filter uses the rules of <<tab-acd-inval-rules>>, decodes the second-stage mode codes, and compares only the page-number bits above the page size of the walk result, so that an invalidation address anywhere inside a superpage matches it.footnote:[The present design differs: the filter compares the whole page number of a superpage result, and for an IOTINVAL.GVMA it also compares the address bits above the guest-physical address width, so a superpage result is cached although an invalidation of an address in the same superpage is in progress, and the old translation is used after the following IOFENCE.C (see <<sec-known-issues,known issue 15>>).] It adds one cycle to every walk result.
+
+An invalidation does not wait for the walks in progress that the TLB Queue reports (see <<sec-tlb-queue-states>>); it relies on the Walk-Result Filter alone (see <<sec-known-issues,known issue 21>>).
+
+[[sec-atd-invalidation]]
+=== Invalidation in the ATD
+
+An invalidation in the ATD goes through the Invalidation Engine, which decodes and holds the command, sends it to the four caches and collects their acknowledgements. A fence uses the same entries.
+
+[[sec-atd-inval-receipt]]
+==== Receipt and Decoding
+
+The Invalidation Engine decodes each command that the Command Queue writes, as follows:
+
+. Opcode 1 is IOTINVAL: VMA when func3 is 0 and GVMA otherwise.
+. Opcode 3 is IODIR: INVAL_DDT when func3 is 0 and INVAL_PDT otherwise.
+. IOFENCE.C is held as a fence entry and invalidates nothing.
+. Any other opcode is carried out as INVAL_DDT.footnote:[This includes the ATS commands, which the Command Queue also writes to the Invalidation Engine, so that an ATS.INVAL or ATS.PRGR command invalidates the DDTC entries of the device given in its RID field (see <<sec-known-issues,known issue 34>>).]
+
+From the command, the engine keeps DV or GV, the device ID or GSCID, PSCV, the process ID or PSCID, AV and the address. It holds up to 4 commands in the LITE configuration and 16 in the default configuration, and is ready for a new command while at least one entry is free.
+
+Each entry goes through the states shown in <<fig-atd-inv-states>> and listed below:
+
+. *IDLE*: The entry is free.
+. *WAIT_CACHE*: The entry waits to be sent to the caches. The waiting entries are sent by round robin.
+. *WAIT_FENCE*: A fence entry waits for the entries it depends on.
+. *WAIT_ACK*: The entry waits for the acknowledgements of all four caches.
+
+[[fig-atd-inv-states]]
+.Invalidation Engine Entry States
+image::ch11/fig-11-03-atd-inv-entry-states.svg[Invalidation Engine Entry States,pdfwidth=100%]
+
+[[sec-atd-inval-caches]]
+==== Processing in the Caches
+
+Each command is sent to all four caches at the same time, and is taken only when all four can take it. An entry is done when all four caches have acknowledged it. What each cache does with each command is stated in the section of the cache (see <<sec-ddtc>>, <<sec-pdtc>>, <<sec-s1ptc>> and <<sec-s2ptc>>).
+
+The invalidation cabin of a cache handles a command in one of the following three ways:
+
+. *No change (NOP)*: A command that does not concern the cache is acknowledged 2 cycles after the broadcast.
+. *Targeted (TAG)*: The cabin visits one set in each level bank, as computed by the hash. The cache acknowledges 10 cycles after the broadcast.
+. *Full sweep (ALL)*: The cabin visits every set of every level bank. The cache acknowledges 21 to 22 cycles after the broadcast.
+
+After the work in the banks, the cabin waits 2 cycles (state WAIT), invalidates the Micro TLB with the same matching rule (state FTLB), and then acknowledges (state ACK). The entry of the Invalidation Engine is freed 2 cycles after the last acknowledgement. These numbers are the same in the LITE and the default configurations, since the level-0 groups of both have 16 sets.
+
+[[sec-atd-inval-fence]]
+==== Fence
+
+The Command Queue sees the ATD part of a fence as done when the Invalidation Engine holds no command, its own fence entry included (see <<sec-cq-fence>>). The fence entry also waits in WAIT_FENCE for the entries that were in use when it arrived; this does not change when the fence completes.
+
+The steps of an IOTINVAL.VMA with AV = 1 and PSCV = 1, followed by an IOFENCE.C with AV = 1, with a read latency of 20 cycles on the table-walk port, are shown in <<wave-iotinval-iofence>>. Cycle 0 is the first cycle of the APB write of cqt. The ready signals are left out, since they are high in every cycle shown, and each link message is drawn as one box over all its beats. In the lane of the ACD invalidation entry, RDY stands for WAIT_RDY and FENCE for WAIT_FENCE. In the c2t_tdata lanes, IACK stands for INV_ACK and FACK for FENCE_ACK.
+
+[page-layout=landscape]
+<<<
+
+[[wave-iotinval-iofence]]
+.IOTINVAL.VMA Followed by IOFENCE.C
+image::ch11/wave-iotinval-iofence.svg[IOTINVAL.VMA Followed by IOFENCE.C,pdfwidth=100%]
+
+[page-layout=portrait]
+<<<
+
+The cycles in <<wave-iotinval-iofence>> are as follows. They are the same in both configurations:
+
+. *Cycles 0 to 26*: The write of cqt lasts 4 cycles. The Command Queue reads the IOTINVAL.VMA from memory at cycle 3 and receives it at cycle 26.
+. *Cycle 27*: The IOTINVAL.VMA is decoded and written to the Invalidation Engine and the ACD Command FIFO.
+. *Cycle 28*: The Invalidation Engine sends it to the four caches. The DDTC, the PDTC and the S2PTC acknowledge it at cycle 30.
+. *Cycles 29 to 31*: The ATD sends the INV_REQ to the ACD.
+. *Cycles 29 to 50*: The S1PTC sweeps all sets (cycles 29 to 46), waits (47 and 48), invalidates its Micro TLB (49) and acknowledges (50). The engine entry is freed at cycle 52.
+. *Cycles 34 to 46*: The ACD invalidation entry waits for the Main TLB (34), waits for its acknowledgement (35 to 44), and is in ACK at cycle 45; the one-beat INV_ACK is on the link at cycle 46.
+. *Cycle 52*: The IOFENCE.C, read at cycle 28 and received at cycle 51, is decoded. The Invalidation Engine holds no command, so the ATD part of the fence is done at cycle 53.
+. *Cycles 54 to 61*: The ATD sends the FENCE_REQ to the ACD; the ACD fence entry waits (59), and the FENCE_ACK arrives at cycle 61.
+. *Cycle 64*: The fence is complete, and the Command Queue goes on to the completion write (see <<sec-cq-fence>>).
+. *Cycles 65 to 90*: The Command Queue hands the completion write to the table-walk port at cycle 65, which sends its address at cycle 69 and its data at cycle 70. The write response returns at cycle 90.
+
+[[sec-atd-inval-ordering]]
+==== Ordering with Walks
+
+There is no interlock between an invalidation and a walk in progress in the ATD, so a walk that read memory before the invalidation can fill a cache after it. The ordering of an IOFENCE.C with a walk in progress is described in <<sec-cq-fence>>.

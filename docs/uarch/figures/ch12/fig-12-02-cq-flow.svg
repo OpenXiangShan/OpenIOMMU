@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="671.8" height="499.0" viewBox="10.1 -5.5 671.8 499.0">
+<rect data-bg="1" x="10.1" y="-5.5" width="671.8" height="499.0" fill="#ffffff"/>
+<circle cx="330.0" cy="92.0" r="46.9" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="330.0" y="96.1" font-family="Carlito" font-size="11.841027041791861" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">IDLE</text>
+<circle cx="95.0" cy="180.0" r="46.9" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="95.0" y="184.1" font-family="Carlito" font-size="11.841027041791861" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">DVM_COMP</text>
+<circle cx="110.0" cy="405.0" r="46.9" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="110.0" y="409.1" font-family="Carlito" font-size="11.841027041791861" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">DVM_SYNC</text>
+<circle cx="250.0" cy="270.0" r="46.9" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="250.0" y="274.1" font-family="Carlito" font-size="11.841027041791861" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">FETCH</text>
+<circle cx="370.0" cy="430.0" r="46.9" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="370.0" y="434.1" font-family="Carlito" font-size="11.841027041791861" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">DECODE</text>
+<circle cx="490.0" cy="265.0" r="46.9" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="490.0" y="269.1" font-family="Carlito" font-size="11.841027041791861" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">ERROR</text>
+<circle cx="610.0" cy="410.0" r="46.9" fill="#eef3f8" stroke="#000000" stroke-width="1"/>
+<text x="610.0" y="414.1" font-family="Carlito" font-size="11.841027041791861" font-weight="normal" font-style="italic" fill="#000" text-anchor="middle">IOFENCE_END</text>
+<path d="M330.0,23.1 L330.0,42.1" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="330.0,45.1 332.6,39.1 327.4,39.1" fill="#000000"/>
+<text x="330.0" y="19.1" font-family="Carlito" font-size="11.144496039333516" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle">reset</text>
+<path d="M294.9,123.2 Q110.0,287.5 110.0,351.1" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="110.0,358.1 107.2,351.1 112.8,351.1" fill="#000000"/>
+<text x="150.3" y="259.4" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-51.8 150.3 259.4)">DVM Sync message</text>
+<path d="M84.8,365.5 Q37.5,291.5 70.3,227.9" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="73.5,221.7 72.8,229.2 67.8,226.6" fill="#000000"/>
+<text x="43.6" y="293.7" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(85.5 43.6 293.7)">ATD and ACD</text>
+<text x="31.4" y="294.6" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(85.5 31.4 294.6)">sync done</text>
+<path d="M124.2,143.3 Q187.5,64.0 277.1,81.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="284.0,83.0 276.6,84.4 277.7,78.9" fill="#000000"/>
+<text x="193.1" y="81.5" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-20.7 193.1 81.5)">read accepted</text>
+<path d="M300.6,128.5 Q260.0,179.0 255.9,216.4" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="255.1,223.4 253.1,216.1 258.7,216.7" fill="#000000"/>
+<text x="282.2" y="183.8" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-64.4 282.2 183.8)">CQ on and cqt ≠</text>
+<text x="293.3" y="189.2" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-64.4 293.3 189.2)">masked head</text>
+<path d="M263.5,314.9 Q280.0,370.0 325.2,400.1" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="331.0,404.0 323.6,402.4 326.7,397.8" fill="#000000"/>
+<text x="276.9" y="373.6" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(52.8 276.9 373.6)">read accepted (all three</text>
+<text x="267.1" y="381.1" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(52.8 267.1 381.1)">targets have room)</text>
+<path d="M375.4,383.4 Q390.0,259.0 348.2,142.7" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="345.9,136.1 350.9,141.8 345.6,143.7" fill="#000000"/>
+<text x="395.1" y="257.0" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(83.2 395.1 257.0)">IOTINVAL, IODIR, ATS:</text>
+<text x="382.9" y="258.5" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(83.2 382.9 258.5)">command written; head + 1</text>
+<path d="M410.7,406.6 Q470.0,372.5 480.1,318.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="481.4,311.1 482.9,318.5 477.4,317.5" fill="#000000"/>
+<text x="469.8" y="374.4" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-53.5 469.8 374.4)">error response, illegal or</text>
+<text x="479.8" y="381.8" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-53.5 479.8 381.8)">unknown command; head + 1</text>
+<text x="489.7" y="389.1" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-53.5 489.7 389.1)">unless IOFENCE.C</text>
+<path d="M475.5,220.4 Q450.0,141.5 379.8,112.6" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="373.4,109.9 380.9,110.0 378.8,115.1" fill="#000000"/>
+<text x="451.9" y="139.8" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(47.2 451.9 139.8)">software writes 1</text>
+<text x="442.8" y="148.1" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(47.2 442.8 148.1)">to an error flag</text>
+<path d="M411.9,451.0 Q490.0,490.0 565.2,439.9" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="571.0,436.0 566.7,442.2 563.6,437.6" fill="#000000"/>
+<text x="488.9" y="446.9" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-5.4 488.9 446.9)">IOFENCE.C:</text>
+<text x="490.0" y="459.2" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(-5.4 490.0 459.2)">fence requested</text>
+<path d="M626.8,366.2 Q710.0,149.0 383.3,100.0" fill="none" stroke="#000000" stroke-width="1"/>
+<polygon points="376.4,99.0 383.7,97.2 382.9,102.8" fill="#000000"/>
+<text x="620.3" y="177.2" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(46.9 620.3 177.2)">ATD and ACD done (AV = 1:</text>
+<text x="611.3" y="185.6" font-family="Carlito" font-size="10.447965036875171" font-weight="normal" font-style="normal" fill="#000" text-anchor="middle" transform="rotate(46.9 611.3 185.6)">write queued); head + 1</text>
+<rect x="11.1" y="-4.5" width="669.8" height="497.0" fill="none" stroke="#002060" stroke-width="1"/>
+</svg>

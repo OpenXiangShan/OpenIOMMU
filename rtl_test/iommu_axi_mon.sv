@@ -366,7 +366,7 @@ logic slv_aw_ram_wr_enable;
 always@(posedge clk or negedge rstn) begin
     if(~rstn)
         slv_aw_ram_wr_enable <= 'd0;
-    else if(mode_change)
+    else if(mode_change | ~dostart | srelog[1])
         slv_aw_ram_wr_enable <= 'd0;
     else if(mode=='d0)
         slv_aw_ram_wr_enable <= 'd1;
@@ -438,7 +438,7 @@ logic mst_aw_ram_wr_enable;
 always@(posedge clk or negedge rstn) begin
     if(~rstn)
         mst_aw_ram_wr_enable <= 'd0;
-    else if(mode_change)
+    else if(mode_change | ~dostart | mrelog[11])
         mst_aw_ram_wr_enable <= 'd0;
     else if(mode=='d0)
         mst_aw_ram_wr_enable <= 'd1;
@@ -510,7 +510,7 @@ logic slv_ar_ram_wr_enable;
 always@(posedge clk or negedge rstn) begin
     if(~rstn)
         slv_ar_ram_wr_enable <= 'd0;
-    else if(mode_change)
+    else if(mode_change | ~dostart | srelog[2])
         slv_ar_ram_wr_enable <= 'd0;
     else if(mode=='d0)
         slv_ar_ram_wr_enable <= 'd1;
@@ -580,7 +580,7 @@ logic mst_ar_ram_wr_enable;
 always@(posedge clk or negedge rstn) begin
     if(~rstn)
         mst_ar_ram_wr_enable <= 'd0;
-    else if(mode_change)
+    else if(mode_change | ~dostart | mrelog[12])
         mst_ar_ram_wr_enable <= 'd0;
     else if(mode=='d0)
         mst_ar_ram_wr_enable <= 'd1;
@@ -652,7 +652,7 @@ logic slv_w_ram_wr_enable;
 always@(posedge clk or negedge rstn) begin
     if(~rstn)
         slv_w_ram_wr_enable <= 'd0;
-    else if(mode_change)
+    else if(mode_change | ~dostart | srelog[3])
         slv_w_ram_wr_enable <= 'd0;
     else if(mode=='d0)
         slv_w_ram_wr_enable <= 'd1;
@@ -712,7 +712,7 @@ logic mst_w_ram_wr_enable;
 always@(posedge clk or negedge rstn) begin
     if(~rstn)
         mst_w_ram_wr_enable <= 'd0;
-    else if(mode_change)
+    else if(mode_change | ~dostart | mrelog[13])
         mst_w_ram_wr_enable <= 'd0;
     else if(mode=='d0)
         mst_w_ram_wr_enable <= 'd1;
@@ -774,7 +774,7 @@ logic slv_b_ram_wr_enable;
 always@(posedge clk or negedge rstn) begin
     if(~rstn)
         slv_b_ram_wr_enable <= 'd0;
-    else if(mode_change)
+    else if(mode_change | ~dostart | srelog[4])
         slv_b_ram_wr_enable <= 'd0;
     else if(mode=='d0)
         slv_b_ram_wr_enable <= 'd1;
@@ -833,7 +833,7 @@ logic mst_b_ram_wr_enable;
 always@(posedge clk or negedge rstn) begin
     if(~rstn)
         mst_b_ram_wr_enable <= 'd0;
-    else if(mode_change)
+    else if(mode_change | ~dostart | mrelog[14])
         mst_b_ram_wr_enable <= 'd0;
     else if(mode=='d0)
         mst_b_ram_wr_enable <= 'd1;
@@ -894,7 +894,7 @@ logic slv_r_ram_wr_enable;
 always@(posedge clk or negedge rstn) begin
     if(~rstn)
         slv_r_ram_wr_enable <= 'd0;
-    else if(mode_change)
+    else if(mode_change | ~dostart | srelog[5])
         slv_r_ram_wr_enable <= 'd0;
     else if(mode=='d0)
         slv_r_ram_wr_enable <= 'd1;
@@ -955,7 +955,7 @@ logic mst_r_ram_wr_enable;
 always@(posedge clk or negedge rstn) begin
     if(~rstn)
         mst_r_ram_wr_enable <= 'd0;
-    else if(mode_change)
+    else if(mode_change | ~dostart | mrelog[15])
         mst_r_ram_wr_enable <= 'd0;
     else if(mode=='d0)
         mst_r_ram_wr_enable <= 'd1;

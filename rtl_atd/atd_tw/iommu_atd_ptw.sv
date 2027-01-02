@@ -906,7 +906,7 @@ always@(*) begin
             else
                 ptw_ns = PTW_END;
         ERROR:
-            if (((ptw_req_mode == 2'd0) && !ptw_wfifo_full_i && ptw_fq_ready_i) ||
+            if (((ptw_req_mode == 2'd0) && !ptw_wfifo_full_i && (!ptw_fq_valid || ptw_fq_ready_i)) ||
                 ((ptw_req_mode == 2'd1) && !ats_fault_full_i && (!ptw_fq_valid || ptw_fq_ready_i)))
                 ptw_ns = IDLE;
             else
@@ -1814,15 +1814,10 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         ptw_fq_valid <= 1'b0;
     // Keep the fault record stable until the FQ accepts it.
-    else if ((ptw_req_mode == 2'd1) && ptw_fq_valid && !ptw_fq_ready_i)
+    else if (ptw_fq_valid && !ptw_fq_ready_i)
         ptw_fq_valid <= 1'b1;
-    else if ((ptw_req_mode == 2'd1) && ptw_rvalid_i && ptw_rlast_i && (ptw_rresp_i != RESP_OKAY))
-        ptw_fq_valid <= !acd_para[2];
-    else if ((ptw_cs == ERROR) && !ptw_error_flag_d && msi_gpa_match && !req_is_store && ptw_fq_ready_i)
-        ptw_fq_valid <= !acd_para[2];
-    else if ((ptw_req_mode == 2'd0) && (ptw_cs == ERROR))
-        ptw_fq_valid <= 1'b0;
-    else if ((ptw_req_mode == 2'd0) && ptw_error_flag && ptw_fq_ready_i)
+    else if ((ptw_cs != ERROR) && ptw_error_flag &&
+             ((ptw_req_mode == 2'd0) || ptw_read_error || ptw_write_error || msi_access_error))
         ptw_fq_valid <= !acd_para[2];
     else
         ptw_fq_valid <= 1'b0;
@@ -2069,7 +2064,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         ptw_wfifo_wen <= 1'b0;
-    else if ((ptw_req_mode == 2'd0) && !ptw_error_flag_d && ptw_error_flag)
+    else if ((ptw_req_mode == 2'd0) && (ptw_cs == ERROR) && (ptw_ns == IDLE))
         ptw_wfifo_wen <= 1'b1;
     else if ((ptw_req_mode == 2'd0) && (ptw_cs == PTW_END) && !ptw_wfifo_full_i)
         ptw_wfifo_wen <= 1'b1;

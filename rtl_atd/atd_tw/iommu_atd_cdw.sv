@@ -428,8 +428,8 @@ end
 
 // R
 always@(*) begin
-    if (((cdw_cs == DC_L2_ENTRY) || (cdw_cs == DC_L1_ENTRY) || (cdw_cs == DC_L0_ENTRY) ||
-         (cdw_cs == PC_L2_ENTRY) || (cdw_cs == PC_L1_ENTRY) || (cdw_cs == PC_L0_ENTRY)) && cdw_rvalid_i)
+    if ((cdw_cs == DC_L2_ENTRY) || (cdw_cs == DC_L1_ENTRY) || (cdw_cs == DC_L0_ENTRY) ||
+        (cdw_cs == PC_L2_ENTRY) || (cdw_cs == PC_L1_ENTRY) || (cdw_cs == PC_L0_ENTRY))
         cdw_rready = 1'b1;
     else
         cdw_rready = 1'b0;
@@ -438,7 +438,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cdw_rdata <= 256'd0;
-    else if (cdw_rvalid_i && !cdw_rlast_i)
+    else if (cdw_rvalid_i && cdw_rready && !cdw_rlast_i)
         cdw_rdata <= cdw_rdata_i;
     else
         cdw_rdata <= cdw_rdata;

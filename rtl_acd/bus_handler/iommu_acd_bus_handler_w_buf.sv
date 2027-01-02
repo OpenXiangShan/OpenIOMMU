@@ -141,11 +141,12 @@ module iommu_acd_bus_handler_w_buf import iommu_acd_pkg::*; #(
     always@(posedge clk or negedge rstn) begin
         if(~rstn)
             wdata_ready_o <= 'd0;
-        else begin
-            //if(enqueue_token_fifo_pop)
-            if(new_w_got)
-                wdata_ready_o[enqueue_token_fifo_rdata.token] <= 1'b1;
-            else if(wfifo_pop & wfifo_rdata_last)
+        else if(dequeue_token_fifo_pop & ~new_w_got)
+            wdata_ready_o[dequeue_token_fifo_rdata.token] <= 1'b0;
+        else if(new_w_got) begin
+            wdata_ready_o[enqueue_token_fifo_rdata.token] <= 1'b1;
+            // Clear the outgoing token unless the new write reuses it in the same cycle.
+            if(dequeue_token_fifo_pop & (dequeue_token_fifo_rdata.token!=enqueue_token_fifo_rdata.token))
                 wdata_ready_o[dequeue_token_fifo_rdata.token] <= 1'b0;
         end
     end

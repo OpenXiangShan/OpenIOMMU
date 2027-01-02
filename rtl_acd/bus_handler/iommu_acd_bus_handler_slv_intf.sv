@@ -127,6 +127,7 @@ module iommu_acd_bus_handler_slv_intf import iommu_acd_pkg::*; #(
         BUS_CH_R_TYPE                   rpayld;
     } ch_r_t;
 
+    logic                               out_arb_req;
     logic [1:0]                         out_arb_valid;
     logic [1:0]                         out_arb_gnt, out_arb_mask;
     logic                               mst_arvalid, mst_awvalid;
@@ -356,7 +357,7 @@ endgenerate
         .req_prior_i                    (arb_prior                                             ),
         .data_i                         ({out_arb_data_i[1], out_arb_data_i[0]}                ),
         .gnt_o                          (out_arb_gnt                                           ),
-        .req_o                          (s2q_valid_o                                           ),
+        .req_o                          (out_arb_req                                           ),
         .data_o                         (out_arb_data_o                                        ),
         // if all token is used with ongoing transaction, reverse pressure to input AW&AR
         .gnt_i                          (s2q_ready_i & (~token_pool_empty)                     )
@@ -375,6 +376,7 @@ endgenerate
         .violation_o                    (s2q_bc_fail_o          )
     );
 
+    assign s2q_valid_o              = out_arb_req & ~token_pool_empty           ;
     assign out_arb_mask             = out_arb_gnt                               ;
     //assign s2q_wr_o                 = ~out_arb_mask[0]                  ;
     assign s2q_wr_o                 = out_arb_data_o.wr                         ;

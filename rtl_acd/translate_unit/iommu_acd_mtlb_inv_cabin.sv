@@ -118,7 +118,7 @@ module iommu_acd_mtlb_inv_cabin #(
 
 
 //=== FSM Stage 2
-    assign inv_in_is_vma_with_av = (inv_req_i.itype==2'b10) & inv_req_i.av;
+    assign inv_in_is_vma_with_av = (inv_req_i.itype==2'b10) & inv_req_i.av & ~inv_req_i.dv_gv;
 
     always@(*) begin
         ns = cs;

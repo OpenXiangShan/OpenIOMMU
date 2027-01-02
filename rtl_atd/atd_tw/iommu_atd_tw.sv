@@ -223,6 +223,11 @@ module iommu_atd_tw #(
     logic                           ptw_s2_walk;
     logic   [15:0]                  ptw_gscid;
     logic   [19:0]                  ptw_pscid;
+    logic   [23:0]                  ptw_did;
+    logic                           ptw_pv;
+    logic   [19:0]                  ptw_pid;
+    logic                           ptw_pscv;
+    logic                           ptw_gscv;
     logic   [30:0]                  atd_iocntinh;
     logic   [63:0]                  atd_hpmevt[30:0];
     logic   [30:0]                  atd_hpm_rvalid;
@@ -385,6 +390,11 @@ iommu_atd_hpm u1_iommu_atd_hpm (
     .ptw_s2_walk_i                  (ptw_s2_walk),
     .ptw_gscid_i                    (ptw_gscid),
     .ptw_pscid_i                    (ptw_pscid),
+    .ptw_did_i                      (ptw_did),
+    .ptw_pv_i                       (ptw_pv),
+    .ptw_pid_i                      (ptw_pid),
+    .ptw_pscv_i                     (ptw_pscv),
+    .ptw_gscv_i                     (ptw_gscv),
 
     .atd_pmip_clr_i                 (atd_pmip_clr),
     .atd_iocntinh_i                 (atd_iocntinh[i]),
@@ -593,6 +603,11 @@ u3_iommu_atd_ptw
     .ptw_s2_walk_o                  (ptw_s2_walk),
     .ptw_gscid_o                    (ptw_gscid),
     .ptw_pscid_o                    (ptw_pscid),
+    .ptw_did_o                      (ptw_did),
+    .ptw_pv_o                       (ptw_pv),
+    .ptw_pid_o                      (ptw_pid),
+    .ptw_pscv_o                     (ptw_pscv),
+    .ptw_gscv_o                     (ptw_gscv),
     //to msi
     .up_ad_wen_o                    (up_ad_wen_o),
     .up_ad_wdata_o                  (up_ad_wdata_o),

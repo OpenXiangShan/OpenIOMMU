@@ -28,6 +28,11 @@ module iommu_atd_hpm (
     input                           ptw_s2_walk_i,
     input   [15:0]                  ptw_gscid_i,
     input   [19:0]                  ptw_pscid_i,
+    input   [23:0]                  ptw_did_i,
+    input                           ptw_pv_i,
+    input   [19:0]                  ptw_pid_i,
+    input                           ptw_pscv_i,
+    input                           ptw_gscv_i,
 
     input                           atd_pmip_clr_i,
     input                           atd_iocntinh_i,
@@ -39,10 +44,10 @@ module iommu_atd_hpm (
     output  [63:0]                  atd_hpmctr_o
 );
 
-    localparam  logic   [3:0]   DDTW    = 4'd5;
-    localparam  logic   [3:0]   PDTW    = 4'd6;
-    localparam  logic   [3:0]   S1_PTW  = 4'd7;
-    localparam  logic   [3:0]   S2_PTW  = 4'd8;
+    localparam  logic   [14:0]  DDTW    = 15'd5;
+    localparam  logic   [14:0]  PDTW    = 15'd6;
+    localparam  logic   [14:0]  S1_PTW  = 15'd7;
+    localparam  logic   [14:0]  S2_PTW  = 15'd8;
 
 typedef struct packed {
     logic                           evt_of;
@@ -68,6 +73,9 @@ typedef struct packed {
     logic [23:0]                    did_masked;
     logic [19:0]                    pscid_masked;
     logic [15:0]                    gscid_masked;
+    logic                           ptw_event;
+    logic                           ptw_pid_match;
+    logic                           ptw_did_match;
 
     logic [19:0]                    pid_mask_bits;
     logic [23:0]                    did_mask_bits;
@@ -93,6 +101,11 @@ assign did_masked     = cdw_did_i & did_mask_bits;
 assign pscid_masked   = ptw_pscid_i & pid_mask_bits;
 assign gscid_masked   = ptw_gscid_i & did_mask_bits[15:0];
 
+assign ptw_event = ((iohpmevt.eventID == S1_PTW) && ptw_s1_walk_i) ||
+                   ((iohpmevt.eventID == S2_PTW) && ptw_s2_walk_i);
+assign ptw_pid_match = ptw_pv_i && ((ptw_pid_i & pid_mask_bits) == pid_pscid_masked);
+assign ptw_did_match = (ptw_did_i & did_mask_bits) == did_gscid_masked;
+
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
@@ -104,37 +117,40 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         3'b000,3'b100:
             if ((!iohpmevt.idt && ddt_walk_i && (iohpmevt.eventID == DDTW)) ||
                 (!iohpmevt.idt && pdt_walk_i && cdw_pv_i && (iohpmevt.eventID == PDTW)) ||
-                (ptw_s1_walk_i && (iohpmevt.eventID == S1_PTW)) || (ptw_s2_walk_i && (iohpmevt.eventID == S2_PTW)))
+                ptw_event)
                 atd_hpmctr_en <= 1'b1;
             else
                 atd_hpmctr_en <= 1'b0;
         3'b001:
-            if (pdt_walk_i && cdw_pv_i && (pid_masked == pid_pscid_masked) && (iohpmevt.eventID == PDTW))
+            if ((pdt_walk_i && cdw_pv_i && (pid_masked == pid_pscid_masked) && (iohpmevt.eventID == PDTW)) ||
+                (ptw_event && ptw_pid_match))
                 atd_hpmctr_en <= 1'b1;
             else
                 atd_hpmctr_en <= 1'b0;
         3'b010:
-            if (ddt_walk_i && (did_masked == did_gscid_masked) && (iohpmevt.eventID == DDTW))
+            if (((did_masked == did_gscid_masked) && ((ddt_walk_i && (iohpmevt.eventID == DDTW)) ||
+                (pdt_walk_i && cdw_pv_i && (iohpmevt.eventID == PDTW)))) || (ptw_event && ptw_did_match))
                 atd_hpmctr_en <= 1'b1;
             else
                 atd_hpmctr_en <= 1'b0;
         3'b011:
-            if (pdt_walk_i && (iohpmevt.eventID == PDTW) && (did_masked == did_gscid_masked) && cdw_pv_i && (pid_masked == pid_pscid_masked))
+            if ((pdt_walk_i && (iohpmevt.eventID == PDTW) && (did_masked == did_gscid_masked) && cdw_pv_i &&
+                (pid_masked == pid_pscid_masked)) || (ptw_event && ptw_pid_match && ptw_did_match))
                 atd_hpmctr_en <= 1'b1;
             else
                 atd_hpmctr_en <= 1'b0;
         3'b101:
-            if (ptw_s1_walk_i && (pscid_masked == pid_pscid_masked) && (iohpmevt.eventID == S1_PTW))
+            if (ptw_event && ptw_pscv_i && (pscid_masked == pid_pscid_masked))
                 atd_hpmctr_en <= 1'b1;
             else
                 atd_hpmctr_en <= 1'b0;
         3'b110:
-            if (ptw_s2_walk_i && (gscid_masked == did_gscid_masked[15:0]) && (iohpmevt.eventID == S2_PTW))
+            if (ptw_event && ptw_gscv_i && (gscid_masked == did_gscid_masked[15:0]))
                 atd_hpmctr_en <= 1'b1;
             else
                 atd_hpmctr_en <= 1'b0;
         3'b111:
-            if (ptw_s1_walk_i && ptw_s2_walk_i && (iohpmevt.eventID == S2_PTW) && (gscid_masked == did_gscid_masked[15:0]) && (pscid_masked == pid_pscid_masked))
+            if (ptw_event && ptw_pscv_i && ptw_gscv_i && (gscid_masked == did_gscid_masked[15:0]) && (pscid_masked == pid_pscid_masked))
                 atd_hpmctr_en <= 1'b1;
             else
                 atd_hpmctr_en <= 1'b0;

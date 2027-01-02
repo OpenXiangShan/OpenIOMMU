@@ -104,6 +104,11 @@ module iommu_atd_ptw #(
     output                          ptw_s2_walk_o,
     output  [15:0]                  ptw_gscid_o,
     output  [19:0]                  ptw_pscid_o,
+    output  [23:0]                  ptw_did_o,
+    output                          ptw_pv_o,
+    output  [19:0]                  ptw_pid_o,
+    output                          ptw_pscv_o,
+    output                          ptw_gscv_o,
 
     //to msi
     output                          up_ad_wen_o,
@@ -1828,6 +1833,11 @@ assign ptw_s1_walk_o = ptw_s1_walk;
 assign ptw_s2_walk_o = ptw_s2_walk;
 assign ptw_gscid_o = ptw_gscid;
 assign ptw_pscid_o = ptw_pscid;
+assign ptw_did_o = ptw_req_did;
+assign ptw_pv_o = ptw_req_pv;
+assign ptw_pid_o = ptw_req_pid;
+assign ptw_pscv_o = ptw_s1_en;
+assign ptw_gscv_o = ptw_s2_en;
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
@@ -1886,10 +1896,11 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         ptw_s1_walk <= 1'b0;
     else if (((ptw_cs == S1_L3_PTE) || (ptw_cs == S1_L2_PTE) || (ptw_cs == S1_L1_PTE) || (ptw_cs == S1_L0_PTE)) && ptw_rvalid_i && ptw_rlast_i)
         ptw_s1_walk <= 1'b1;
-    else if ((ptw_cs == B_RESP) && ptw_bvalid_i && (ptw_bid_i == UP_D1_ID))
+    else if ((ptw_cs == B_RESP) && ptw_bvalid_i &&
+             ((ptw_bid_i == UP_D1_ID) || ((ptw_bid_i == UP_D2_ID) && !ptw_s2_en)))
         ptw_s1_walk <= 1'b1;
     else
-        ptw_s1_walk <= ptw_s1_walk_a || ptw_s1_walk_d;
+        ptw_s1_walk <= ptw_s1_walk_a && !ptw_s1_walk_d;
 end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
@@ -1897,10 +1908,10 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         ptw_s2_walk <= 1'b0;
     else if (((ptw_cs == S2_L3_PTE) || (ptw_cs == S2_L2_PTE) || (ptw_cs == S2_L1_PTE) || (ptw_cs == S2_L0_PTE)) && !iova_is_msi && !gpa_is_msi && ptw_rvalid_i && ptw_rlast_i)
         ptw_s2_walk <= 1'b1;
-    else if ((ptw_cs == B_RESP) && ptw_bvalid_i && (ptw_bid_i == UP_D2_ID))
+    else if ((ptw_cs == B_RESP) && ptw_bvalid_i && ptw_s2_en && (ptw_bid_i == UP_D2_ID))
         ptw_s2_walk <= 1'b1;
     else
-        ptw_s2_walk <= ptw_s2_walk_a || ptw_s2_walk_d;
+        ptw_s2_walk <= ptw_s2_walk_a && !ptw_s2_walk_d;
 end
 
 ////////**********************************************************************************************************///////

@@ -450,6 +450,10 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         ptw_rresp_err <= 1'b0;
     else if (ptw_rvalid_i && !ptw_rlast_i && (ptw_rresp_i != RESP_OKAY))
         ptw_rresp_err <= 1'b1;
+    else if (ptw_rvalid_i && ptw_rlast_i)
+        ptw_rresp_err <= 1'b0;
+    else
+        ptw_rresp_err <= ptw_rresp_err;
 end
 
 assign ptw_read_error = ptw_rvalid_i && ptw_rlast_i && (ptw_rresp_err || (ptw_rresp_i != RESP_OKAY));

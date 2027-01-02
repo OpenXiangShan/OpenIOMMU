@@ -450,8 +450,10 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cdw_rresp_err <= 1'b0;
-    else if (cdw_rvalid_i && !cdw_rlast_i && cdw_rready  && (cdw_rresp_i != RESP_OKAY))
+    else if (cdw_rvalid_i && !cdw_rlast_i && cdw_rready && (cdw_rresp_i != RESP_OKAY))
         cdw_rresp_err <= 1'b1;
+    else if (cdw_rvalid_i && cdw_rlast_i && cdw_rready)
+        cdw_rresp_err <= 1'b0;
     else
         cdw_rresp_err <= cdw_rresp_err;
 end

@@ -1066,7 +1066,7 @@ always@(*) begin
                 ptw_gpa_n = ptw_gpa_q;
         S1_L0_PTE:
             if (((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit)) && ptw_s2_en)
-                ptw_gpa_n = {pte.ppn[RISCV_GLEN-12-1:0], 12'd0};
+                ptw_gpa_n = {pte.ppn[RISCV_GLEN-13:4], (pte.n ? ptw_req_iova[3:0] : pte.ppn[3:0]), 12'd0};
             else
                 ptw_gpa_n = ptw_gpa_q;
         default:
@@ -2000,7 +2000,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         else if (ptw_cs == S2_L1_PTE)
             ptw_spaddr <= {8'd0,pte.ppn[43:9],ptw_gpa_q[20:12]};
         else if ((ptw_cs == S2_L0_PTE) && !iova_is_msi && !gpa_is_msi)
-            ptw_spaddr <= {8'd0,pte.ppn};
+            ptw_spaddr <= (pte.n && ptw_s1_en && !s1_perm[8]) ?
+                          {8'd0,pte.ppn[43:4],ptw_gpa_q[15:12]} : {8'd0,pte.ppn};
         else
             ptw_spaddr <= ptw_spaddr;
     else

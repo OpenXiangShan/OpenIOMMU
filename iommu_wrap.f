@@ -7,11 +7,11 @@
 ./rtl_test/iommu_tr_bypass.sv
 ./rtl_atd/iommu_atd_cache_pkg.sv
 ./rtl_atd/atd_wrap/iommu_atd.sv
-./rtl_atd/atd_sw/iommu_sw_apb.sv 
+./rtl_atd/atd_sw/iommu_sw_apb.sv
 ./rtl_atd/atd_sw/iommu_atd_pq.sv
-./rtl_atd/atd_sw/iommu_atd_sw.sv 
-./rtl_atd/atd_sw/iommu_atd_cq.sv 
-./rtl_atd/atd_sw/iommu_atd_fq.sv   
+./rtl_atd/atd_sw/iommu_atd_sw.sv
+./rtl_atd/atd_sw/iommu_atd_cq.sv
+./rtl_atd/atd_sw/iommu_atd_fq.sv
 ./rtl_atd/atd_sw/iommu_atd_msi.sv
 ./rtl_atd/atd_tw/iommu_tw_apb.sv
 ./rtl_atd/atd_tw/iommu_atd_tw.sv
@@ -28,7 +28,7 @@
 ./rtl_atd/atd_ds/iommu_atd_ds.sv
 ./rtl_atd/atd_ds/atd_arb_a.v
 ./rtl_atd/atd_ds/atd_arb_d.v
-./rtl_atd/atd_ds/atd_rou_ad.v 
+./rtl_atd/atd_ds/atd_rou_ad.v
 ./rtl_atd/atd_cbb/atd_sync2_rstn.v
 ./rtl_atd/atd_cbb/atd_reg_slice.v
 ./rtl_atd/atd_cbb/atd_sync_fifo.v

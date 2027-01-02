@@ -443,7 +443,10 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     end else begin
         iommu_apb_ready <= iommu_psel_i && iommu_penable_i;
         iommu_apb_rdata <= 32'd0;
-        iommu_apb_slverr <= iommu_psel_i && iommu_penable_i;
+        // Reserved offsets read as zero and ignore writes. Keep errors for writes to read-only registers.
+        iommu_apb_slverr <= iommu_psel_i && iommu_penable_i &&
+                            (|iommu_apb_addr[1:0] || (iommu_apb_wen && (iommu_apb_addr inside
+                            {12'h000,12'h004,12'h020,12'h034,12'h044,12'h058,12'h268,12'h26c})));
     end
 end
 

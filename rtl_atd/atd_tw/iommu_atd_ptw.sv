@@ -289,6 +289,9 @@ module iommu_atd_ptw #(
 
     logic                       ptw_arvalid;
     logic [255:0]               ptw_rdata;
+    logic                       ptw_rresp_err;
+    logic                       ptw_read_error;
+    logic                       ptw_write_error;
     logic                       ptw_lookup_start;
     logic                       lookup_s2ptc_d;
     logic                       s1ptc_ack;
@@ -417,7 +420,7 @@ module iommu_atd_ptw #(
 // AR
 assign ptw_arid_o       = 4'b0000;
 assign ptw_araddr_o     = {ptw_pptr_q[RISCV_PLEN-1:6],6'd0};     // 56bit,Physical address to access
-assign ptw_arlen_o    = 8'b1;                 // 1 beat per burst only
+assign ptw_arlen_o    = 8'b1;                 // two beats per burst
 assign ptw_arvalid_o = ptw_arvalid;
 
 
@@ -431,6 +434,16 @@ end
 
 // R
 assign ptw_rready_o = 1'b1;
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        ptw_rresp_err <= 1'b0;
+    else if (ptw_rvalid_i && !ptw_rlast_i && (ptw_rresp_i != RESP_OKAY))
+        ptw_rresp_err <= 1'b1;
+end
+
+assign ptw_read_error = ptw_rvalid_i && ptw_rlast_i && (ptw_rresp_err || (ptw_rresp_i != RESP_OKAY));
+assign ptw_write_error = (ptw_cs == B_RESP) && ptw_bvalid_i && (ptw_bresp_i != RESP_OKAY);
 
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
@@ -871,7 +884,7 @@ always@(*) begin
             else
                 ptw_ns = W_DATA;
         B_RESP:
-            if (ptw_bvalid_i && (ptw_bresp_i != RESP_OKAY))
+            if (ptw_write_error)
                 ptw_ns = ERROR;
             else if (ptw_bvalid_i && (ptw_bid_i == UP_D1_ID))
                 ptw_ns = gpa_is_msi ? PTW_MSI_DELAY : PTW_LOOKUP_REQ;
@@ -1622,7 +1635,7 @@ always@(*) begin
              ((ptw_req_mode == 2'd0) || ((ptw_req_mode == 2'd1) && (ptw_cs == PTW_LOOKUP_REQ) && !ptw_implicit_access)))
         ptw_other_error = 1'b1;
     //*****MSI_PT_DATA_CORRUPTION*****//
-    else if (ptw_rvalid_i && ptw_rlast_i && (ptw_rresp_i != RESP_OKAY))
+    else if (ptw_read_error || ptw_write_error)
         ptw_other_error = 1'b1;
     else if ((ptw_cs == S1_L3_PTE || ptw_cs == S1_L2_PTE || ptw_cs == S1_L1_PTE) &&
                                     ((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit)) &&
@@ -1706,9 +1719,9 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
             ptw_cause_code <= STORE_PAGE_FAULT;
         else
             ptw_cause_code <= LOAD_PAGE_FAULT;
-    else if (ptw_rvalid_i && ptw_rlast_i && (iova_is_msi || gpa_is_msi) && (ptw_rresp_i != RESP_OKAY))
+    else if (ptw_read_error && (ptw_cs == S2_L0_PTE) && (iova_is_msi || gpa_is_msi))
         ptw_cause_code <= MSI_PT_DATA_CORRUPTION;
-    else if (ptw_rvalid_i && ptw_rlast_i && (ptw_rresp_i != RESP_OKAY))
+    else if (ptw_read_error || ptw_write_error)
         ptw_cause_code <= PT_DATA_CORRUPTION;
     else if ((ptw_cs == S2_L0_PTE) && (iova_is_msi || gpa_is_msi) && !msi_pte.v)
         ptw_cause_code <= MSI_PTE_INVALID;

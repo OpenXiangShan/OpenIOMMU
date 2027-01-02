@@ -599,11 +599,15 @@ endgenerate
 
 //=== update plru
     always@(*) begin
-        upd_sel = plru_sel;
-        for(int unsigned pi=0; pi<BANK_WAY_NUM; pi++) begin
-            if(tag[pi].valid==1'b0 & ~(upd_do_write_ff & upd_do_write_upd_sel_ff[pi] &
-                                      (upd_do_write_set_idx_ff == req.upd.bank_set_idx[BANK_SET_IDX_WIDTH-1:0])))
-                upd_sel = {{(BANK_WAY_NUM-1){1'b0}}, 1'b1} << pi;
+        if(!do_ram_write_upd)
+            upd_sel = 'd0;
+        else begin
+            upd_sel = plru_sel;
+            for(int unsigned pi=0; pi<BANK_WAY_NUM; pi++) begin
+                if(tag[pi].valid==1'b0 & ~(upd_do_write_ff & upd_do_write_upd_sel_ff[pi] &
+                                          (upd_do_write_set_idx_ff == req.upd.bank_set_idx[BANK_SET_IDX_WIDTH-1:0])))
+                    upd_sel = {{(BANK_WAY_NUM-1){1'b0}}, 1'b1} << pi;
+            end
         end
     end
     assign plru_tag_hit = (|tag_hit) ? 'd0 : upd_sel;

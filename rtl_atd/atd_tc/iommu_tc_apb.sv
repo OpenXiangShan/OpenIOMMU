@@ -65,6 +65,7 @@ module iommu_tc_apb
     logic                   iommu_apb_wen;
     logic                   iommu_apb_ren;
     logic [31:0]            iommu_apb_rdata;
+    logic                   iommu_apb_wen_d;
 
     logic                   iommu_tr_req_en;
     logic [51:0]            iommu_tr_req_iova;
@@ -109,6 +110,13 @@ assign iommu_apb_ren = iommu_apb_ren_i && iommu_penable_i && (
                             (iommu_apb_addr_i == 12'h280) ||
                             (iommu_apb_addr_i == 12'h290) ||
                             (iommu_apb_addr_i == 12'h298));
+
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        iommu_apb_wen_d <= 1'b0;
+    else
+        iommu_apb_wen_d <= (iommu_apb_wen_i && iommu_penable_i);
+end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
@@ -345,9 +353,9 @@ assign iommu_tr_req_ctl_o = iommu_tr_req_ctl;
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         iommu_tr_req_iova <= 52'd0;
-    else if (iommu_apb_wen_i && (iommu_apb_addr_i == 12'h258))
+    else if (iommu_apb_wen_i && iommu_penable_i && !iommu_apb_wen_d && (iommu_apb_addr_i == 12'h258))
         iommu_tr_req_iova <= {32'd0,iommu_apb_wdata_i[31:12]};
-    else if (iommu_apb_wen_i && (iommu_apb_addr_i == 12'h25c))
+    else if (iommu_apb_wen_i && iommu_penable_i && !iommu_apb_wen_d && (iommu_apb_addr_i == 12'h25c))
         iommu_tr_req_iova <= {iommu_apb_wdata_i,iommu_tr_req_iova[19:0]};
     else
         iommu_tr_req_iova <= iommu_tr_req_iova;
@@ -365,9 +373,9 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         iommu_tr_req_ctl <= 64'd0;
     else if (iommu_tr_req_busy && !iommu_tr_req_busy_i)
         iommu_tr_req_ctl <= 64'd0;
-    else if (iommu_apb_wen_i && (iommu_apb_addr_i == 12'h260))
+    else if (iommu_apb_wen_i && iommu_penable_i && !iommu_apb_wen_d && (iommu_apb_addr_i == 12'h260))
         iommu_tr_req_ctl <= {32'd0,iommu_apb_wdata_i};
-    else if (iommu_apb_wen_i && (iommu_apb_addr_i == 12'h264))
+    else if (iommu_apb_wen_i && iommu_penable_i && !iommu_apb_wen_d && (iommu_apb_addr_i == 12'h264))
         iommu_tr_req_ctl <= {iommu_apb_wdata_i,iommu_tr_req_ctl[31:0]};
     else
         iommu_tr_req_ctl <= iommu_tr_req_ctl;
@@ -376,7 +384,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         iommu_tr_req_en <= 1'b0;
-    else if (iommu_apb_wen_i && (iommu_apb_addr_i == 12'h264))
+    else if (iommu_apb_wen_i && iommu_penable_i && !iommu_apb_wen_d && (iommu_apb_addr_i == 12'h264))
         iommu_tr_req_en <= 1'b1;
     else
         iommu_tr_req_en <= 1'b0;

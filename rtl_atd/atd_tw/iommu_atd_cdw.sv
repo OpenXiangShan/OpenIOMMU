@@ -591,7 +591,7 @@ end
 
 assign ptw_req_idx = cdw_req_data[11:4];
 //assign pri_prg_index8bit = cdw_req_data[12];
-assign ats_req_InD = cdw_ats_req && req_pv && cdw_req_data[14];
+assign ats_req_InD = cdw_ats_req && req_pv && cdw_req_data[14] && cdw_req_data[12];
 assign req_pv = cdw_req_data[19];
 assign req_pid = req_pv ? cdw_req_data[39:20] : 20'd0;
 assign req_did = cdw_req_data[63:40];

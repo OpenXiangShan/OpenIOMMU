@@ -296,7 +296,9 @@ module iommu_atd_ptw #(
     logic                       lookup_s2ptc_d;
     logic                       s1ptc_ack;
     logic                       s2ptc_ack;
+    logic                       ptw_update_stall;
     logic                       s1_pte_valid;
+    logic                       s2_pte_valid;
     logic [511:0]               ptw_pte;
 
     logic                       s1ptc_hit_valid;
@@ -421,7 +423,7 @@ module iommu_atd_ptw #(
 assign ptw_arid_o       = 4'b0000;
 assign ptw_araddr_o     = {ptw_pptr_q[RISCV_PLEN-1:6],6'd0};     // 56bit,Physical address to access
 assign ptw_arlen_o    = 8'b1;                 // two beats per burst
-assign ptw_arvalid_o = ptw_arvalid;
+assign ptw_arvalid_o = ptw_arvalid && !ptw_update_stall;
 
 
 always@(*) begin
@@ -484,7 +486,7 @@ u_ptw_rfifo_sync(
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         ptw_rfifo_ren <= 1'b0;
-    else if ((ptw_cs == IDLE) && !ptw_rfifo_empty)
+    else if ((ptw_cs == IDLE) && !ptw_rfifo_empty && !ptw_update_stall)
         ptw_rfifo_ren <= 1'b1;
     else
         ptw_rfifo_ren <= 1'b0;
@@ -552,6 +554,8 @@ assign iova_is_msi = (!ptw_s1_en && msi_en && req_is_store && !ptw_implicit_acce
 assign ptw_lookup_start = (ptw_cs == PTW_LOOKUP_REQ) && ptw_rfifo_ren_d && !ptw_is_bare && !cdw_is_error_d;
 assign s1_pte_valid = ((ptw_cs == S1_L3_PTE) || (ptw_cs == S1_L2_PTE) || (ptw_cs == S1_L1_PTE) || (ptw_cs == S1_L0_PTE)) &&
                       ((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit));
+assign s2_pte_valid = ((ptw_cs == S2_L3_PTE) || (ptw_cs == S2_L2_PTE) || (ptw_cs == S2_L1_PTE) || (ptw_cs == S2_L0_PTE)) &&
+                      ((ptw_rvalid_i && ptw_rlast_i) || (s2ptc_hit_valid && s2ptc_hit)) && !iova_is_msi && !gpa_is_msi;
 
 ////////**********************************************************************************************************///////
 //regiter input signals
@@ -591,11 +595,13 @@ end
 always@(*) begin
     if (!iommu_rstn)
         ptw_ns = IDLE;
+    else if (ptw_arvalid && ptw_update_stall)
+        ptw_ns = ptw_cs;
     else if (s1_pte_valid && gpa_is_msi && !ptw_error_flag && !up_d_en)
         ptw_ns = PTW_MSI_DELAY;
     else case (ptw_cs)
         IDLE:
-            if (!ptw_rfifo_empty)
+            if (!ptw_rfifo_empty && !ptw_update_stall)
                 ptw_ns = PTW_LOOKUP_DELAY;
             else
                 ptw_ns = IDLE;
@@ -1408,6 +1414,9 @@ end
 //update s1ptc and s2ptc content
 ////////**********************************************************************************************************///////
 
+// Keep the current request and fill payload until the cache accepts the update.
+assign ptw_update_stall = (up_s1ptc_valid && !up_s1ptc_ready_i) || (up_s2ptc_valid && !up_s2ptc_ready_i);
+
 assign up_s1ptc_valid_o = up_s1ptc_valid;
 assign up_s1ptc_lvl_o = up_s1ptc_lvl;
 assign up_s1ptc_leaf_o = up_s1ptc_lvl == 3'd0;
@@ -1431,6 +1440,8 @@ assign up_s2ptc_gscid_o = ptw_gscid;
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         up_s1ptc_lvl <= 3'd0;
+    else if (up_s1ptc_valid && !up_s1ptc_ready_i)
+        up_s1ptc_lvl <= up_s1ptc_lvl;
     else if (ptw_rfifo_ren)
         up_s1ptc_lvl <= 3'd0;
     else if (ptw_cs == S1_L0_REQ)
@@ -1447,6 +1458,8 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         up_s2ptc_lvl <= 3'd0;
+    else if (up_s2ptc_valid && !up_s2ptc_ready_i)
+        up_s2ptc_lvl <= up_s2ptc_lvl;
     else if (ptw_rfifo_ren || iova_is_msi || gpa_is_msi)
         up_s2ptc_lvl <= 3'd0;
     else if (ptw_cs == S2_L0_REQ)
@@ -1463,11 +1476,15 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         up_s1ptc_valid <= 1'b0;
+    else if (up_s1ptc_valid && !up_s1ptc_ready_i)
+        up_s1ptc_valid <= 1'b1;
     else if (ptw_rfifo_ren || ptw_error_flag)
         up_s1ptc_valid <= 1'b0;
     else if (up_s1ptc_valid && up_s1ptc_ready_i)
         up_s1ptc_valid <= 1'b0;
-    else if (((ptw_cs == S1_L3_PTE) || (ptw_cs == S1_L2_PTE) || (ptw_cs == S1_L1_PTE) || (ptw_cs == S1_L0_PTE)) && ptw_rvalid_i && ptw_rlast_i && !gpa_is_msi)
+    else if ((s1_pte_valid && ptw_rvalid_i && ptw_rlast_i && !up_d_en && !gpa_is_msi) ||
+             ((ptw_cs == B_RESP) && ptw_bvalid_i && !gpa_is_msi &&
+              ((ptw_bid_i == UP_D1_ID) || ((ptw_bid_i == UP_D2_ID) && !ptw_s2_en))))
         up_s1ptc_valid <= 1'b1;
 end
 
@@ -1509,12 +1526,14 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         up_s2ptc_valid <= 1'b0;
+    else if (up_s2ptc_valid && !up_s2ptc_ready_i)
+        up_s2ptc_valid <= 1'b1;
     else if (ptw_rfifo_ren || ptw_error_flag)
         up_s2ptc_valid <= 1'b0;
     else if (up_s2ptc_valid && up_s2ptc_ready_i)
         up_s2ptc_valid <= 1'b0;
-    else if (((ptw_cs == S2_L3_PTE) || (ptw_cs == S2_L2_PTE) || (ptw_cs == S2_L1_PTE) || (ptw_cs == S2_L0_PTE)) &&
-                ptw_rvalid_i && ptw_rlast_i && !iova_is_msi && !gpa_is_msi)
+    else if ((s2_pte_valid && ptw_rvalid_i && ptw_rlast_i && !up_d_en) ||
+             ((ptw_cs == B_RESP) && ptw_bvalid_i && (ptw_bid_i == UP_D2_ID) && ptw_s2_en))
         up_s2ptc_valid <= 1'b1;
 end
 

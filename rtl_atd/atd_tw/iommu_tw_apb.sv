@@ -51,6 +51,7 @@ module iommu_tw_apb
     logic                   iommu_apb_ren;
     logic                   iommu_apb_en;
     logic [31:0]            iommu_apb_rdata;
+    logic                   iommu_apb_wen_d;
 
     logic [11:0]            iommu_fctl;
     logic [47:0]            iommu_ddtp;
@@ -109,7 +110,12 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         iommu_apb_ready <= 1'b0;
 end
 
-
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        iommu_apb_wen_d <= 1'b0;
+    else
+        iommu_apb_wen_d <= (iommu_apb_wen_i && iommu_penable_i);
+end
 //***********************************************************//
 //system config
 //***********************************************************//
@@ -124,7 +130,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
             iommu_hpmctr[i] <= 64'd0;
             iommu_hpmevt[i] <= 64'd0;
         end
-    end else if (iommu_apb_wen_i)
+    end else if (iommu_apb_wen_i && iommu_penable_i && !iommu_apb_wen_d)
         case (iommu_apb_addr_i)
             12'h008:
             begin
@@ -283,7 +289,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         iommu_apb_rdata <= 32'd0;
-    else if (iommu_apb_ren_i)
+    else if (iommu_apb_ren_i && iommu_penable_i)
         case (iommu_apb_addr_i)
             12'h000:
                 iommu_apb_rdata <= iommu_caps[31:0];//RO

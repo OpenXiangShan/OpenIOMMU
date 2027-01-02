@@ -341,6 +341,7 @@ module iommu_atd_cdw #(
     logic [63:0]            pc_entry;
 
     logic                   cdw_pv;
+    logic                   pc_leaf;
     logic                   pc_entry_valid;
     logic                   ddt_walk;
     logic                   pdt_walk;
@@ -1528,6 +1529,8 @@ assign pd20 = iommu_caps_i[40];
 
 assign cdw_pri_leaf = ((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && (ddtc_hit_lvl_i == 2'd0)) ||
                         ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i);
+assign pc_leaf = ((cdw_cs == CDW_LOOKUP_ACK) && pdtc_hit_valid_i && pdtc_hit_i && (pdtc_hit_lvl_i == 2'd0)) ||
+                 ((cdw_cs == PC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i);
 assign pid_wide_error = req_pv && dc_tc.pdtv && ((dc_fsc.mode == 4'd1 && |req_pid[19:8]) ||
                                    (dc_fsc.mode == 4'd2 && |req_pid[19:17]));
 
@@ -1595,26 +1598,15 @@ always@(*) begin
     //spec_step.5
     else if (cdw_req_en_d && ((ddtp_mode_i == 4'd2 && |req_did[23:6]) || (ddtp_mode_i == 4'd3 && |req_did[23:15])))
         cdw_error_flag = 1'b1;
-    //spec_step.7,dc is from main-memory
-    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && !cdw_pri_req && (
+    // Check the DC leaf from memory or DDTC.
+    else if (cdw_pri_leaf && !cdw_pri_req && (
                             ((is_translated || cdw_ats_req) && !dc_tc.en_ats) ||
                             (req_pv && !dc_tc.pdtv) || pid_wide_error))
-        cdw_error_flag = 1'b1;
-    //spec_step.7,dc is from DDTC in atd_cache
-    else if ((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && !cdw_pri_req && (
-                                ((is_translated || cdw_ats_req) && !dc_tc.en_ats) ||
-                                (req_pv && !dc_tc.pdtv) || pid_wide_error))
-        cdw_error_flag = 1'b1;
-    //spec_step.15,pc is from main-memory
-    else if ((cdw_cs == PC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && priv_lvl && !pc_ta.ens)
-        cdw_error_flag = 1'b1;
-    //spec_step.15,pc is from PDTC in atd_cache
-    else if ((cdw_cs == CDW_LOOKUP_ACK) && pdtc_hit_valid_i && pdtc_hit_i && priv_lvl && !pc_ta.ens)
         cdw_error_flag = 1'b1;
     //*****PDT_ENTRY_INVALID****//
     else if (((cdw_cs == PC_L2_ENTRY) || (cdw_cs == PC_L1_ENTRY)) && cdw_rvalid_i && cdw_rlast_i && !entry.v)
         cdw_error_flag = 1'b1;
-    else if ((cdw_cs == PC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && !pc_ta.v)
+    else if (pc_leaf && !pc_ta.v)
         cdw_error_flag = 1'b1;
     //*****PDT_ENTRY_MISCONFIGURED****//
     //pc non-leaf miscfg
@@ -1622,11 +1614,12 @@ always@(*) begin
                         (cdw_rvalid_i && cdw_rlast_i && (|entry.rsv_1 || |entry.rsv_2)))
         cdw_error_flag = 1'b1;
     //pc_ta_miscfg
-    else if ((cdw_cs == PC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (|pc_ta.rsv_1 || |pc_ta.rsv_2))
+    else if (pc_leaf && (|pc_ta.rsv_1 || |pc_ta.rsv_2))
         cdw_error_flag = 1'b1;
     //pc_fsc_miscfg
-    else if ((cdw_cs == PC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i &&
-                        (|pc_fsc.rsv || (!sv57 && pc_fsc.mode == 4'd10) || !(pc_fsc.mode inside {4'd0, 4'd8, 4'd9, 4'd10})))
+    else if (pc_leaf && (|pc_fsc.rsv || (!sv57 && pc_fsc.mode == 4'd10) || !(pc_fsc.mode inside {4'd0, 4'd8, 4'd9, 4'd10})))
+        cdw_error_flag = 1'b1;
+    else if (pc_leaf && priv_lvl && !pc_ta.ens)
         cdw_error_flag = 1'b1;
     else
         cdw_error_flag = 1'b0;
@@ -1698,26 +1691,15 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     //spec_step.5
     else if (cdw_req_en_d && ((ddtp_mode_i == 4'd2 && |req_did[23:6]) || (ddtp_mode_i == 4'd3 && |req_did[23:15])))
         cdw_cause_code <= TRANS_TYPE_DISALLOWED;
-    //spec_step.7,dc is from main-memory
-    else if ((cdw_cs == DC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && !cdw_pri_req && (
+    // Check the DC leaf from memory or DDTC.
+    else if (cdw_pri_leaf && !cdw_pri_req && (
                             ((is_translated || cdw_ats_req) && !dc_tc.en_ats) ||
                             (req_pv && !dc_tc.pdtv) || pid_wide_error))
         cdw_cause_code <= TRANS_TYPE_DISALLOWED;
-    //spec_step.7,dc is from DDTC in atd_cache
-    else if ((cdw_cs == CDW_LOOKUP_ACK) && ddtc_hit_valid_i && ddtc_hit_i && !cdw_pri_req && (
-                                ((is_translated || cdw_ats_req) && !dc_tc.en_ats) ||
-                                (req_pv && !dc_tc.pdtv) || pid_wide_error))
-        cdw_cause_code <= TRANS_TYPE_DISALLOWED;
-    //spec_step.15,pc is from main-memory
-    else if ((cdw_cs == PC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && priv_lvl && !pc_ta.ens)
-         cdw_cause_code <= TRANS_TYPE_DISALLOWED;
-    //spec_step.15,pc is from PDTC in atd_cache
-    else if ((cdw_cs == CDW_LOOKUP_ACK) && pdtc_hit_valid_i && pdtc_hit_i && priv_lvl && !pc_ta.ens)
-         cdw_cause_code <= TRANS_TYPE_DISALLOWED;
     //*****PDT_ENTRY_INVALID****//
     else if (((cdw_cs == PC_L2_ENTRY) || (cdw_cs == PC_L1_ENTRY)) && cdw_rvalid_i && cdw_rlast_i && !entry.v)
         cdw_cause_code <= PDT_ENTRY_INVALID;
-    else if ((cdw_cs == PC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && !pc_ta.v)
+    else if (pc_leaf && !pc_ta.v)
         cdw_cause_code <= PDT_ENTRY_INVALID;
     //*****PDT_ENTRY_MISCONFIGURED****//
     //pc non-leaf miscfg
@@ -1725,12 +1707,14 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
                         (cdw_rvalid_i && cdw_rlast_i && (|entry.rsv_1 || |entry.rsv_2)))
         cdw_cause_code <= PDT_ENTRY_MISCONFIGURED;
     //pc_ta_miscfg
-    else if ((cdw_cs == PC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i && (|pc_ta.rsv_1 || |pc_ta.rsv_2))
+    else if (pc_leaf && (|pc_ta.rsv_1 || |pc_ta.rsv_2))
         cdw_cause_code <= PDT_ENTRY_MISCONFIGURED;
     //pc_fsc_miscfg
-    else if ((cdw_cs == PC_L0_ENTRY) && cdw_rvalid_i && cdw_rlast_i &&
+    else if (pc_leaf &&
                         (|pc_fsc.rsv || (!sv57 && pc_fsc.mode == 4'd10) || !(pc_fsc.mode inside {4'd0, 4'd8, 4'd9, 4'd10})))
         cdw_cause_code <= PDT_ENTRY_MISCONFIGURED;
+    else if (pc_leaf && priv_lvl && !pc_ta.ens)
+        cdw_cause_code <= TRANS_TYPE_DISALLOWED;
     else
         cdw_cause_code <= 'd0;
 end

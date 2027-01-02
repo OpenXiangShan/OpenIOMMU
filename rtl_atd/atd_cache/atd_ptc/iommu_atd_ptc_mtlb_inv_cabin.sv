@@ -131,7 +131,7 @@ module iommu_atd_ptc_mtlb_inv_cabin #(
 
 //=== FSM Stage 2
     assign inv_in_is_gvma_with_gv_av    = (inv_req_i.itype==2'b11) & inv_req_i.dv_gv & inv_req_i.av;
-    assign inv_in_is_vma_with_gv_av_pv  = (inv_req_i.itype==2'b01) & inv_req_i.dv_gv & inv_req_i.av & inv_req_i.pscv;
+    assign inv_in_is_vma_with_gv_av_pv  = (inv_req_i.itype==2'b10) & inv_req_i.dv_gv & inv_req_i.av & inv_req_i.pscv;
     assign inv_in_is_nop                = (CACHE_TYPE=='d0 & (inv_req_i.itype==2'b00 | inv_req_i.itype==2'b01 | inv_req_i.itype==2'b10)) |
                                           (CACHE_TYPE=='d1 & (inv_req_i.itype==2'b00 | inv_req_i.itype==2'b01 | inv_req_i.itype==2'b11));
 

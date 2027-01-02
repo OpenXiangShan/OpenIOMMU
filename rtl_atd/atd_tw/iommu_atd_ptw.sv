@@ -299,6 +299,8 @@ module iommu_atd_ptw #(
     logic                       ptw_update_stall;
     logic                       s1_pte_valid;
     logic                       s2_pte_valid;
+    logic                       s1_gpa_error;
+    logic                       implicit_write;
     logic [511:0]               ptw_pte;
 
     logic                       s1ptc_hit_valid;
@@ -319,7 +321,7 @@ module iommu_atd_ptw #(
     logic [RISCV_GLEN-1:0]      ptw_gpa_n;
     logic [RISCV_GLEN-1:0]      ptw_gpa_q;
     logic [RISCV_PLEN-1:0]      ptw_pptr_q;
-    logic [RISCV_GLEN-1:0]      ptw_gpa_iotval2;
+    logic [63:0]                ptw_gpa_iotval2;
 
     logic [2:0]                 ptw_iova_sel;
     logic [2:0]                 ptw_gppn_sel;
@@ -1632,7 +1634,8 @@ end
 //- (2): RX transaction and pte.x=0;
 
 assign s1_ppn_rsv_error = ((ptw_s2_en ? acd_para[15:12] : acd_para[11:8]) == 4'd9) ? |pte.ppn[43:38] : |pte.ppn[43:29];
-assign s2_ppn_rsv_error = (acd_para[15:12] == 4'd9) ? |pte.ppn[43:38] : |pte.ppn[43:29];
+assign s2_ppn_rsv_error = |(pte.ppn >> (RISCV_PLEN-12));
+assign s1_gpa_error = s1_pte_valid && ptw_s2_en && pte.v && s1_ppn_rsv_error;
 assign ext_error = !((ptw_cs == S2_L0_PTE) && (iova_is_msi || gpa_is_msi)) &&
                    ((pte.n && (pte.ppn[3:0] != 4'b1000)) || (pte.pbmt == 2'd3));
 assign s1_permit_error = (ptw_req_mode == 2'd1 && !pte.r) ||
@@ -1645,7 +1648,7 @@ assign ptw_iova_error = (acd_para[11:8] == 4'd8 && ptw_req_iova[26] && ptw_req_i
                         (acd_para[11:8] == 4'd8 && !ptw_req_iova[26] && ptw_req_iova[51:27] != 25'h0000000) ||
                         (acd_para[11:8] == 4'd9 && ptw_req_iova[35] && ptw_req_iova[51:36] != 16'hffff) ||
                         (acd_para[11:8] == 4'd9 && !ptw_req_iova[35] && ptw_req_iova[51:36] != 16'h0000) ||
-                        ((ptw_req_mode == 2'd1) && !ptw_s1_en && ptw_s2_en &&
+                        (!ptw_s1_en && ptw_s2_en && !ptw_implicit_access &&
                          (((acd_para[15:12] == 4'd8) && (|ptw_req_iova[51:29])) ||
                           ((acd_para[15:12] == 4'd9) && (|ptw_req_iova[51:38]))));
 
@@ -1655,8 +1658,7 @@ always@(*) begin
     else if (ptw_rfifo_ren_d && msi_en && (ptw_req_mode == 2'd0) && msi_iova_match && !req_is_store && !cdw_is_error_d)
         ptw_other_error = 1'b1;
     //*****STORE_PAGE_FAULT or LOAD_PAGE_FAULT****//
-    else if (ptw_rfifo_ren_d && ptw_iova_error && !cdw_is_error_d &&
-             ((ptw_req_mode == 2'd0) || ((ptw_req_mode == 2'd1) && (ptw_cs == PTW_LOOKUP_REQ) && !ptw_implicit_access)))
+    else if (ptw_lookup_start && ptw_iova_error && !ptw_implicit_access)
         ptw_other_error = 1'b1;
     //*****MSI_PT_DATA_CORRUPTION*****//
     else if (ptw_read_error || ptw_write_error)
@@ -1666,7 +1668,7 @@ always@(*) begin
     else if ((ptw_cs == S1_L3_PTE || ptw_cs == S1_L2_PTE || ptw_cs == S1_L1_PTE) &&
                                     ((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit)) &&
                                     ((|pte.rsv || !pte.v || (!pte.r && pte.w) || pte.n) ||
-                                    ((pte.r || pte.x) && s1_ppn_rsv_error) ||
+                                    ((ptw_s2_en || pte.r || pte.x) && s1_ppn_rsv_error) ||
                                     (!pte.r && !pte.x && (pte.a || pte.d || pte.u || |pte.pbmt))))
         ptw_other_error = 1'b1;
     else if (ptw_cs == S1_L0_PTE && ((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit)) &&
@@ -1676,7 +1678,7 @@ always@(*) begin
     else if ((ptw_cs == S2_L3_PTE || ptw_cs == S2_L2_PTE || ptw_cs == S2_L1_PTE) &&
                                     ((ptw_rvalid_i && ptw_rlast_i) || (s2ptc_hit_valid && s2ptc_hit)) &&
                                     ((!pte.v || (!pte.r && pte.w) || |pte.rsv || pte.n) ||
-                                    ((pte.r || pte.x) && s2_ppn_rsv_error) ||
+                                    s2_ppn_rsv_error ||
                                     (!pte.r && !pte.x && (pte.a || pte.d || pte.u || |pte.pbmt))))
         ptw_other_error = 1'b1;
     else if (ptw_cs == S2_L0_PTE && ptw_rvalid_i && ptw_rlast_i && (iova_is_msi || gpa_is_msi) &&
@@ -1685,7 +1687,7 @@ always@(*) begin
         ptw_other_error = 1'b1;
     else if (ptw_cs == S2_L0_PTE && ((ptw_rvalid_i && ptw_rlast_i) || (s2ptc_hit_valid && s2ptc_hit)) && !iova_is_msi && !gpa_is_msi &&
                                     ((!pte.v || (!pte.r && pte.w) || (!pte.r && !pte.x && !pte.w) || |pte.rsv) ||
-                                    ((pte.r || pte.x) && s2_ppn_rsv_error)))
+                                    s2_ppn_rsv_error))
         ptw_other_error = 1'b1;
     else
         ptw_other_error = 1'b0;
@@ -1735,11 +1737,11 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         ptw_cause_code <= 12'd0;
     else if (ptw_rfifo_ren_d && msi_en && (ptw_req_mode == 2'd0) && msi_iova_match && !req_is_store && !cdw_is_error_d)
         ptw_cause_code <= INSTR_ACCESS_FAULT;
-    else if (ptw_rfifo_ren_d && ptw_iova_error && !cdw_is_error_d && ((ptw_req_mode == 2'd0) || ((ptw_req_mode == 2'd1) &&
-              (ptw_cs == PTW_LOOKUP_REQ) && !ptw_implicit_access)))
-        if ((ptw_req_mode == 2'd1) && !ptw_s1_en && ptw_s2_en)
-            ptw_cause_code <= LOAD_GUEST_PAGE_FAULT;
-        else if (req_is_rx)
+    else if (ptw_lookup_start && ptw_iova_error && !ptw_implicit_access)
+        if (!ptw_s1_en && ptw_s2_en)
+            ptw_cause_code <= (req_is_rx || ((ptw_req_mode == 2'd1) && ats_req_InD)) ? INSTR_GUEST_PAGE_FAULT :
+                              req_is_store ? STORE_GUEST_PAGE_FAULT : LOAD_GUEST_PAGE_FAULT;
+        else if (req_is_rx || ((ptw_req_mode == 2'd1) && ats_req_InD))
             ptw_cause_code <= INSTR_PAGE_FAULT;
         else if (req_is_store)
             ptw_cause_code <= STORE_PAGE_FAULT;
@@ -1753,7 +1755,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         ptw_cause_code <= MSI_PTE_INVALID;
     else if ((ptw_cs == S2_L0_PTE) && (iova_is_msi || gpa_is_msi) && ptw_error_flag)
         ptw_cause_code <= MSI_PTE_MISCONFIGURED;
-    else if (ptw_error_flag && ((ptw_cs == S2_L3_PTE) || (ptw_cs == S2_L2_PTE) || (ptw_cs == S2_L1_PTE) || (ptw_cs == S2_L0_PTE)))
+    else if (s1_gpa_error || (ptw_error_flag && s2_pte_valid))
         if (req_is_rx)
             ptw_cause_code <= INSTR_GUEST_PAGE_FAULT;
         else if (req_is_store)
@@ -1777,27 +1779,36 @@ end
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
-        ptw_gpa_iotval2 <= 50'd0;
-    else if (ptw_rvalid_i && ptw_rlast_i && (ptw_rresp_i != RESP_OKAY))
-        ptw_gpa_iotval2 <= 50'd0;
-    else if ((ptw_cs == S2_L0_PTE) && (iova_is_msi || gpa_is_msi) && ptw_error_flag)
-        ptw_gpa_iotval2 <= 50'd0;
-    else if (ptw_error_flag && ((ptw_cs == S2_L3_PTE) || (ptw_cs == S2_L2_PTE) || (ptw_cs == S2_L1_PTE) || (ptw_cs == S2_L0_PTE)))
-        ptw_gpa_iotval2 <= ptw_gpa_n;
-    else
-        ptw_gpa_iotval2 <= 50'd0;
+        ptw_gpa_iotval2 <= 64'd0;
+    else if (ptw_rfifo_ren || ptw_read_error || ptw_write_error)
+        ptw_gpa_iotval2 <= 64'd0;
+    else if (ptw_lookup_start && ptw_iova_error && !ptw_s1_en && ptw_s2_en)
+        ptw_gpa_iotval2 <= {ptw_req_iova,12'd0};
+    else if (s1_gpa_error)
+        ptw_gpa_iotval2 <= {8'd0,pte.ppn[43:RISCV_GLEN-12],ptw_gpa_n};
+    else if (ptw_error_flag && s2_pte_valid)
+        ptw_gpa_iotval2 <= {14'd0,ptw_gpa_q};
 end
 
 assign guest_fq = (ptw_cause_code == INSTR_GUEST_PAGE_FAULT) || (ptw_cause_code == LOAD_GUEST_PAGE_FAULT) || (ptw_cause_code == STORE_GUEST_PAGE_FAULT);
 assign iotval2_bit0 = guest_fq && (ptw_implicit_access || ptw_s1_en) && !s2_last_flag;
-assign iotval2_bit1 = guest_fq && ptw_s1_en && ptw_req_sade && !s2_last_flag;
+assign iotval2_bit1 = iotval2_bit0 && implicit_write;
+
+// Only an actual S1 PTE write is an implicit write. Each new S2 walk starts with a read.
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        implicit_write <= 1'b0;
+    else if (ptw_rfifo_ren || (lookup_s2ptc_valid && lookup_s2ptc_ready_i))
+        implicit_write <= 1'b0;
+    else if ((ptw_cs == W_DATA_S1) && ptw_wready_i)
+        implicit_write <= 1'b1;
+end
 
 assign ptw_fq_valid_o = ptw_fq_valid;
-//64_3 = 14+50-2+1+1
 //64_2 = iova[51:0]+12
 //64_1 = rsv
 //64_0 = 24+6+1+1+20+12
-assign ptw_fq_record_o = {14'd0,ptw_gpa_iotval2[49:2],iotval2_bit1,iotval2_bit0,ptw_req_iova,12'd0,64'd0,ptw_req_did,ptw_trans_type,ptw_priv_lvl,ptw_req_pv,ptw_req_pid,ptw_cause_code};
+assign ptw_fq_record_o = {ptw_gpa_iotval2[63:2],iotval2_bit1,iotval2_bit0,ptw_req_iova,12'd0,64'd0,ptw_req_did,ptw_trans_type,ptw_priv_lvl,ptw_req_pv,ptw_req_pid,ptw_cause_code};
 
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
@@ -2245,7 +2256,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     else if ((ptw_req_mode == 2'd1) && !ptw_en_ats)
         ats_fault_type <= 2'b10;
     else if ((ptw_req_mode == 2'd1) && (ptw_cs == ERROR) &&
-             ((ptw_cause_code == LOAD_PAGE_FAULT) || guest_fq))
+             ((ptw_cause_code == LOAD_PAGE_FAULT) || (ptw_cause_code == INSTR_PAGE_FAULT) || guest_fq))
         ats_fault_type <= 2'b00;
     else if ((ptw_req_mode == 2'd1) && ptw_error_flag)
         ats_fault_type <= 2'b01;

@@ -121,6 +121,9 @@ module iommu_atd_msi (
     logic [60:0]                    up_ad_wfifo_dout;
     logic                           up_ad_wfifo_full;
     logic                           up_ad_wfifo_empty;
+    logic                           up_ad_wfifo_phase;
+    logic                           iofence_phase;
+    logic                           cq_iofence_wready;
 
     logic                           ipsr_hw2sw_cq;
     logic                           ipsr_hw2sw_fq;
@@ -430,15 +433,24 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         msi_wstrb_q <= msi_wstrb;
 end
 
-assign cq_iofence_wready_o = (msi_cs == B_RESP) && msi_bvalid_i && (msi_bid_i == IOFENCE_ID);
+assign cq_iofence_wready_o = cq_iofence_wready;
+assign cq_iofence_wready = (msi_cs == B_RESP) && msi_bvalid_i && (msi_bid_i == IOFENCE_ID);
 assign cq_iofence_wrerr_o = (msi_bresp_i != RESP_OKAY);
 assign cq_iofence_waddr = cq_iofence_waddr_i[55:0];
 assign cq_iofence_wdata = cq_iofence_wdata_i;
 
 
+// CQ holds valid until B. Tag new A/D writes for the next phase while IOFENCE is pending.
+always@(posedge iommu_clk or negedge iommu_rstn) begin
+    if (!iommu_rstn)
+        iofence_phase <= 1'b0;
+    else if (cq_iofence_wready)
+        iofence_phase <= !iofence_phase;
+end
+
 atd_sync_fifo
     #(
-    .FIFO_WID       (61),
+    .FIFO_WID       (62),
     .FIFO_DEPTH_WID (4),
     .FIFO_DEPTH     (16),
     .REG_OUT        (0)
@@ -448,8 +460,8 @@ u_atd_ad_rfifo(
     .rstn           (iommu_rstn),
     .wen            (up_ad_wen_i),
     .ren            (up_ad_wfifo_ren),
-    .din            ({up_ad_wdata_i,up_ad_waddr_i}),//8+53
-    .dout           (up_ad_wfifo_dout),
+    .din            ({iofence_phase ^ cq_iofence_wvalid_i,up_ad_wdata_i,up_ad_waddr_i}),//1+8+53
+    .dout           ({up_ad_wfifo_phase,up_ad_wfifo_dout}),
     .full           (up_ad_wfifo_full),
     .empty          (up_ad_wfifo_empty)
    );
@@ -533,7 +545,7 @@ always@(*) begin
                 msi_ns = GET_PM_CFG;
             else if (pq_msi_flag && pq_pending_en && (!pq_msi_mask))
                 msi_ns = GET_PQ_CFG;
-            else if (cq_iofence_wvalid_i)
+            else if (cq_iofence_wvalid_i && (up_ad_wfifo_empty || (up_ad_wfifo_phase != iofence_phase)))
                 msi_ns = GET_IOFENCE_CFG;
             else if (!up_ad_wfifo_empty)
                 msi_ns = GET_UP_AD;

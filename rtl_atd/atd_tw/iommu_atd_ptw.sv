@@ -289,6 +289,11 @@ module iommu_atd_ptw #(
 
     logic                       ptw_arvalid;
     logic [255:0]               ptw_rdata;
+    logic                       ptw_lookup_start;
+    logic                       lookup_s2ptc_d;
+    logic                       s1ptc_ack;
+    logic                       s2ptc_ack;
+    logic                       s1_pte_valid;
     logic [511:0]               ptw_pte;
 
     logic                       s1ptc_hit_valid;
@@ -531,19 +536,29 @@ assign msi_en = msiptp_mode != 4'd0;
 assign msi_iova_match = ((ptw_req_iova & ~msi_addr_mask) == (msi_addr_pattern & ~msi_addr_mask));
 assign iova_is_msi = (!ptw_s1_en && msi_en && req_is_store && !ptw_implicit_access && msi_iova_match);
 
+assign ptw_lookup_start = (ptw_cs == PTW_LOOKUP_REQ) && ptw_rfifo_ren_d && !ptw_is_bare && !cdw_is_error_d;
+assign s1_pte_valid = ((ptw_cs == S1_L3_PTE) || (ptw_cs == S1_L2_PTE) || (ptw_cs == S1_L1_PTE) || (ptw_cs == S1_L0_PTE)) &&
+                      ((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit));
+
 ////////**********************************************************************************************************///////
 //regiter input signals
 ////////**********************************************************************************************************///////
+assign s1ptc_ack = (ptw_cs == PTW_LOOKUP_ACK) && !lookup_s2ptc_d && s1ptc_hit_valid_i;
+assign s2ptc_ack = (ptw_cs == PTW_LOOKUP_ACK) && lookup_s2ptc_d && s2ptc_hit_valid_i;
+
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn) begin
+        lookup_s2ptc_d <= 1'b0;
         s1ptc_hit_valid <= 1'b0;
         s1ptc_hit <= 1'b0;
         s2ptc_hit_valid <= 1'b0;
         s2ptc_hit <= 1'b0;
     end else begin
-        s1ptc_hit_valid <= s1ptc_hit_valid_i;
+        if ((ptw_cs == PTW_LOOKUP_REQ) && (ptw_ns == PTW_LOOKUP_ACK))
+            lookup_s2ptc_d <= lookup_s2ptc_valid;
+        s1ptc_hit_valid <= s1ptc_ack;
         s1ptc_hit <= s1ptc_hit_i;
-        s2ptc_hit_valid <= s2ptc_hit_valid_i;
+        s2ptc_hit_valid <= s2ptc_ack;
         s2ptc_hit <= s2ptc_hit_i;
     end
 end
@@ -563,6 +578,8 @@ end
 always@(*) begin
     if (!iommu_rstn)
         ptw_ns = IDLE;
+    else if (s1_pte_valid && gpa_is_msi && !ptw_error_flag && !up_d_en)
+        ptw_ns = PTW_MSI_DELAY;
     else case (ptw_cs)
         IDLE:
             if (!ptw_rfifo_empty)
@@ -591,26 +608,18 @@ always@(*) begin
         PTW_LOOKUP_ACK:
             if (ptw_error_flag)
                 ptw_ns = ERROR;
-            else if (s1ptc_hit_valid_i && s1ptc_hit_i)
-                if (msi_gpa_match && !req_is_store)
-                    ptw_ns = ERROR;
-                else if (gpa_is_msi)
-                    ptw_ns = PTW_MSI_DELAY;//access msi_pte_req
-                else if (ptw_s2_en && (ptw_req_mode != 2'd1))
-                    ptw_ns = PTW_LOOKUP_REQ;
-                else if (s1ptc_hit_lvl_i == 3'd3)
+            else if (s1ptc_ack && s1ptc_hit_i)
+                if (s1ptc_hit_lvl_i == 3'd3)
                     ptw_ns = S1_L3_PTE;
                 else if (s1ptc_hit_lvl_i == 3'd2)
                     ptw_ns = S1_L2_PTE;
                 else if (s1ptc_hit_lvl_i == 3'd1)
                     ptw_ns = S1_L1_PTE;
-                else if ((s1ptc_hit_lvl_i == 3'd0) && (ptw_req_mode == 2'd1))
-                    ptw_ns = S1_L0_PTE;
                 else if (s1ptc_hit_lvl_i == 3'd0)
-                    ptw_ns = PTW_END;
+                    ptw_ns = S1_L0_PTE;
                 else
                     ptw_ns = PTW_LOOKUP_ACK;
-            else if (s2ptc_hit_valid_i && s2ptc_hit_i)
+            else if (s2ptc_ack && s2ptc_hit_i)
                 if (s2ptc_hit_lvl_i == 3'd3)
                     ptw_ns = S2_L3_PTE;
                 else if (s2ptc_hit_lvl_i == 3'd2)
@@ -621,14 +630,14 @@ always@(*) begin
                     ptw_ns = S2_L0_PTE;
                 else
                     ptw_ns = PTW_LOOKUP_ACK;
-            else if (s2ptc_hit_valid_i && !s2ptc_hit_i)
+            else if (s2ptc_ack && !s2ptc_hit_i)
                 if (acd_para[15:12] == 4'd9)//sv48x4
                     ptw_ns = S2_L3_REQ;
                 else if (acd_para[15:12] == 4'd8)//sv39x4
                     ptw_ns = S2_L2_REQ;
                 else
                     ptw_ns = PTW_LOOKUP_ACK;
-            else if (s1ptc_hit_valid_i && !s1ptc_hit_i)
+            else if (s1ptc_ack && !s1ptc_hit_i)
                 if (ptw_s2_en)
                     ptw_ns = PTW_LOOKUP_REQ;
                 else if (acd_para[11:8] == 4'd9)//sv48
@@ -717,8 +726,6 @@ always@(*) begin
                 ptw_ns = ERROR;
             else if (((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit)) && msi_gpa_match && !req_is_store)
                 ptw_ns = ERROR;
-            else if (((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit)) && gpa_is_msi)
-                ptw_ns = S2_L1_PTE;//access msi_pte_req
             else if (((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit)) && !ptw_s2_en)
                 if (up_d_en)
                     ptw_ns = AW_REQ;
@@ -867,7 +874,7 @@ always@(*) begin
             if (ptw_bvalid_i && (ptw_bresp_i != RESP_OKAY))
                 ptw_ns = ERROR;
             else if (ptw_bvalid_i && (ptw_bid_i == UP_D1_ID))
-                ptw_ns = PTW_LOOKUP_REQ;
+                ptw_ns = gpa_is_msi ? PTW_MSI_DELAY : PTW_LOOKUP_REQ;
             else if (ptw_bvalid_i && (ptw_bid_i == UP_D2_ID))
                 ptw_ns = PTW_END;
             else
@@ -895,16 +902,12 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         lookup_s1ptc_valid <= 1'b0;
-    else if (ptw_rfifo_ren || ptw_error_flag)
+    else if (ptw_rfifo_ren || ptw_error_flag || (ptw_cs == IDLE) || (ptw_cs == PTW_END))
         lookup_s1ptc_valid <= 1'b0;
     else if ((ptw_cs == PTW_LOOKUP_REQ) && lookup_s1ptc_valid && lookup_s1ptc_ready_i)
         lookup_s1ptc_valid <= 1'b0;
-    else if (ptw_rfifo_ren_d && (ptw_req_mode == 2'd2) && ptw_en_pri)
-        lookup_s1ptc_valid <= 1'b1;
-    else if ((ptw_cs == PTW_LOOKUP_REQ) && ptw_rfifo_ren_d &&
-             (ptw_req_mode == 2'd1) && ptw_en_ats && ptw_s1_en && !ptw_implicit_access)
-        lookup_s1ptc_valid <= 1'b1;
-    else if (ptw_rfifo_ren_d && (ptw_req_mode == 2'd0) && ptw_s1_en)
+    else if (ptw_lookup_start && ptw_s1_en && !ptw_implicit_access &&
+             ((ptw_req_mode == 2'd0) || ((ptw_req_mode == 2'd1) && ptw_en_ats) || ((ptw_req_mode == 2'd2) && ptw_en_pri)))
         lookup_s1ptc_valid <= 1'b1;
     else
         lookup_s1ptc_valid <= lookup_s1ptc_valid;
@@ -924,25 +927,18 @@ assign lookup_s1ptc_va_o = ptw_req_iova;
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         lookup_s2ptc_valid <= 1'b0;
-    else if (ptw_rfifo_ren || ptw_error_flag)
+    else if (ptw_rfifo_ren || ptw_error_flag || (ptw_cs == IDLE) || (ptw_cs == PTW_END))
         lookup_s2ptc_valid <= 1'b0;
     else if ((ptw_cs == PTW_LOOKUP_REQ) && lookup_s2ptc_valid && lookup_s2ptc_ready_i)
         lookup_s2ptc_valid <= 1'b0;
-    else if ((ptw_cs == PTW_LOOKUP_ACK) && (ptw_req_mode == 2'd2) && s1ptc_hit_valid_i && ptw_s2_en && ptw_en_pri)
+    else if (ptw_lookup_start && (ptw_implicit_access || (!ptw_s1_en && ptw_s2_en && !iova_is_msi)) &&
+             ((ptw_req_mode == 2'd0) || ((ptw_req_mode == 2'd1) && ptw_en_ats)))
         lookup_s2ptc_valid <= 1'b1;
-    else if ((ptw_cs == PTW_LOOKUP_REQ) && ptw_rfifo_ren_d &&
-             (ptw_req_mode == 2'd1) && ptw_en_ats && (ptw_implicit_access || (!ptw_s1_en && ptw_s2_en && !iova_is_msi)))
+    else if (s1ptc_ack && !s1ptc_hit_i && ptw_s2_en)
         lookup_s2ptc_valid <= 1'b1;
-    else if (ptw_rfifo_ren_d && (ptw_req_mode == 2'd0) && (ptw_implicit_access || (!ptw_s1_en && ptw_s2_en && !iova_is_msi)))
+    else if (s1_pte_valid && ptw_s2_en && !up_d_en && !msi_gpa_match)
         lookup_s2ptc_valid <= 1'b1;
-    else if ((ptw_cs == PTW_LOOKUP_ACK) && s1ptc_hit_valid_i && ptw_s2_en &&
-             ((ptw_req_mode == 2'd0) || ((ptw_req_mode == 2'd1) && ptw_en_ats && !s1ptc_hit_i)))
-        lookup_s2ptc_valid <= 1'b1;
-    else if (((ptw_cs == S1_L3_PTE) || (ptw_cs == S1_L2_PTE) || (ptw_cs == S1_L1_PTE) || (ptw_cs == S1_L0_PTE)) &&
-                    ((ptw_rvalid_i && ptw_rlast_i) || ((ptw_req_mode == 2'd1) && s1ptc_hit_valid && s1ptc_hit)) &&
-                    ptw_s2_en && !up_d_en && !gpa_is_msi)
-        lookup_s2ptc_valid <= 1'b1;
-    else if ((ptw_cs == B_RESP) && ptw_bvalid_i && (ptw_bresp_i == RESP_OKAY) && (ptw_bid_i == UP_D1_ID) && ptw_s2_en)
+    else if ((ptw_cs == B_RESP) && ptw_bvalid_i && (ptw_bresp_i == RESP_OKAY) && (ptw_bid_i == UP_D1_ID) && ptw_s2_en && !msi_gpa_match)
         lookup_s2ptc_valid <= 1'b1;
     else
         lookup_s2ptc_valid <= lookup_s2ptc_valid;
@@ -984,7 +980,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         s1_lvl_cnt <= 3'd4;
     else if (ptw_rfifo_ren_d && ptw_s1_en && ptw_s2_en && acd_para[11:8] == 4'd8)
         s1_lvl_cnt <= 3'd3;
-    else if ((ptw_req_mode == 2'd1) && (ptw_cs == PTW_LOOKUP_ACK) && s1ptc_hit_valid_i && s1ptc_hit_i && ptw_s2_en)
+    else if (s1ptc_ack && s1ptc_hit_i && ptw_s2_en)
         s1_lvl_cnt <= s1ptc_hit_lvl_i;
     else if ((ptw_cs == S1_L3_REQ) && ptw_s2_en)
         s1_lvl_cnt <= 3'd3;
@@ -1195,7 +1191,7 @@ end
 always@(*) begin
     if (ptw_rfifo_ren)
         ptw_iova_sel = 3'd0;
-    else if (s1ptc_hit_valid_i && s1ptc_hit_i)
+    else if (s1ptc_ack && s1ptc_hit_i)
         case (s1ptc_hit_lvl_i)
             3'd0:
                 ptw_iova_sel = ptw_req_iova[2:0];
@@ -1238,7 +1234,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         s1ptc_pte <= 64'd0;
     else if (ptw_rfifo_ren)
         s1ptc_pte <= 64'd0;
-    else if ((ptw_cs == PTW_LOOKUP_ACK) && s1ptc_hit_valid_i && s1ptc_hit_i)
+    else if (s1ptc_ack && s1ptc_hit_i)
         case (ptw_iova_sel)
             3'd0:
                 s1ptc_pte <= s1ptc_hit_content_i[64*1-1:0];
@@ -1265,7 +1261,7 @@ end
 always@(*) begin
     if (ptw_rfifo_ren)
         ptw_gppn_sel = 3'd0;
-    else if (s2ptc_hit_valid_i && s2ptc_hit_i)
+    else if (s2ptc_ack && s2ptc_hit_i)
         case (s2ptc_hit_lvl_i)
             3'd0:
                 ptw_gppn_sel = ptw_gpa_q[14:12];
@@ -1308,7 +1304,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         s2ptc_pte <= 64'd0;
     else if (ptw_rfifo_ren)
         s2ptc_pte <= 64'd0;
-    else if ((ptw_cs == PTW_LOOKUP_ACK) && s2ptc_hit_valid_i && s2ptc_hit_i)
+    else if (s2ptc_ack && s2ptc_hit_i)
         case (ptw_gppn_sel)
             3'd0:
                 s2ptc_pte <= s2ptc_hit_content_i[64*1-1:0];
@@ -1885,7 +1881,7 @@ assign ptw_wfifo_din = {64'd0,mrif_nppn,8'd0,mrif_en,msi_pte_nid,ptw_spaddr,acd_
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cdw_is_error_d <= 1'b0;
-    else
+    else if (ptw_rfifo_ren)
         cdw_is_error_d <= cdw_is_error;
 end
 

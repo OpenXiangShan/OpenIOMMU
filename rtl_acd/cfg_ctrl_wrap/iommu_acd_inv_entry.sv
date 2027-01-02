@@ -73,6 +73,7 @@ module iommu_acd_inv_entry #(
 
     INVALID_REQ_TYPE                                    inv_req_store;
     logic                                               inv_req_is_fence_store;
+    logic                                               inv_tlbcache_req_valid;
 
     logic [INV_INFLY_NUM-1:0]                           depend_status, depend_bits;
 
@@ -119,7 +120,7 @@ module iommu_acd_inv_entry #(
 //            end
 //        end
         S_WAIT_RDY  : begin
-            if(inv_tlbcache_req_ready_i)
+            if(inv_tlbcache_req_valid & inv_tlbcache_req_ready_i)
                 ns = S_WAIT_ACK;
             else
                 ns = S_WAIT_RDY;
@@ -208,14 +209,16 @@ module iommu_acd_inv_entry #(
     end
 
 //=== inv_req output
+    assign inv_tlbcache_req_valid_o = inv_tlbcache_req_valid;
+
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
-            inv_tlbcache_req_valid_o <= 1'b0;
+            inv_tlbcache_req_valid   <= 1'b0;
             inv_tlbcache_req_o       <= 'd0;
         end
         else begin
             if(cs!=S_WAIT_RDY & ns==S_WAIT_RDY) begin
-                inv_tlbcache_req_valid_o    <= 1'b1;
+                inv_tlbcache_req_valid      <= 1'b1;
                 inv_tlbcache_req_o.idx      <= {1'b0, INTERNAL_INV_IDX_WIDTH'(idx)};
                 inv_tlbcache_req_o.itype    <= inv_req_i.itype    ;
                 inv_tlbcache_req_o.dv_gv    <= inv_req_i.dv_gv    ;
@@ -225,8 +228,8 @@ module iommu_acd_inv_entry #(
                 inv_tlbcache_req_o.av       <= inv_req_i.av       ;
                 inv_tlbcache_req_o.addr     <= inv_req_i.addr     ;
             end
-            else
-                inv_tlbcache_req_valid_o    <= 1'b0;
+            else if(inv_tlbcache_req_valid & inv_tlbcache_req_ready_i)
+                inv_tlbcache_req_valid      <= 1'b0;
         end
     end
 

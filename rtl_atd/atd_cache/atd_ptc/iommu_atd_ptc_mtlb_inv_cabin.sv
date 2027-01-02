@@ -231,7 +231,7 @@ generate
             else begin
                 if(cs!=S_ACK && ns==S_ACK)
                     inv_all_cnt[ii] <= 'd0;
-                else if((ns==S_ALL | ns==S_TAG) & ~inv_all_cnt_finish[ii] & inv2bank_req_ready[ii])
+                else if((cs==S_ALL | cs==S_TAG) & ~inv_all_cnt_finish[ii] & inv2bank_req_valid[ii] & inv2bank_req_ready[ii])
                     inv_all_cnt[ii] <= inv_all_cnt[ii] + 'd1;
             end
         end

@@ -88,6 +88,9 @@ module iommu_sw_apb
     logic [55:0]            iommu_msi_addr[15:0];//56
     logic [31:0]            iommu_msi_data[15:0];//32
     logic [15:0]            iommu_msi_mask;
+    logic [31:0]            cqt_mask;
+    logic [31:0]            fqh_mask;
+    logic [31:0]            pqh_mask;
 
 assign iommu_ddtp_mode_o = iommu_ddtp;
 assign iommu_wsi_en_o = iommu_fctl[1];
@@ -109,7 +112,9 @@ assign iommu_icvec_o = iommu_icvec[15:0];
 assign iommu_msi_addr_o = iommu_msi_addr;
 assign iommu_msi_data_o = iommu_msi_data;
 assign iommu_msi_mask_o = iommu_msi_mask;
-
+assign cqt_mask = (iommu_apb_addr_i == 12'h018) ? ~({32{1'b1}} << (iommu_apb_wdata_i[4:0] + 6'd1)) : ~({32{1'b1}} << (iommu_cqb[4:0] + 6'd1));
+assign fqh_mask = (iommu_apb_addr_i == 12'h028) ? ~({32{1'b1}} << (iommu_apb_wdata_i[4:0] + 6'd1)) : ~({32{1'b1}} << (iommu_fqb[4:0] + 6'd1));
+assign pqh_mask = (iommu_apb_addr_i == 12'h038) ? ~({32{1'b1}} << (iommu_apb_wdata_i[4:0] + 6'd1)) : ~({32{1'b1}} << (iommu_pqb[4:0] + 6'd1));
 
 assign iommu_apb_rdata_o = iommu_apb_rdata;
 assign iommu_apb_ready_o = iommu_apb_ready;
@@ -232,29 +237,32 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
             begin
                 iommu_cqb[4:0] <= iommu_apb_wdata_i[4:0];
                 iommu_cqb[26:5] <= iommu_apb_wdata_i[31:10];
+                iommu_cqt <= iommu_cqt & cqt_mask;  // Update CQT to the new CQB
             end
             12'h01c:
                 iommu_cqb[48:27] <= iommu_apb_wdata_i[21:0];
             12'h024:
-                iommu_cqt <= iommu_apb_wdata_i;
+                iommu_cqt <= iommu_apb_wdata_i & cqt_mask; //WARL
             12'h028:
             begin
                 iommu_fqb[4:0] <= iommu_apb_wdata_i[4:0];
                 iommu_fqb[26:5] <= iommu_apb_wdata_i[31:10];
+                iommu_fqh <= iommu_fqh & fqh_mask;  // Update FQH to the new FQB
             end
             12'h02c:
                 iommu_fqb[48:27] <= iommu_apb_wdata_i[21:0];
             12'h030:
-                iommu_fqh <= iommu_apb_wdata_i;
+                iommu_fqh <= iommu_apb_wdata_i & fqh_mask;  // WARL
             12'h038:
             begin
                 iommu_pqb[4:0] <= iommu_apb_wdata_i[4:0];
                 iommu_pqb[26:5] <= iommu_apb_wdata_i[31:10];
+                iommu_pqh <= iommu_pqh & pqh_mask;  // Update PQH to the new PQB
             end
             12'h03c:
                 iommu_pqb[48:27] <= iommu_apb_wdata_i[21:0];
             12'h040:
-                iommu_pqh <= iommu_apb_wdata_i;
+                iommu_pqh <= iommu_apb_wdata_i & pqh_mask;  // WARL
             12'h048:
             begin
                 iommu_cqcsr[11:0] <= iommu_apb_wdata_i[11:0];

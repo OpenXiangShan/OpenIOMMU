@@ -200,6 +200,7 @@ module iommu_acd_tlb_queue_entry #(
 
     logic                               lookup_ack_i_S1_D;
     logic                               lookup_ack_i_S2_D;
+    logic                               check_s2;
 
     logic                               pc_located;
 
@@ -558,6 +559,7 @@ module iommu_acd_tlb_queue_entry #(
     end
     assign lookup_ack_i_S1_D        = lookup_ack_i.S1_D;
     assign lookup_ack_i_S2_D        = lookup_ack_i.S2_D;
+    assign check_s2                 = (lookup_ack_i.S2MODE!='d0) & ~(is_translated & ~lookup_ack_i.T2GPA);
 
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin
@@ -632,7 +634,7 @@ module iommu_acd_tlb_queue_entry #(
                                                     | (~wr & ~lookup_ack_i.S1_PERM[0])                      // R check
                                                     | (is_dbg_entry & ~lookup_ack_i.S1_PERM[0])             // when dbg, always require R permission
                                                     )) |                                                    // S1 not bare but permission check fail
-                        (lookup_ack_i.S2MODE!=0 & (
+                        (check_s2 & (
                                                       (ext & ~lookup_ack_i.S2_PERM[2])                      // X check
                                                     | (wr  & ~lookup_ack_i.S2_PERM[1])                      // W check
                                                     | (~wr & ~lookup_ack_i.S2_PERM[0])                      // R check
@@ -640,12 +642,12 @@ module iommu_acd_tlb_queue_entry #(
                                                     ))                                                      // S2 not bare but permission check fail
                         ) begin
                         fault_detect<=  1'b1;
-                        fault_cause <=  (ext & (~lookup_ack_i.S1_PERM[2])) ? iommu_acd_pkg::FCODE_INSTRUCTION_PAGE_FAULT       :
-                                        (~wr & (~lookup_ack_i.S1_PERM[0])) ? iommu_acd_pkg::FCODE_READ_PAGE_FAULT              :
-                                        ( wr & (~lookup_ack_i.S1_PERM[1])) ? iommu_acd_pkg::FCODE_WRITE_AMO_PAGE_FAULT         :
-                                        (ext & (~lookup_ack_i.S2_PERM[2])) ? iommu_acd_pkg::FCODE_GUEST_INSTRUCTION_PAGE_FAULT :
-                                        (~wr & (~lookup_ack_i.S2_PERM[0])) ? iommu_acd_pkg::FCODE_GUEST_READ_PAGE_FAULT        :
-                                        ( wr & (~lookup_ack_i.S2_PERM[1])) ? iommu_acd_pkg::FCODE_GUEST_WRITE_AMO_PAGE_FAULT   : 'd0;
+                        fault_cause <=  (lookup_ack_i.S1MODE!=0 & ext & ~lookup_ack_i.S1_PERM[2]) ? iommu_acd_pkg::FCODE_INSTRUCTION_PAGE_FAULT :
+                                        (lookup_ack_i.S1MODE!=0 & (~wr | is_dbg_entry) & ~lookup_ack_i.S1_PERM[0]) ? iommu_acd_pkg::FCODE_READ_PAGE_FAULT :
+                                        (lookup_ack_i.S1MODE!=0 & wr & ~lookup_ack_i.S1_PERM[1]) ? iommu_acd_pkg::FCODE_WRITE_AMO_PAGE_FAULT :
+                                        ext ? iommu_acd_pkg::FCODE_GUEST_INSTRUCTION_PAGE_FAULT :
+                                        ~wr ? iommu_acd_pkg::FCODE_GUEST_READ_PAGE_FAULT        :
+                                              iommu_acd_pkg::FCODE_GUEST_WRITE_AMO_PAGE_FAULT   ;
                         fault_dtf   <= lookup_ack_i.DTF;
                 end
                 // when iosatp.MODE is not Bare, do priv and U check
@@ -679,12 +681,10 @@ module iommu_acd_tlb_queue_entry #(
                                          iommu_acd_pkg::FCODE_WRITE_AMO_PAGE_FAULT     ;
                     fault_dtf   <= lookup_ack_i.DTF;
                 end
-                // A/D(GADE) check, no GADE support by now
-                else if(lookup_ack_i.S2MODE!='d0 &
-                            (
-//                              ~lookup_ack_i_S2_A |
-                              (~lookup_ack_i_S2_D & wr & ~lookup_ack_i.GADE)
-                            )
+                // S2 user and dirty bit checks
+                else if(check_s2 &
+                            (~lookup_ack_i.S2_PERM[3] |
+                             (~lookup_ack_i_S2_D & wr & ~lookup_ack_i.GADE))
                        ) begin
                     fault_detect<= 1'b1;
                     fault_cause <= ext ? iommu_acd_pkg::FCODE_GUEST_INSTRUCTION_PAGE_FAULT   :
@@ -958,7 +958,7 @@ module iommu_acd_tlb_queue_entry #(
     assign dirty_check_fail =   (cs == S_LOOKUP) &
                                 lookup_ack_valid_i & lookup_ack_i.hit &
                                 ((lookup_ack_i.S1MODE!='d0 & lookup_ack_i.S1_PERM[1] & ~lookup_ack_i_S1_D & wr & lookup_ack_i.SADE) |
-                                 (lookup_ack_i.S2MODE!='d0 & lookup_ack_i.S2_PERM[1] & ~lookup_ack_i_S2_D & wr & lookup_ack_i.GADE)) &
+                                 (check_s2 & lookup_ack_i.S2_PERM[3] & lookup_ack_i.S2_PERM[1] & ~lookup_ack_i_S2_D & wr & lookup_ack_i.GADE)) &
                                  1'b1;
     always@(posedge clk or negedge rstn) begin
         if(~rstn) begin

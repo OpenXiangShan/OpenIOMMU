@@ -65,7 +65,7 @@ module iommu_acd_cfg import iommu_acd_pkg::*; #(
     localparam IOMMU_FCTL                       = 10'h8;
     localparam IOMMU_DDTP                       = 10'h10;
     localparam IOMMU_IPSR                       = 10'h54;
-//    localparam IOMMU_IOCOUNTOVF                 = 10'h58;
+    localparam IOMMU_IOCOUNTOVF                 = 10'h58;
     localparam IOMMU_IOCOUNTINH                 = 10'h5c;
     localparam IOMMU_IOHPMCTRBASE               = 10'h68;
     localparam IOMMU_IOHPMEVTBASE               = 10'h160;
@@ -348,6 +348,7 @@ endgenerate
                 case(msg_addr)
                 IOMMU_FCTL                  : msg_rdata_o <= {iommu_fctl[31:3], 1'b0,iommu_fctl[1],1'b0, 19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
                 IOMMU_DDTP                  : msg_rdata_o <= {iommu_ddtp            ,               19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
+                IOMMU_IOCOUNTOVF            : msg_rdata_o <= {iocountovf,                           19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
                 IOMMU_IOCOUNTINH            : msg_rdata_o <= {iocountinh,                           19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
                 IOMMU_IOHPMCTRBASE+(8*1 -8) : msg_rdata_o <= {iohpmctr_counter_i[1 ][31:0],         19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};
                 IOMMU_IOHPMCTRBASE+(8*2 -8) : msg_rdata_o <= {iohpmctr_counter_i[2 ][31:0],         19'd0, msg_addr[9:2], 1'd0, MSGCODE_CFG_ACK};

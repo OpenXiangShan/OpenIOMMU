@@ -212,7 +212,12 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     else if (iommu_apb_ren && iommu_acd_cfg_ack_i && (tc_apb_cs == TC_APB_RD))
         case (iommu_apb_addr_i)
             12'h008,12'h010,12'h05c,12'h280,12'h290,12'h298 : iommu_apb_rdata <= iommu_acd_cfg_rdata_i;
-            12'h058 : iommu_apb_rdata <= {atd_iocntovf_i[31:1] | iommu_acd_iocntovf_i,atd_iocntovf_i[0]};
+            12'h058 : begin
+                iommu_apb_rdata[0] <= atd_iocntovf_i[0];
+                for (int i = 1;i < 32; i++) begin
+                    iommu_apb_rdata[i] <= atd_hpm_rvalid_i[i-1] ? atd_iocntovf_i[i] : iommu_acd_cfg_rdata_i[i];
+                end
+            end
             12'h068 : iommu_apb_rdata <= atd_hpm_rvalid_i[0]  ? atd_hpmctr_i[0][31:0]   : iommu_acd_cfg_rdata_i;
             12'h070 : iommu_apb_rdata <= atd_hpm_rvalid_i[1]  ? atd_hpmctr_i[1][31:0]   : iommu_acd_cfg_rdata_i;
             12'h078 : iommu_apb_rdata <= atd_hpm_rvalid_i[2]  ? atd_hpmctr_i[2][31:0]   : iommu_acd_cfg_rdata_i;

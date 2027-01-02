@@ -299,6 +299,7 @@ module iommu_atd_ptw #(
     logic                       ptw_update_stall;
     logic                       s1_pte_valid;
     logic                       s2_pte_valid;
+    logic                       msi_access_error;
     logic                       s1_gpa_error;
     logic                       implicit_write;
     logic [511:0]               ptw_pte;
@@ -549,9 +550,9 @@ assign ptw_gscid = ptw_rfifo_dout[35:20];
 assign ptw_pscid = ptw_rfifo_dout[19:0];
 
 
-assign msi_en = msiptp_mode != 4'd0;
+assign msi_en = ptw_s2_en && (msiptp_mode != 4'd0);
 assign msi_iova_match = ((ptw_req_iova & ~msi_addr_mask) == (msi_addr_pattern & ~msi_addr_mask));
-assign iova_is_msi = (!ptw_s1_en && msi_en && req_is_store && !ptw_implicit_access && msi_iova_match);
+assign iova_is_msi = !ptw_s1_en && msi_en && !ptw_implicit_access && !ptw_is_bare && msi_iova_match;
 
 assign ptw_lookup_start = (ptw_cs == PTW_LOOKUP_REQ) && ptw_rfifo_ren_d && !ptw_is_bare && !cdw_is_error_d;
 assign s1_pte_valid = ((ptw_cs == S1_L3_PTE) || (ptw_cs == S1_L2_PTE) || (ptw_cs == S1_L1_PTE) || (ptw_cs == S1_L0_PTE)) &&
@@ -744,8 +745,6 @@ always@(*) begin
                 ptw_ns = S1_L0_REQ;
         S1_L0_PTE:
             if (ptw_error_flag)
-                ptw_ns = ERROR;
-            else if (((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit)) && msi_gpa_match && !req_is_store)
                 ptw_ns = ERROR;
             else if (((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit)) && !ptw_s2_en)
                 if (up_d_en)
@@ -1087,9 +1086,8 @@ end
 always@(*) begin
     if (ptw_rfifo_ren)
         msi_gpa_match = 1'b0;
-    else if (((ptw_cs == S1_L3_PTE) || (ptw_cs == S1_L2_PTE) || (ptw_cs == S1_L1_PTE) || (ptw_cs == S1_L0_PTE)) &&
-         ((s1ptc_hit_valid && s1ptc_hit) || (ptw_rvalid_i && ptw_rlast_i)) && (pte.r || pte.x) && ptw_s1_en && msi_en && !ptw_implicit_access)
-        msi_gpa_match = (({8'd0,pte.ppn} & ~msi_addr_mask) == (msi_addr_pattern & ~msi_addr_mask));
+    else if (s1_pte_valid && (pte.r || pte.x) && ptw_s1_en && msi_en && !ptw_implicit_access)
+        msi_gpa_match = ((msi_gpa & ~msi_addr_mask) == (msi_addr_pattern & ~msi_addr_mask));
     else
         msi_gpa_match = msi_gpa_match_q;
     end
@@ -1101,8 +1099,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         msi_gpa_match_q <= msi_gpa_match;
 end
 
-assign gpa_is_msi = msi_gpa_match && req_is_store;
-assign msi_gpa = iova_is_msi ? ptw_req_iova : {8'd0,pte.ppn};
+assign gpa_is_msi = msi_gpa_match && !req_is_rx;
+assign msi_gpa = iova_is_msi ? ptw_req_iova : {14'd0,ptw_gpa_n[RISCV_GLEN-1:12]};
 
 
 //test timing
@@ -1120,7 +1118,8 @@ always @(*) begin
     msi_extract_addr = 52'd0;
     j = 6'd0;
 
-    for (i = 0; i < 52; i = i + 1) begin
+    // Limit MSI index extraction to address bits [39:12] for timing.
+    for (i = 0; i < 28; i = i + 1) begin
         if (msi_addr_mask[i]) begin
             msi_extract_addr[j] = msi_gpa_q[i];
             j = j + 1;
@@ -1636,6 +1635,7 @@ end
 assign s1_ppn_rsv_error = ((ptw_s2_en ? acd_para[15:12] : acd_para[11:8]) == 4'd9) ? |pte.ppn[43:38] : |pte.ppn[43:29];
 assign s2_ppn_rsv_error = |(pte.ppn >> (RISCV_PLEN-12));
 assign s1_gpa_error = s1_pte_valid && ptw_s2_en && pte.v && s1_ppn_rsv_error;
+assign msi_access_error = req_is_rx && ((ptw_lookup_start && iova_is_msi) || (s1_pte_valid && msi_gpa_match));
 assign ext_error = !((ptw_cs == S2_L0_PTE) && (iova_is_msi || gpa_is_msi)) &&
                    ((pte.n && (pte.ppn[3:0] != 4'b1000)) || (pte.pbmt == 2'd3));
 assign s1_permit_error = (ptw_req_mode == 2'd1 && !pte.r) ||
@@ -1655,7 +1655,7 @@ assign ptw_iova_error = (acd_para[11:8] == 4'd8 && ptw_req_iova[26] && ptw_req_i
 always@(*) begin
     if (!iommu_rstn)
         ptw_other_error = 1'b0;
-    else if (ptw_rfifo_ren_d && msi_en && (ptw_req_mode == 2'd0) && msi_iova_match && !req_is_store && !cdw_is_error_d)
+    else if (msi_access_error)
         ptw_other_error = 1'b1;
     //*****STORE_PAGE_FAULT or LOAD_PAGE_FAULT****//
     else if (ptw_lookup_start && ptw_iova_error && !ptw_implicit_access)
@@ -1683,7 +1683,9 @@ always@(*) begin
         ptw_other_error = 1'b1;
     else if (ptw_cs == S2_L0_PTE && ptw_rvalid_i && ptw_rlast_i && (iova_is_msi || gpa_is_msi) &&
                                     (!msi_pte.v || (msi_pte.m == 2'd0) || (msi_pte.m == 2'd2) ||
-                                     |msi_pte.rsv_1 || |msi_pte.rsv_2 || |msi_pte.rsv_3 || |msi_pte.rsv_4 || msi_pte.c))
+                                     |msi_pte.rsv_1 || |msi_pte.rsv_2 || msi_pte.c ||
+                                     ((msi_pte.m == 2'd1) && (|msi_pte.rsv_3 || |msi_pte.rsv_4)) ||
+                                     ((msi_pte.m == 2'd3) && (|msi_pte.ppn[2:0]))))
         ptw_other_error = 1'b1;
     else if (ptw_cs == S2_L0_PTE && ((ptw_rvalid_i && ptw_rlast_i) || (s2ptc_hit_valid && s2ptc_hit)) && !iova_is_msi && !gpa_is_msi &&
                                     ((!pte.v || (!pte.r && pte.w) || (!pte.r && !pte.x && !pte.w) || |pte.rsv) ||
@@ -1735,8 +1737,6 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         ptw_cause_code <= 12'd0;
-    else if (ptw_rfifo_ren_d && msi_en && (ptw_req_mode == 2'd0) && msi_iova_match && !req_is_store && !cdw_is_error_d)
-        ptw_cause_code <= INSTR_ACCESS_FAULT;
     else if (ptw_lookup_start && ptw_iova_error && !ptw_implicit_access)
         if (!ptw_s1_en && ptw_s2_en)
             ptw_cause_code <= (req_is_rx || ((ptw_req_mode == 2'd1) && ats_req_InD)) ? INSTR_GUEST_PAGE_FAULT :
@@ -1751,6 +1751,8 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
         ptw_cause_code <= MSI_PT_DATA_CORRUPTION;
     else if (ptw_read_error || ptw_write_error)
         ptw_cause_code <= PT_DATA_CORRUPTION;
+    else if (msi_access_error && !s1_gpa_error)
+        ptw_cause_code <= INSTR_ACCESS_FAULT;
     else if ((ptw_cs == S2_L0_PTE) && (iova_is_msi || gpa_is_msi) && !msi_pte.v)
         ptw_cause_code <= MSI_PTE_INVALID;
     else if ((ptw_cs == S2_L0_PTE) && (iova_is_msi || gpa_is_msi) && ptw_error_flag)
@@ -1769,8 +1771,6 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
             ptw_cause_code <= STORE_PAGE_FAULT;
         else
             ptw_cause_code <= LOAD_PAGE_FAULT;
-    else if ((ptw_cs == ERROR) && msi_gpa_match && !req_is_store)
-        ptw_cause_code <= INSTR_ACCESS_FAULT;
     else if (ptw_cs == ERROR)
         ptw_cause_code <= ptw_cause_code;
     else
@@ -1969,8 +1969,6 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
                     (pte.r || pte.x) && ((!ptw_req_gade && !pte.a) ||
                     (s2_last_flag && !ptw_req_gade && req_is_store && !pte.d)))
             op_code <= 2'd2;
-    else if ((ptw_cs == ERROR) && msi_gpa_match && !req_is_store)
-        op_code <= 2'd2;
     else
         op_code <= op_code;
 end
@@ -2117,7 +2115,7 @@ always@(posedge iommu_clk or negedge iommu_rstn) begin
     else if (ptw_rfifo_ren)
         s2_perm <= 9'd0;
     else if ((ptw_cs == S2_L0_PTE) && ptw_rvalid_i && ptw_rlast_i && (iova_is_msi || gpa_is_msi))
-        s2_perm <= 9'd0;
+        s2_perm <= ((msi_pte.m == 2'd3) && !ptw_error_flag) ? 9'h02b : 9'd0;
     else if (s2ptc_hit_valid && s2ptc_hit)
         s2_perm <= {s2ptc_pte[63:61],s2ptc_pte[7],s2ptc_pte[5:1]};
     else if (((ptw_cs == S2_L0_PTE) || (ptw_cs == S2_L1_PTE) || (ptw_cs == S2_L2_PTE) || (ptw_cs == S2_L3_PTE)) && ptw_rvalid_i && ptw_rlast_i)

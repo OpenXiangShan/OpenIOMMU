@@ -1585,10 +1585,8 @@ assign cdw_implicit_ppn_o = cdw_implicit_ppn;
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cdw_flush <= 1'b0;
-    else if ((ptw_rvalid_i && (ptw_rresp_i != RESP_OKAY)) || ptw_error_flag)
-        cdw_flush <= ptw_implicit_access;
     else
-        cdw_flush <= 1'b0;
+        cdw_flush <= ptw_implicit_access && ptw_error_flag && !ptw_error_flag_d;
 end
 
 // Do not update IOTLB for CDW implicit accesses
@@ -1597,8 +1595,7 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cdw_implicit_done <= 1'b0;
-    else if (ptw_implicit_access && ((ptw_rvalid_i && ptw_rlast_i) || (s2ptc_hit_valid && s2ptc_hit)) &&
-            ((ptw_cs == S2_L3_PTE) || (ptw_cs == S2_L2_PTE) || (ptw_cs == S2_L1_PTE) || (ptw_cs == S2_L0_PTE)) && (pte.r || pte.x))
+    else if (ptw_implicit_access && s2_pte_valid && (pte.r || pte.x) && !ptw_error_flag)
         cdw_implicit_done <= 1'b1;
     else
         cdw_implicit_done <= 1'b0;
@@ -1608,9 +1605,17 @@ end
 always@(posedge iommu_clk or negedge iommu_rstn) begin
     if (!iommu_rstn)
         cdw_implicit_ppn <= 44'd0;
-    else if (ptw_implicit_access && ((ptw_rvalid_i && ptw_rlast_i) || (s2ptc_hit_valid && s2ptc_hit)) &&
-            ((ptw_cs == S2_L3_PTE) || (ptw_cs == S2_L2_PTE) || (ptw_cs == S2_L1_PTE) || (ptw_cs == S2_L0_PTE)) && (pte.r || pte.x))
-        cdw_implicit_ppn <= pte.ppn;
+    else if (ptw_implicit_access && s2_pte_valid && (pte.r || pte.x) && !ptw_error_flag)
+        case (ptw_cs)
+            S2_L3_PTE:
+		cdw_implicit_ppn <= {pte.ppn[43:27],ptw_gpa_q[38:12]};
+            S2_L2_PTE:
+		cdw_implicit_ppn <= {pte.ppn[43:18],ptw_gpa_q[29:12]};
+            S2_L1_PTE:
+		cdw_implicit_ppn <= {pte.ppn[43:9],ptw_gpa_q[20:12]};
+            default:
+		cdw_implicit_ppn <= pte.ppn;
+        endcase
     else
         cdw_implicit_ppn <= 44'd0;
 end
@@ -1655,6 +1660,8 @@ always@(*) begin
         ptw_other_error = 1'b1;
     //*****MSI_PT_DATA_CORRUPTION*****//
     else if (ptw_read_error || ptw_write_error)
+        ptw_other_error = 1'b1;
+    else if (s2_pte_valid && !s2_last_flag && (pte.r || pte.x) && (!pte.u || !pte.r))
         ptw_other_error = 1'b1;
     else if ((ptw_cs == S1_L3_PTE || ptw_cs == S1_L2_PTE || ptw_cs == S1_L1_PTE) &&
                                     ((ptw_rvalid_i && ptw_rlast_i) || (s1ptc_hit_valid && s1ptc_hit)) &&
